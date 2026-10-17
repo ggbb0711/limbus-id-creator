@@ -6,16 +6,12 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.join(__dirname),
   },
+  outputFileTracingIncludes: {
+    '/': ['./src/content/blog/**/*'],
+    '/**': ['./src/content/blog/**/*'],
+  },
   images: {
-    qualities: [75, 90],
-    remotePatterns: [
-      // Post images / uploaded user icons (id-creator-server AWSS3Service)
-      { protocol: 'https', hostname: 'limbus-id-creator.s3.us-east-1.amazonaws.com' },
-      // Legacy uploads
-      { protocol: 'https', hostname: 'res.cloudinary.com' },
-      // Google account profile pictures (default user icon)
-      { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
-    ],
+    unoptimized: true,
   },
   async headers() {
     return [
@@ -26,11 +22,6 @@ const nextConfig: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
-      },
-      {
-        // Not content-hashed, so no `immutable`
-        source: '/Images/:path*',
-        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
       },
     ]
   },

@@ -18,7 +18,7 @@ const stealth = require('puppeteer-extra-plugin-stealth');
 chromium.use(stealth());
 
 async function loadingOldStatusData(){
-    const baseUrl = "../src/Features/CardCreator/Utils/BaseStatusEffects/Statuses"
+    const baseUrl = "../src/features/cardCreator/utils/baseStatusEffects/statuses"
     const statusArray = await Promise.all([
         fs.readFile(`${baseUrl}/buff.json`,'utf-8'),
         fs.readFile(`${baseUrl}/debuff.json`,'utf-8'),
@@ -80,7 +80,7 @@ async function scrape (){
                 downloadUrl: url.href,
                 nameKey, 
                 type: statusEffectType.toLowerCase(),
-                value: `<span class='center-element' contenteditable='false' style='color:var(--${statusEffectType}-color);text-decoration:underline;'><img class='status-icon' src='/Images/status-effect/${transformedImgName}.webp' alt='${encodeURIComponent(nameKey)}_icon' />${statusEffectName}</span>`,
+                value: `<span class='center-element' contenteditable='false' style='color:var(--${statusEffectType}-color);text-decoration:underline;'><img class='status-icon' src='/Images/status-effect/${transformedImgName}.webp' alt='${encodeURIComponent(nameKey).replace(/'/g, "&#39;")}_icon' />${statusEffectName}</span>`,
             }
         })
     }))
