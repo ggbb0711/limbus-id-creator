@@ -1,4 +1,5 @@
 import AdsenseScript from "components/ads/AdsenseScript";
+import PurifyDigitalAd from "components/ads/PurifyDigitalAd";
 import React from "react";
 import type { Metadata } from "next";
 import TermsOfServicePage from "features/static/termsOfServicePage/TermsOfServicePage";
@@ -13,6 +14,7 @@ export const metadata: Metadata = pageMetadata({
 export default function Page() {
     return <>
         <AdsenseScript/>
+        <PurifyDigitalAd/>
         <TermsOfServicePage />
     </>
 }
