@@ -153,7 +153,7 @@ There are two 404 pages. `app/(site)/not-found.tsx` is shown when a page inside 
 | `config/` (other) | `readEnv.ts`, `siteMetadata.ts`, `navLinks.ts`, `siteLinks.ts` |
 | `components/ui/` | Generic UI primitives (dialog, dropDown, spinner, busyButton, tabs, pagination, imageViewer, …). `imageViewer/ImageViewer.tsx` is the fullscreen zoom/pan image viewer used by the post carousel and the card summary splash art. Primitives may wrap Radix (`@radix-ui/*`, e.g. `tabs/Tabs.tsx`); wrap Radix here and import the wrapper from features, never Radix directly. `contextMenu/ContextMenu.tsx` (right-click and long-press) and `dropdownMenu/DropdownMenu.tsx` expose the same `MenuParts` (`menu/MenuParts.ts`, styles in `menu/Menu.css`), so one item list can render in either |
 | `components/layout/` | `SiteShell.tsx`, header, footer |
-| `components/` (other) | App-wide components (ads, alertPopUp, errorBoundary, …) |
+| `components/` (other) | App-wide components (ads, alertPopUp, errorBoundary, …). `ads/AdsenseScript.tsx` loads AdSense, `ads/PurifyDigitalAd.tsx` loads the Purify Digital GPT slot; both render on the same ad-eligible pages |
 | `stores/` | `AppStore.ts`, `StoreProvider.tsx`, `slices/` (Alert, Auth, Ui) |
 | `hooks/`, `utils/`, `types/` | Shared hooks (e.g. `hooks/useCarouselIndex.ts`, used by the post carousel and the image viewer), helpers, types |
 | `styles/`, `assets/` | Global CSS, fonts, bundled icons/images |

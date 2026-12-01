@@ -1,4 +1,5 @@
 import AdsenseScript from "components/ads/AdsenseScript";
+import PurifyDigitalAd from "components/ads/PurifyDigitalAd";
 import React from "react";
 import type { Metadata } from "next";
 import HomePage from "features/home/homePage/HomePage";
@@ -15,6 +16,7 @@ export default async function Page() {
     const result = await getLatestPosts(serverConfig.homeLatestPosts)
     return <>
         <AdsenseScript/>
+        <PurifyDigitalAd/>
         <HomePage latestPosts={result.ok ? result.data.list : null} />
     </>
 }

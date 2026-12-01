@@ -1,4 +1,5 @@
 import AdsenseScript from "components/ads/AdsenseScript";
+import PurifyDigitalAd from "components/ads/PurifyDigitalAd";
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import ForumPage from "features/forum/forumPage/ForumPage";
@@ -32,6 +33,7 @@ export default async function Page() {
 
     return <>
         <AdsenseScript/>
+        <PurifyDigitalAd/>
         <ForumIntro />
         <Suspense fallback={initialPosts ? <ForumPostsFallback posts={initialPosts.data.list} /> : <ForumLoading />}>
             <ForumPage initialPosts={initialPosts} />
