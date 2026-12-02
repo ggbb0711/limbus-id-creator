@@ -1,13 +1,13 @@
 import { z } from "zod"
-import { EGO_LEVELS, SinRecord, createSinRecord, SIN_KEYS } from "features/cardCreator/constants"
+import { CARD_LAYOUTS, CARD_SIZE, EGO_LEVELS, SinRecord, createSinRecord, SIN_KEYS } from "features/cardCreator/constants"
 import { ICardInfoBase } from "features/cardCreator/types/ICardInfoBase"
 import { IEgoInfo, createEgoInfo } from "features/cardCreator/types/IEgoInfo"
-import { IIdInfo, createIdInfo } from "features/cardCreator/types/IIdInfo"
+import { IIdInfo, TraitTagValue, createIdInfo } from "features/cardCreator/types/IIdInfo"
 import { ISaveFile } from "features/cardCreator/types/ISaveFile"
 import { SkillDetail } from "features/cardCreator/types/SkillDetail"
 import { getSkillData, isKnownSkillType } from "features/cardCreator/skills/skillData"
 
-export const CURRENT_SCHEMA_VERSION = 2
+export const CURRENT_SCHEMA_VERSION = 4
 
 type Raw = Record<string, unknown>
 
@@ -25,6 +25,15 @@ function withoutIndex(skill: Raw): Raw {
     return copy
 }
 
+export function migrateTraits(raw: unknown): TraitTagValue[] {
+    if (!Array.isArray(raw)) return []
+    return raw.flatMap((trait): TraitTagValue[] => {
+        if (typeof trait === "string") return [{ value: trait, crossed: false }]
+        if (isRecord(trait) && typeof trait.value === "string") return [{ value: trait.value, crossed: trait.crossed === true }]
+        return []
+    })
+}
+
 export function migrateSkills(raw: unknown): SkillDetail[] {
     if (!Array.isArray(raw)) return []
     return raw
@@ -35,6 +44,9 @@ export function migrateSkills(raw: unknown): SkillDetail[] {
 const text = (fallback: string) => z.string().catch(fallback)
 
 const num = (fallback: number) => z.number().catch(fallback)
+
+const clamped = (fallback: number, range: { min: number, max: number }) =>
+    num(fallback).transform(value => Math.round(Math.min(range.max, Math.max(range.min, value))))
 
 const assetPath = (fallback: string) => z.unknown().optional().transform(path => fixAssetPath(path, fallback))
 
@@ -53,6 +65,9 @@ const baseShape = (defaults: ICardInfoBase) => ({
     sinnerColor: text(defaults.sinnerColor),
     sinnerIcon: assetPath(defaults.sinnerIcon),
     skillDetails: z.array(z.unknown()).transform(migrateSkills).catch(defaults.skillDetails),
+    cardLayout: z.enum(CARD_LAYOUTS).catch(defaults.cardLayout),
+    cardWidth: clamped(defaults.cardWidth, CARD_SIZE.width),
+    cardHeight: clamped(defaults.cardHeight, CARD_SIZE.height),
 })
 
 const versioned = { localSaveId: 1, schemaVersion: CURRENT_SCHEMA_VERSION } as const
@@ -66,7 +81,7 @@ export function migrateIdInfo(raw: unknown): IIdInfo {
     const defaults = createIdInfo()
     const schema = z.object({
         ...baseShape(defaults),
-        traits: z.array(z.unknown()).transform(traits => traits.filter((trait): trait is string => typeof trait === "string")).catch([]),
+        traits: z.array(z.unknown()).transform(migrateTraits).catch([]),
         hp: num(defaults.hp),
         minSpeed: num(defaults.minSpeed),
         maxSpeed: num(defaults.maxSpeed),

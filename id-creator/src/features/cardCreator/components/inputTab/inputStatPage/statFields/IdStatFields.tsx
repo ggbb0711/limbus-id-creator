@@ -1,7 +1,7 @@
-import React, { ReactElement, useState } from "react";
+import React, { ReactElement, useRef } from "react";
 import "./IdStatFields.css"
 import { appConfig } from "config/env.client";
-import { canAddTag } from "utils/canAddTag";
+import { ReactTagsAPI } from "react-tag-autocomplete";
 import AddIcon from "assets/icons/AddIcon";
 import AccordionSection from "components/ui/accordionSection/AccordionSection";
 import TraitInput from "./TraitInput";
@@ -14,22 +14,14 @@ import { StatFieldsProps } from "features/cardCreator/editors/CardEditorDefiniti
 
 const resistField = (damageType: DamageType) => `${damageType.toLowerCase()}Resistant` as "slashResistant" | "pierceResistant" | "bluntResistant"
 
-const StatLabel = ({ icon, alt, text }: { icon: string, alt: string, text: string }) =>
-    <><img className="stat-icon" src={icon} alt={alt} /> <span>{text}</span></>
+const StatLabel = ({ icon, text }: { icon: string, text: string }) =>
+    <><img className="stat-icon" src={icon} alt="" /> <span>{text}</span></>
 
 export function IdGeneralFields({ form }: StatFieldsProps<IIdInfo>): ReactElement {
     const { setValue, watch } = form
     const traits = watch("traits") ?? []
-    const [traitInput, setTraitInput] = useState("")
+    const traitInputRef = useRef<ReactTagsAPI>(null)
     const maxTraits = appConfig.limits.card.maxTraits
-
-    function handleAddTrait() {
-        const trimmed = traitInput.trim()
-        if (canAddTag(traits, trimmed, maxTraits)) {
-            setValue("traits", [...traits, trimmed])
-            setTraitInput("")
-        }
-    }
 
     return <>
         <div>
@@ -38,19 +30,17 @@ export function IdGeneralFields({ form }: StatFieldsProps<IIdInfo>): ReactElemen
         </div>
         <div className="input-group-container">
             <div className="input-container">
-                <label className="input-label" htmlFor="traits">Traits: ({traits.length}/{maxTraits})</label>
+                <label className="input-label" htmlFor="traits-input">Traits: ({traits.length}/{maxTraits})</label>
                 <div className="trait-input-row">
                     <TraitInput
+                        id="traits"
+                        apiRef={traitInputRef}
                         value={traits}
                         onChange={(newTags) => setValue("traits", newTags)}
                         maxTags={maxTraits}
-                        inputValue={traitInput}
-                        onChangeInput={setTraitInput}
-                        inputProps={{ placeholder: "Add trait...", id: "traits" }}
-                        className="input stat-page-input-border trait-input"
-                        tagClassName="trait-tab"
+                        placeholder="Add trait..."
                     />
-                    <button type="button" className="main-button trait-add-btn" onClick={handleAddTrait} disabled={traits.length >= maxTraits} aria-label="Add trait">
+                    <button type="button" className="main-button trait-add-btn" onClick={() => traitInputRef.current?.select()} disabled={traits.length >= maxTraits} aria-label="Add trait">
                         <AddIcon/>
                     </button>
                 </div>
@@ -64,17 +54,17 @@ export function IdStatsSection({ form, registerNumber }: StatFieldsProps<IIdInfo
     return <AccordionSection title="Sinner Stats">
         <div className="input-group-container">
             <NumberField<IIdInfo> name="minSpeed" registerNumber={registerNumber} inputClassName="stat-page-input-border"
-                label={<StatLabel icon="/Images/stat/stat_speed.webp" alt="speed_icon" text="Speed from"/>}/>
+                label={<StatLabel icon="/Images/stat/stat_speed.webp" text="Speed from"/>}/>
             <NumberField<IIdInfo> name="maxSpeed" registerNumber={registerNumber} inputClassName="stat-page-input-border"
-                label={<StatLabel icon="/Images/stat/stat_speed.webp" alt="speed_icon" text="Speed to"/>}/>
+                label={<StatLabel icon="/Images/stat/stat_speed.webp" text="Speed to"/>}/>
         </div>
         <div className="input-group-container">
             <NumberField<IIdInfo> name="hp" registerNumber={registerNumber} inputClassName="stat-page-input-border"
-                label={<StatLabel icon="/Images/stat/stat_hp.webp" alt="hp_icon" text="Health"/>}/>
+                label={<StatLabel icon="/Images/stat/stat_hp.webp" text="Health"/>}/>
         </div>
         <div className="input-group-container">
             <NumberField<IIdInfo> name="defenseLevel" registerNumber={registerNumber} inputClassName="stat-page-input-border"
-                label={<StatLabel icon="/Images/stat/stat_def.webp" alt="def_icon" text="Defense"/>}/>
+                label={<StatLabel icon="/Images/stat/stat_def.webp" text="Defense"/>}/>
         </div>
         <div className="input-group-container">
             <div className="input-container">
@@ -88,7 +78,7 @@ export function IdStatsSection({ form, registerNumber }: StatFieldsProps<IIdInfo
             return <div className="input-group-container" key={damageType}>
                 <NumberField<IIdInfo> name={field} registerNumber={registerNumber} inputClassName="stat-page-input-border" style={{ color: tier.color }}
                     label={<>
-                        <img className="stat-icon" src={`/Images/attack/attackt_${damageType}.webp`} alt={`attackt_${damageType.toLowerCase()}`} />
+                        <img className="stat-icon" src={`/Images/attack/attackt_${damageType}.webp`} alt="" />
                         <span>{damageType} resist (<span style={{ color: tier.color }}>{tier.label}</span>):</span>
                     </>}/>
             </div>

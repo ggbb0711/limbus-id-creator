@@ -62,6 +62,7 @@ builder.Services.AddControllers(options=>
     .AddJsonOptions(options=>{
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         options.JsonSerializerOptions.Converters.Add(new SkillRequestBaseSystemTextJsonConverter());
+        options.JsonSerializerOptions.Converters.Add(new TraitTagSystemTextJsonConverter());
     });
 builder.Services.AddSwaggerGen();
 if(env.Mode.Equals("Published")) builder.Services.AddDbContext<ServerDbContext>(options =>options.UseNpgsql(
@@ -105,6 +106,7 @@ builder.Services.AddSingleton<IDeleteService,AWSS3Service>();
 builder.Services.AddSingleton<IAuthorizationHandler,SameUserAuthorizationHandler>();
 builder.Services.AddScoped<IImageObjService,ImageObjService>();
 builder.Services.AddScoped<IPostService,PostService>();
+builder.Services.AddScoped<IPostCardBuilder,PostCardBuilder>();
 builder.Services.AddScoped<ICommentService,CommentService>();
 builder.Services.AddScoped<IPostViewService,PostViewService>();
 builder.Services.AddHostedService<DeleteExpiredSessionsBackgroundService>();

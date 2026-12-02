@@ -17,6 +17,9 @@ namespace Server.Tests.Features.SaveInfo.DTO
         private const string MentalEffectText = "Mental Effect Text";
         private const string TitleValue = "My Build";
         private const double HPValue = 123.5;
+        private const CardLayout CardLayoutValue = CardLayout.Vertical;
+        private const int CardWidthValue = 1800;
+        private const int CardHeightValue = 1200;
 
         private readonly IMapper _mapper;
         private readonly SavedInfoRequestDTO<SavedIDRequestDTO> _request;
@@ -41,9 +44,17 @@ namespace Server.Tests.Features.SaveInfo.DTO
                 {
                     Title = TitleValue,
                     HP = HPValue,
+                    CardLayout = CardLayoutValue,
+                    CardWidth = CardWidthValue,
+                    CardHeight = CardHeightValue,
                     SplashArt = SplashArtUrl,
                     SplashArtTranslation = new SplashArtTranslationObj(),
                     SinnerIcon = SinnerIconUrl,
+                    Traits =
+                    [
+                        new TraitTagDTO { Value = "Plain" },
+                        new TraitTagDTO { Value = "Gone", Crossed = true },
+                    ],
                     SkillDetails =
                     [
                         new RequestPassiveSkill { InputId = _passiveInputId, Index = 0, Type = SkillType.PassiveSkill },
@@ -64,6 +75,34 @@ namespace Server.Tests.Features.SaveInfo.DTO
             expected.Id = actual.Id;
             expected.LastUpdated = actual.LastUpdated;
             expected.Status = actual.Status;
+        }
+
+        [Fact]
+        public void ForwardMap_CopiesCardStyle()
+        {
+            Assert.Equal(CardLayoutValue, _entity.Saved.CardLayout);
+            Assert.Equal(CardWidthValue, _entity.Saved.CardWidth);
+            Assert.Equal(CardHeightValue, _entity.Saved.CardHeight);
+        }
+
+        [Fact]
+        public void ReverseMap_RestoresCardStyle()
+        {
+            Assert.Equal(CardLayoutValue, _response.SaveInfo.CardLayout);
+            Assert.Equal(CardWidthValue, _response.SaveInfo.CardWidth);
+            Assert.Equal(CardHeightValue, _response.SaveInfo.CardHeight);
+        }
+
+        [Fact]
+        public void ForwardMap_EncodesTraits_AsStrings() =>
+            Assert.Equal(["""{"value":"Plain","crossed":false}""", """{"value":"Gone","crossed":true}"""], _entity.Saved.Traits);
+
+        [Fact]
+        public void RoundTrip_RestoresTraits_WithCrossedState()
+        {
+            Assert.Collection(_response.SaveInfo.Traits,
+                t => { Assert.Equal("Plain", t.Value); Assert.False(t.Crossed); },
+                t => { Assert.Equal("Gone", t.Value); Assert.True(t.Crossed); });
         }
 
         [Fact]
@@ -115,6 +154,9 @@ namespace Server.Tests.Features.SaveInfo.DTO
                     Id = _request.Id,
                     Title = TitleValue,
                     HP = HPValue,
+                    CardLayout = CardLayoutValue,
+                    CardWidth = CardWidthValue,
+                    CardHeight = CardHeightValue,
                     SplashArt = new ImageObj { Url = SplashArtUrl },
                     SinnerIcon = new ImageObj { Url = SinnerIconUrl },
                     SavedSkillId = _request.Id,
@@ -196,6 +238,9 @@ namespace Server.Tests.Features.SaveInfo.DTO
                 {
                     Title = TitleValue,
                     HP = HPValue,
+                    CardLayout = CardLayoutValue,
+                    CardWidth = CardWidthValue,
+                    CardHeight = CardHeightValue,
                     SplashArt = SplashArtUrl,
                     SplashArtTranslation = new SplashArtTranslationObj(),
                     SinnerIcon = SinnerIconUrl,

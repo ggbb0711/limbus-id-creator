@@ -1,0 +1,62 @@
+import { cleanup, render } from '@testing-library/react'
+import PurifyDigitalAd from './PurifyDigitalAd'
+
+const AD_UNIT_PATH = '/23368375120/1044__limbus-company-id-creator.com__default__InFold'
+const AD_DIV_ID = 'div-gpt-ad-limbus-company-id-creatorcomInFold'
+
+function runQueuedCommands() {
+    window.googletag.cmd.forEach(command => command())
+}
+
+function fakeGoogletag() {
+    const slot = { addService: jest.fn() }
+    slot.addService.mockReturnValue(slot)
+    const pubads = { collapseEmptyDivs: jest.fn() }
+    const tag = {
+        cmd: [] as Array<() => void>,
+        defineSlot: jest.fn().mockReturnValue(slot),
+        pubads: jest.fn().mockReturnValue(pubads),
+        enableServices: jest.fn(),
+        display: jest.fn(),
+        destroySlots: jest.fn(),
+    }
+    return { tag, slot, pubads }
+}
+
+describe('PurifyDigitalAd', () => {
+    afterEach(() => {
+        cleanup()
+        Reflect.deleteProperty(window, 'googletag')
+    })
+
+    it('renders the ad container', () => {
+        const { container } = render(<PurifyDigitalAd/>)
+        expect(container.querySelector(`#${AD_DIV_ID}`)).toBeInTheDocument()
+    })
+
+    it('queues a command before gpt has loaded', () => {
+        render(<PurifyDigitalAd/>)
+        expect(window.googletag.cmd.length).toBeGreaterThan(0)
+    })
+
+    it('defines and displays the slot', () => {
+        const { tag, slot, pubads } = fakeGoogletag()
+        window.googletag = tag
+        render(<PurifyDigitalAd/>)
+        runQueuedCommands()
+        expect(tag.defineSlot).toHaveBeenCalledWith(AD_UNIT_PATH, [1, 1], AD_DIV_ID)
+        expect(slot.addService).toHaveBeenCalledWith(pubads)
+        expect(pubads.collapseEmptyDivs).toHaveBeenCalled()
+        expect(tag.enableServices).toHaveBeenCalled()
+        expect(tag.display).toHaveBeenCalledWith(AD_DIV_ID)
+    })
+
+    it('destroys the slot on unmount', () => {
+        const { tag, slot } = fakeGoogletag()
+        window.googletag = tag
+        const { unmount } = render(<PurifyDigitalAd/>)
+        unmount()
+        runQueuedCommands()
+        expect(tag.destroySlots).toHaveBeenCalledWith([slot])
+    })
+})

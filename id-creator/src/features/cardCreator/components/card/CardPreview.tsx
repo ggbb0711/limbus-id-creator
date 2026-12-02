@@ -3,7 +3,7 @@ import './styles/Card.css'
 import SkillDetailContainer from "./components/skillDetailContainer/SkillDetailContainer";
 import CardZoomShell from "./components/cardZoomShell/CardZoomShell";
 import { useAppSelector } from "stores/AppStore";
-import { useMoveSkill } from "features/cardCreator/hooks/useMoveSkill";
+import { useSkillActions } from "features/cardCreator/hooks/useSkillActions";
 import { useCardEditor } from "features/cardCreator/editors/CardEditorContext";
 
 interface CardPreviewProps {
@@ -14,15 +14,18 @@ const CardPreview = forwardRef<HTMLDivElement, CardPreviewProps>(({ changeActive
     const editor = useCardEditor()
     const info = useAppSelector(editor.selectInfo)
     const [isDragging, setIsDragging] = useState(false)
-    const moveSkill = useMoveSkill(changeActiveTab)
+    const skillActions = useSkillActions()
     const { PreviewBody } = editor
 
-    const skills = <SkillDetailContainer moveSkill={moveSkill} skillDetails={info.skillDetails} draggingHandler={setIsDragging} changeActiveTab={changeActiveTab}/>
+    const isVertical = info.cardLayout === "Vertical"
+    const sizeStyle = isVertical ? { width: info.cardWidth } : { height: info.cardHeight }
+
+    const skills = <SkillDetailContainer skillActions={skillActions} skillDetails={info.skillDetails} draggingHandler={setIsDragging} changeActiveTab={changeActiveTab} layout={info.cardLayout} cardHeight={info.cardHeight}/>
 
     return (
         <CardZoomShell isDragging={isDragging}>
-            <div className="Card" ref={ref}>
-                {info.sinnerIcon && <img className="sinner-icon-background" src={info.sinnerIcon} alt="sinner-icon" crossOrigin="anonymous" />}
+            <div className={`Card ${isVertical ? "vertical" : "horizontal"}`} style={sizeStyle} ref={ref}>
+                {!isVertical && info.sinnerIcon && <img className="sinner-icon-background" src={info.sinnerIcon} alt="" crossOrigin="anonymous" />}
                 <div className="Card-container">
                     <PreviewBody info={info} skills={skills}/>
                 </div>

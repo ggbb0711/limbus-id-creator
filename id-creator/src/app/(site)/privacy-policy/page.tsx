@@ -1,3 +1,5 @@
+import AdsenseScript from "components/ads/AdsenseScript";
+import PurifyDigitalAd from "components/ads/PurifyDigitalAd";
 import React from "react";
 import type { Metadata } from "next";
 import PrivacyPolicyPage from "features/static/privacyPolicyPage/PrivacyPolicyPage";
@@ -10,5 +12,9 @@ export const metadata: Metadata = pageMetadata({
 })
 
 export default function Page() {
-    return <PrivacyPolicyPage />
+    return <>
+        <AdsenseScript/>
+        <PurifyDigitalAd/>
+        <PrivacyPolicyPage />
+    </>
 }
