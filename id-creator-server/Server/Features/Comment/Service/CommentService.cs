@@ -37,5 +37,8 @@ namespace Server.Features.Comment.Service
         {
             return _commentRepository.GetCommentCount(postId);
         }
+
+        public Task<Dictionary<Guid, int>> GetCommentCounts(IReadOnlyCollection<Guid> postIds) =>
+            _commentRepository.GetCommentCounts(postIds);
     }
 }

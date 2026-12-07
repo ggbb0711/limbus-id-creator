@@ -10,5 +10,6 @@ namespace Server.Features.Comment.Service
         Task<List<CommentModel>> FindComments(SearchCommentOption option);
         Task<CommentModel?> GetCommentById(Guid commentId);
         int GetCommentCount(Guid postId);
+        Task<Dictionary<Guid, int>> GetCommentCounts(IReadOnlyCollection<Guid> postIds);
     }
 }

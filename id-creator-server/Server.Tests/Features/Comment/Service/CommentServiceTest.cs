@@ -85,6 +85,20 @@ namespace Server.Tests.Features.Comment.Service
         }
 
         [Fact]
+        public async Task GetCommentCounts_ReturnsRepositoryResult()
+        {
+            IReadOnlyCollection<Guid> postIds = [Guid.NewGuid(), Guid.NewGuid()];
+            var counts = new Dictionary<Guid, int> { [postIds.First()] = 2 };
+            var repository = new Mock<ICommentRepository>();
+            repository.Setup(r => r.GetCommentCounts(postIds)).ReturnsAsync(counts);
+
+            var service = new CommentService(repository.Object);
+            var result = await service.GetCommentCounts(postIds);
+
+            Assert.Same(counts, result);
+        }
+
+        [Fact]
         public async Task FindComments_ReturnsOnlyCommentsForRequestedPost()
         {
             var targetPostId = Guid.NewGuid();

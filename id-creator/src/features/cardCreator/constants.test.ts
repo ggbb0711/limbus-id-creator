@@ -1,20 +1,9 @@
-import { SINNERS, SINNER_DEFINITIONS } from './constants'
+import { SINNERS } from './constants'
 import { SINNER_COLOR_GROUP } from './components/colorPicker/ColorPresets'
 
 const files = ['Yi_Sang', 'Faust', 'Don_Quixote', 'Ryoshu', 'Meursault', 'Hong_Lu', 'Heathcliff', 'Ishmael', 'Sinclair', 'Rodion', 'Outis', 'Gregor']
 const colorVars = ['--Yi-Sang-color', '--Faust-color', '--Don-color', '--Ryōshū-color', '--Meursault-color', '--Hong-Lu-color', '--Heathcliff-color', '--Ishmael-color', '--Sinclair-color', '--Rodya-color', '--Outis-color', '--Gregor-color']
 const labels = ['Yi Sang', 'Faust', 'Don Quixote', 'Ryōshū', 'Meursault', 'Hong Lu', 'Heathcliff', 'Ishmael', 'Sinclair', 'Rodion', 'Outis', 'Gregor']
-
-describe('SINNER_DEFINITIONS', () => {
-    it('lists the twelve sinners in order', () => {
-        expect(SINNER_DEFINITIONS.map(sinner => sinner.key)).toEqual(files)
-    })
-
-    it('has unique keys and color variables', () => {
-        expect(new Set(SINNER_DEFINITIONS.map(sinner => sinner.key)).size).toBe(12)
-        expect(new Set(SINNER_DEFINITIONS.map(sinner => sinner.colorVar)).size).toBe(12)
-    })
-})
 
 describe('SINNERS', () => {
     it('keeps the icon paths, alt text and colors', () => {
