@@ -125,6 +125,8 @@ There are two 404 pages. `app/(site)/not-found.tsx` is shown when a page inside 
 | `hooks/`, `types/`, `utils/`, `stores/` | Feature-local hooks, types, helpers, Redux slices |
 | `index.ts` | Barrel of the feature's public exports |
 
+Importing one name from a barrel can pull every module it re-exports into the client bundle. Keep plain data that another feature needs out of a heavy barrel: put it in shared code instead. Example: sinner definitions live in `config/sinners.ts` because `features/post` tag chips (home, forum) need them, and importing them through `features/cardCreator` used to ship `CardSummary` and all status-effect data to those pages.
+
 ### Where to find things (frontend)
 
 | Need | Location |
@@ -149,6 +151,7 @@ There are two 404 pages. `app/(site)/not-found.tsx` is shown when a page inside 
 |---|---|
 | `api/` | `BaseApi.ts` (RTK Query base), `errorCodes.ts` (mirrors backend `ApiErrors`), `errorMiddleware.ts`, `getApiErrorMessage.ts`, `server/serverFetch.ts` |
 | `config/env.client.ts` | `clientEnv` and `appConfig`: all app constants (limits, paging, timings, upload sizes) read from `NEXT_PUBLIC_*` with defaults |
+| `config/sinners.ts` | `SINNER_DEFINITIONS`, `SinnerKey`, `sinnerIconSrc`: sinner keys, labels, tag names and colors shared by the card creator and post tags |
 | `config/env.server.ts` | `serverEnv`, `serverConfig` (server-only: API URL, revalidate, timeouts) |
 | `config/` (other) | `readEnv.ts`, `siteMetadata.ts`, `navLinks.ts`, `siteLinks.ts` |
 | `components/ui/` | Generic UI primitives (dialog, dropDown, spinner, busyButton, tabs, pagination, imageViewer, …). `imageViewer/ImageViewer.tsx` is the fullscreen zoom/pan image viewer used by the post carousel and the card summary splash art. Primitives may wrap Radix (`@radix-ui/*`, e.g. `tabs/Tabs.tsx`); wrap Radix here and import the wrapper from features, never Radix directly. `contextMenu/ContextMenu.tsx` (right-click and long-press) and `dropdownMenu/DropdownMenu.tsx` expose the same `MenuParts` (`menu/MenuParts.ts`, styles in `menu/Menu.css`), so one item list can render in either |

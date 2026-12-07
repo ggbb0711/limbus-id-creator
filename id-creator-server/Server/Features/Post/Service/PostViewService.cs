@@ -10,6 +10,9 @@ namespace Server.Features.Post.Service
             return postViewRepository.GetViewCount(postId);
         }
 
+        public Task<Dictionary<Guid, int>> GetViewCounts(IReadOnlyCollection<Guid> postIds) =>
+            postViewRepository.GetViewCounts(postIds);
+
         public async Task<int> LogView(PostView view)
         {
             await postViewRepository.AddAsync(view);
