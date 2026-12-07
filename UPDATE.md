@@ -1,17 +1,68 @@
 In the 2.0 update I want to:
-- Update the save so that it can have multiple cards per save
-    - Follow the new ui design of the card in the figma folder(side tab at the bottom,...)
-        - Dual toggleable side navs + constant top toolbar
-    - Card mode, have a classic and newer(horizontal and vertical, fix the icon to have fixed size and not take up the whole thing)
-    - Add sliders for the card to adjust height and width, show/hide stat card, hide splash art, hide defense icon — all scoped
+
+Status legend: [x] done, [~] partially done, [ ] not started
+
+- [ ] Update the save so that it can have multiple cards per save
+    - Current: `SavedId` / `SavedEgo` still hold a single card per save, there is no `Page` model
+    - [ ] Follow the new ui design of the card in the figma folder(side tab at the bottom,...)
+        - [ ] Dual toggleable side navs + constant top toolbar
+    - [x] Card mode, have a classic and newer(horizontal and vertical)
+        - Done: `CardLayout` enum (`Horizontal` = classic, `Vertical` = new), rendered by `previewBodies/`
+        - [ ] Verify the icon has a fixed size and does not take up the whole thing in the vertical layout
+    - [~] Add sliders for the card to adjust height and width, show/hide stat card, hide splash art, hide defense icon — all scoped
     to whichever page is currently active, reading/writing the `Page` fields from
-    - Can right click on a skill to show a menu for delete, change type, move?
-    - Update defense skill to also have clashable guard, and clashable counter icon. Also to have the ability to remove the icon
-    - Make a new post table and archive the old one. Post now have to be link to a save, the save is going to be a snapshot, and user can choose to have live udpate whenever save or push to update the post
-    - Post need to have shorturl
-- Implement admin dash, moderation
-    - Must have an ultimate admin that can give other admins rules, and rights on what to do
-    - Can view/ban/remove post/user
-    - Can view report from post and suchs
-    - View feedbacks
-- Must have a pipeline for images to stop inapporiate images from uploading, and also have a automatic ai for text on forum things like text post, description, comment, and user name
+        - Done: width/height sliders (`CardWidth`, `CardHeight` in `CardStylingSection`)
+        - Done: hide defense icon, but per defense skill (`ShowDefenseIcon` on `DefenseSkill`), not per page
+        - [ ] Show/hide stat card
+        - [ ] Hide splash art
+        - [ ] Move these settings onto the `Page` model once multiple cards per save exists
+    - [x] Can right click on a skill to show a menu for delete, change type, move
+        - Done: `SkillContextMenu` (right-click / long-press) and `SkillActionsDropdown`, backed by `useSkillActions`
+    - [x] Update defense skill to also have clashable guard, and clashable counter icon. Also to have the ability to remove the icon
+        - Done: `ClashableGuard` and `ClashableCounter` in `DEFENSE_TYPES`, icons in `public/Images/defense/`, `ShowDefenseIcon` toggle
+    - [~] Make a new post table and archive the old one. Post now have to be link to a save, the save is going to be a snapshot, and user can choose to have live udpate whenever save or push to update the post
+        - Done: posts link to saves through `PostCard` (`SaveId` + `SaveInfo` jsonb snapshot), editor shows linked posts (`LinkedPosts`)
+        - [ ] Archive the old post table (current approach extended `Post` instead of creating a new table)
+        - [ ] Live update option: post snapshot refreshes whenever the linked save is saved
+        - [ ] Push to update option: user manually pushes the current save into the post snapshot
+    - [ ] Post need to have shorturl
+- [ ] Fix the current forum posting system, add likes and social currency
+    - Current: `Shared/Model/Reaction.cs` exists (`UserId`, `PostId`, `Value`) but is unused, it has no `DbSet`, no migration, no endpoint and no UI
+    - [ ] Fix the current posting system (list the concrete issues to fix here)
+    - [ ] Likes on posts
+        - [ ] Wire up `Reaction` (or replace it with a `PostLike` entity), one like per user per post, add `DbSet` and migration
+        - [ ] Like / unlike endpoint on `PostController`
+        - [ ] Like count on post page and forum list items, show whether the current user liked it
+        - [ ] Sort forum by most liked (`PostSortOption`)
+    - [ ] Social currency
+        - [ ] Decide the currency, how it is earned (e.g. likes received on posts) and what it is used for (e.g. profile badge, rank)
+        - [ ] Store the balance on `User` or in a ledger table so it can be audited and reversed
+        - [ ] Remove currency when a like is removed, or when a post is removed by moderation
+        - [ ] Anti abuse: no self likes, limits for new/banned accounts
+        - [ ] Show the balance on the user profile
+- [ ] Implement admin dash, moderation
+    - Current: only `IsActive` / `IsRemoved` flags on `User` and `Post` plus the related `ApiErrors`, nothing can set them
+    - [ ] Must have an ultimate admin that can give other admins rules, and rights on what to do
+    - [ ] Can view/ban/remove post/user
+    - [ ] Can view report from post and suchs
+    - [ ] View feedbacks
+- [ ] Must have a pipeline for images to stop inapporiate images from uploading, and also have a automatic ai for text on forum things like text post, description, comment, and user name
+    - [ ] Image moderation pipeline in the upload flow
+    - [ ] AI text moderation for text post, description, comment, and user name
+- [ ] Add proper news and patch notes
+    - Current: only the blog exists (`features/blog/`, markdown in `content/blog/`), it has guides but no news or patch notes
+    - [ ] News page for announcements
+    - [ ] Patch notes page, one entry per release (version, date, changes)
+    - [ ] Show the latest news / patch note on the site (e.g. home page or header)
+    - [ ] Workflow to push the patch note
+        - [ ] Write the patch note in one place (e.g. a markdown file per version)
+        - [ ] GitHub Actions workflow (next to `.github/workflows/ci.yml`) that publishes the patch note on release
+        - [ ] Also post the patch note to the Discord announcements channel
+- [ ] Create and add a Discord server for better communication
+    - Current: only a personal Discord handle in `config/siteLinks.ts`, no server
+    - [ ] Create the Discord server
+        - [ ] General room
+        - [ ] Forum channel for bugs
+        - [ ] Suggestion room
+        - [ ] Announcements / patch notes channel (target of the patch note workflow)
+    - [ ] Add the Discord invite link to `config/siteLinks.ts` and show it on the site (header/footer, about, contact)
