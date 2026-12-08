@@ -12,7 +12,7 @@ A map of the repo for finding existing code and placing new code. Keep it in syn
 | `id-creator-server/Server/` | Backend source |
 | `id-creator-server/Server.Tests/` | Backend xUnit tests |
 | `package.json` (root) | All run / test / lint scripts for both sides |
-| `docs/` | Project docs (this file) |
+| `docs/` | Project docs: `folder-structure.md` (this file), `coding-standard.md`, `testing.md`, `prototype-feature.md` |
 
 ---
 
@@ -86,6 +86,7 @@ Namespace matches the path: `Server.Features.<Feature>.<SubFolder>`.
 
 `Server.Tests/` mirrors `Server/` path for path. File name is `<ClassName>Test.cs`.
 Example: `Server/Features/Post/Service/PostService.cs` → `Server.Tests/Features/Post/Service/PostServiceTest.cs`.
+What to test: see `docs/testing.md`.
 
 ---
 
@@ -167,6 +168,7 @@ Frontend root config: `next.config.ts`, `netlify.toml`, `jest.config.ts`, `eslin
 ### Frontend tests
 
 Co-located: `X.test.ts(x)` next to `X.ts(x)`.
+What to test: see `docs/testing.md`.
 
 ---
 

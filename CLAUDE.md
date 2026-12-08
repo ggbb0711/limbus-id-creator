@@ -47,7 +47,7 @@ npm run db:migrate - migrate with the lattest EFCore database migration file
 - No auto commit
 - Always run lint and tests after applying changes
 - Assume we are on a linux system
-- When in plan mode, please also include in the plan all the tests you are going to make
+- When in plan mode, please also include in the plan all the tests you are going to make (following docs/testing.md)
 - No Emoji, comments, code, blog, or anywhere PERIOD.
 - Always run the git workflow after changes 
 
@@ -66,6 +66,12 @@ docs/folder-structure.md
 docs/coding-standard.md
 
 - Read this when u try to change/review the codebase
+
+#### Testing:
+
+docs/testing.md
+
+- Read this before writing or changing tests. Only test core logic and edge cases, not text, name, description or styling changes.
 
 #### Prototype feature:
 

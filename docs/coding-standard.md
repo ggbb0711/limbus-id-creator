@@ -2,7 +2,7 @@
 A document for the coding standard of the project
 
 ## General
-- Always write test that fails before implementing anything
+- Write tests that fail before implementing new or changed logic or a bug fix. Text, name, description and styling changes do not need tests. See docs/testing.md
 - Try to build the codebase that is good for testing, dependency injection, pure function,....
 - Any code that is  a constant variable, please put them into a general file  for easier configuration if they are used in multiple places.
 - Function that is used only in a single class must be written within the class, do not move them outside if they are not used by multiple files/classes/method
