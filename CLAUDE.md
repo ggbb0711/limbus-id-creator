@@ -49,6 +49,7 @@ npm run db:migrate - migrate with the lattest EFCore database migration file
 - Assume we are on a linux system
 - When in plan mode, please also include in the plan all the tests you are going to make
 - No Emoji, comments, code, blog, or anywhere PERIOD.
+- Always run the git workflow after changes 
 
 ### Docs:
 

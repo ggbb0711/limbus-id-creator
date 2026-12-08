@@ -1,16 +1,16 @@
-import { domToPng } from 'modern-screenshot'
+import { domToPng, type Options } from 'modern-screenshot'
 import TurnRefToImg from './TurnRefToImg'
 
 jest.mock('modern-screenshot', () => ({ domToPng: jest.fn() }))
 
-type CaptureOptions = NonNullable<Parameters<typeof domToPng>[1]>
+type DomToPng = (node: Node, options?: Options) => Promise<string>
 
 const DATA_URL = 'data:image/png;base64,AAAA'
-const mockedDomToPng = jest.mocked(domToPng)
+const mockedDomToPng = jest.mocked<DomToPng>(domToPng)
 
 let lastClone: HTMLElement | null = null
 
-function captureOptions(): CaptureOptions {
+function captureOptions(): Options {
     const options = mockedDomToPng.mock.calls[0][1]
     if (!options) throw new Error('domToPng was called without options')
     return options
