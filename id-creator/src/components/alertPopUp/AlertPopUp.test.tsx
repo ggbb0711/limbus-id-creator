@@ -3,6 +3,7 @@ import { Provider } from 'react-redux'
 import { makeStore } from 'stores/AppStore'
 import { addAlertReducer } from 'stores/slices/AlertSlice'
 import AlertPopUp from './AlertPopUp'
+import { AlertRegionPortal, AlertRegionProvider } from './AlertRegion'
 
 function setup() {
     const store = makeStore()
@@ -32,5 +33,25 @@ describe('AlertPopUp', () => {
         fireEvent.click(dismiss)
         expect(screen.queryByText('Saved')).not.toBeInTheDocument()
         expect(store.getState().alert.value).toEqual([])
+    })
+
+    it('renders region content below the alerts', () => {
+        const store = makeStore()
+        render(<Provider store={store}>
+            <AlertRegionProvider>
+                <AlertRegionPortal><p>Save progress</p></AlertRegionPortal>
+                <AlertPopUp/>
+            </AlertRegionProvider>
+        </Provider>)
+        act(() => { store.dispatch(addAlertReducer('Success', 'Saved')) })
+        const alert = screen.getByText('Saved')
+        const pill = screen.getByText('Save progress')
+        expect(alert.compareDocumentPosition(pill) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        expect(screen.getByRole('status')).not.toContainElement(pill)
+    })
+
+    it('renders nothing from a region portal without a provider', () => {
+        render(<AlertRegionPortal><p>Save progress</p></AlertRegionPortal>)
+        expect(screen.queryByText('Save progress')).not.toBeInTheDocument()
     })
 })

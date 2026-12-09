@@ -9,8 +9,16 @@ import { baseStatusEffect } from 'features/cardCreator/utils/keywords/BaseStatus
 const fanatic = createCustomEffect({ name: 'Fanatic', effect: '<p>Skill Final Power +X</p>' })
 const content = `<p>Gain <span data-status-effect="${customEffectHtml(fanatic).replace(/"/g, '&quot;')}">${customEffectHtml(fanatic)}</span> now</p>`
 
+async function statusChip(container: HTMLElement) {
+    return waitFor(() => {
+        const node = container.querySelector('.tiptap-editor-content [data-status-effect]')
+        expect(node).not.toBeNull()
+        return node!
+    })
+}
+
 function renderEditor() {
-    return render(<StatusEffectPopupProvider skills={[fanatic]}>
+    return render(<StatusEffectPopupProvider customEffects={[fanatic]}>
         <TipTapEditor inputId="effect" content={content} changeHandler={jest.fn()} matchList={{}}/>
     </StatusEffectPopupProvider>)
 }
@@ -18,11 +26,7 @@ function renderEditor() {
 describe('TipTapEditor status effect popup', () => {
     it('opens the popup when a custom effect in the editor is clicked', async () => {
         const { container } = renderEditor()
-        const status = await waitFor(() => {
-            const node = container.querySelector('.tiptap-editor-content [data-status-effect]')
-            expect(node).not.toBeNull()
-            return node!
-        })
+        const status = await statusChip(container)
 
         fireEvent.click(status)
 
@@ -31,7 +35,7 @@ describe('TipTapEditor status effect popup', () => {
 
     it('closes the popup when typing in the editor', async () => {
         const { container } = renderEditor()
-        const status = await waitFor(() => container.querySelector('.tiptap-editor-content [data-status-effect]')!)
+        const status = await statusChip(container)
         fireEvent.click(status)
 
         fireEvent.keyDown(container.querySelector('.tiptap-editor-content')!, { key: 'a' })
@@ -64,8 +68,7 @@ describe('TipTapEditor paste', () => {
             'text/plain': 'Inflict 3 Burn',
         })
 
-        expect(html).toContain('data-status-effect')
-        expect(html).toContain('/Images/status-effect/Burn.webp')
+        expect(html).toBe('<p>Inflict 3 <span data-status-effect="base:burn" data-name="Burn"></span></p>')
     })
 
     it('pastes unknown status effects as their name', async () => {

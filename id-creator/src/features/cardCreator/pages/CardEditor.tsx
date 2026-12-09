@@ -1,5 +1,6 @@
 'use client'
 import React, { ReactElement, useState } from 'react';
+import { shallowEqual } from 'react-redux';
 import 'features/cardCreator/styles/EditorPage.css'
 import DragAndDroppableSkillPreviewLayer from 'features/cardCreator/components/card/components/dragAndDroppableSkill/DragAndDroppableSkillPreviewLayer';
 import CardMakerFooter from 'features/cardCreator/components/cardMakerFooter/CardMakerFooter';
@@ -15,11 +16,12 @@ import { useAppDispatch, useAppSelector } from 'stores/AppStore';
 import { StatusEffectPopupProvider } from 'features/cardCreator/contexts/StatusEffectPopupContext';
 import SectionErrorBoundary from "components/errorBoundary/SectionErrorBoundary";
 import { ActiveTabContext } from 'features/cardCreator/contexts/ActiveTabContext';
+import { isSkillType } from 'features/cardCreator/types/SkillDetail';
 
 export default function CardEditor({ editor }: { editor: CardEditorDefinition }): ReactElement {
     const dispatch = useAppDispatch()
     const domRef = useCardDomRef()
-    const skillDetails = useAppSelector(state => editor.selectInfo(state).skillDetails)
+    const customEffects = useAppSelector(state => editor.selectInfo(state).skillDetails.filter(isSkillType("CustomEffect")), shallowEqual)
     const [isResetMenuActive, setResetMenuActive] = useState(false)
     const [activeTab, setActiveTab] = useState(-1)
 
@@ -33,7 +35,7 @@ export default function CardEditor({ editor }: { editor: CardEditorDefinition })
         <ActiveTabContext.Provider value={setActiveTab}>
         <SettingMenu/>
         <DragAndDroppableSkillPreviewLayer/>
-        <StatusEffectPopupProvider skills={skillDetails}>
+        <StatusEffectPopupProvider customEffects={customEffects}>
             <div className={`editor-container`}>
                 <SectionErrorBoundary context="inputTabs" label="editor panel">
                     <InputTabContainer

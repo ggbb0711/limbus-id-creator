@@ -6,6 +6,7 @@ import { SkillDetail } from "features/cardCreator/types/SkillDetail"
 import { SkillType } from "features/cardCreator/types/SkillTypes"
 import { MoveDirection, SkillActionsProps } from "features/cardCreator/types/SkillActions"
 import { useSetActiveTab } from "features/cardCreator/contexts/ActiveTabContext"
+import { findCustomEffectUsages } from "features/cardCreator/utils/keywords/statusEffectIds"
 import { useCardActions, useCardSelector } from "./useCardInfo"
 
 export interface SkillActions {
@@ -55,6 +56,16 @@ export function useSkillActions(): SkillActions {
             if (index >= 0) dispatch(updateSkill({ index, skill: getSkillData(type).create() }))
         }
 
+        const deleteWarningFor = (skill: SkillDetail): readonly string[] => {
+            if (skill.type !== "CustomEffect") return []
+            const usages = findCustomEffectUsages(skillDetails, skill.inputId)
+            if (usages.length === 0) return []
+            return [
+                `Still used in: ${usages.map(usage => usage.label).join(", ")}.`,
+                `Those places will show [${skill.name || "name"}] instead.`,
+            ]
+        }
+
         const actionsFor = (index: number): SkillActionsProps => {
             const id = skillDetails[index].inputId
             return {
@@ -64,6 +75,7 @@ export function useSkillActions(): SkillActions {
                 onChangeType: type => changeSkillType(id, type),
                 onMove: direction => moveSkillBy(id, direction),
                 onDelete: () => deleteSkill(id),
+                getDeleteWarning: () => deleteWarningFor(skillDetails[index]),
             }
         }
 

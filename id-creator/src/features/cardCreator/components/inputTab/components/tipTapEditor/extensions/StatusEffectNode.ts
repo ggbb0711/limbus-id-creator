@@ -1,6 +1,20 @@
 import { Node } from "@tiptap/core"
 import { sanitizeCardHtml } from "utils/htmlUtils"
 import { statusEffectNameFromHtml } from "features/cardCreator/utils/keywords/statusEffectClipboard"
+import { STATUS_EFFECT_ATTRIBUTE, STATUS_EFFECT_NAME_ATTRIBUTE, parseStatusEffectId } from "features/cardCreator/utils/keywords/statusEffectIds"
+
+export interface StatusEffectNodeAttrs {
+    id: string | null
+    name: string | null
+    html: string
+}
+
+function attrsOf(el: HTMLElement): StatusEffectNodeAttrs {
+    const attribute = el.getAttribute(STATUS_EFFECT_ATTRIBUTE) ?? ""
+    return parseStatusEffectId(attribute)
+        ? { id: attribute, name: el.getAttribute(STATUS_EFFECT_NAME_ATTRIBUTE), html: "" }
+        : { id: null, name: null, html: sanitizeCardHtml(attribute) }
+}
 
 const StatusEffectNode = Node.create({
     name: "statusEffect",
@@ -10,52 +24,41 @@ const StatusEffectNode = Node.create({
 
     addAttributes() {
         return {
-            html: {
-                default: "",
-            },
+            id: { default: null },
+            name: { default: null },
+            html: { default: "" },
         }
     },
 
     parseHTML() {
         return [
             {
-                tag: "span[data-status-effect]",
-                getAttrs: (node) => {
-                    const el = node as HTMLElement
-                    return { html: sanitizeCardHtml(el.getAttribute("data-status-effect")) }
-                },
+                tag: `span[${STATUS_EFFECT_ATTRIBUTE}]`,
+                getAttrs: node => attrsOf(node as HTMLElement),
             },
             {
                 tag: "span[contenteditable='false']",
-                getAttrs: (node) => {
-                    const el = node as HTMLElement
-                    return { html: sanitizeCardHtml(el.outerHTML) }
-                },
+                getAttrs: node => ({ html: sanitizeCardHtml((node as HTMLElement).outerHTML) }),
             },
         ]
     },
 
     renderText({ node }) {
-        return statusEffectNameFromHtml(node.attrs.html)
+        return node.attrs.name ?? statusEffectNameFromHtml(node.attrs.html)
     },
 
     renderHTML({ node }) {
-        const html = sanitizeCardHtml(node.attrs.html)
-        const wrapper = document.createElement("span")
-        wrapper.setAttribute("data-status-effect", html)
-        wrapper.innerHTML = html
-        return { dom: wrapper }
-    },
-
-    addNodeView() {
-        return ({ node }) => {
-            const html = sanitizeCardHtml(node.attrs.html)
-            const dom = document.createElement("span")
-            dom.setAttribute("data-status-effect", html)
-            dom.innerHTML = html
-            dom.contentEditable = "false"
-            return { dom }
+        const { id, name, html } = node.attrs as StatusEffectNodeAttrs
+        const element = document.createElement("span")
+        if (id && parseStatusEffectId(id)) {
+            element.setAttribute(STATUS_EFFECT_ATTRIBUTE, id)
+            element.setAttribute(STATUS_EFFECT_NAME_ATTRIBUTE, name ?? "")
+            return { dom: element }
         }
+        const safeHtml = sanitizeCardHtml(html)
+        element.setAttribute(STATUS_EFFECT_ATTRIBUTE, safeHtml)
+        element.innerHTML = safeHtml
+        return { dom: element }
     },
 })
 

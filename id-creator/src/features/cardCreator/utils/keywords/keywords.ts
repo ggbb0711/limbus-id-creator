@@ -14,16 +14,18 @@ export interface KeywordSuggestion {
 
 export const CUSTOM_COIN_EFFECT_COUNT = 9
 
-const STATUS_NODE_PATTERN = /<span\s+data-status-effect[^>]*>[\s\S]*?<\/span>\s*<\/span>|<[^>]*>|(\[([^ ]+)\])/g
+const STATUS_NODE_PATTERN = /<span\s+data-status-effect[^>]*>\s*<\/span>|<span\s+data-status-effect[^>]*>[\s\S]*?<\/span>\s*<\/span>|<[^>]*>|(\[([^ ]+)\])/g
 
 export const toKeywordKey = (name: string) => name.replace(/\s/g, "_").toLowerCase()
 
-export function replaceKeywordsAsNodes(html: string, keywords: KeywordMap): string {
+export function replaceKeywordsAsNodes(html: string, keywords: KeywordMap, nodeFor?: (keyword: string) => string | undefined): string {
     return html.replace(STATUS_NODE_PATTERN, (match, bracket, key) => {
         if (!bracket) return match
         const name = key.replace(/&amp;/g, "&")
-        const selected = keywords[name.toLowerCase()] ?? keywords[name]
-        return selected ? `<span data-status-effect="${escapeHtml(selected)}">${selected}</span>` : match
+        const keyword = Object.hasOwn(keywords, name.toLowerCase()) ? name.toLowerCase() : name
+        const selected = keywords[keyword]
+        if (!selected) return match
+        return nodeFor?.(keyword) ?? `<span data-status-effect="${escapeHtml(selected)}">${selected}</span>`
     })
 }
 

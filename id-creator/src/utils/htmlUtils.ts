@@ -9,7 +9,7 @@ const RICH_TEXT_TAGS = [
 
 const RICH_TEXT_ATTRIBUTES = ["href", "src", "alt", "title", "class", "style", "target", "rel"]
 
-const CARD_ATTRIBUTES = ["contenteditable", "data-status-effect", "data-custom-coin-effect", "width", "height"]
+const CARD_ATTRIBUTES = ["contenteditable", "data-status-effect", "data-name", "data-custom-coin-effect", "width", "height"]
 
 const SAFE_DATA_IMAGE = /^data:image\/(?:png|jpe?g|webp|gif);base64,/i
 

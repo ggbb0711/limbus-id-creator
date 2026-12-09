@@ -7,6 +7,8 @@ A document for the coding standard of the project
 - Any code that is  a constant variable, please put them into a general file  for easier configuration if they are used in multiple places.
 - Function that is used only in a single class must be written within the class, do not move them outside if they are not used by multiple files/classes/method
 - When we have properties, filters, or any parmeters that are predefined set of value, like sorting: alphabetical, reverseaplhabetical,... Please put them in an enum, record, or anything like that. Do not turn them to a string or anything variable like that.
+- When coding don't try to overengineer it, try to make ita easeier to read and change in the future
+- Please use descriptive wording to name variable and functions, do not use things like "kind" as a name, use "type"
 
 ## Frontend:
 

@@ -7,6 +7,7 @@ import type { CardInfo } from "features/cardCreator/types/CardInfo"
 import type { ICardInfoBase } from "features/cardCreator/types/ICardInfoBase"
 import type { RegisterNumber } from "features/cardCreator/hooks/useNumberRegister"
 import type { CardField, CardSliceActions, CardState, SkillActions } from "features/cardCreator/stores/createCardSlice"
+import { migrateLegacyStatusEffects } from "features/cardCreator/utils/keywords/statusEffectIds"
 
 export type CardKind = "id" | "ego"
 
@@ -80,7 +81,10 @@ export function defineCardEditor<T extends CardInfo>(config: CardEditorConfig<T>
         selectInfo: state => select(state).value,
         selectLoadId: state => select(state).loadId,
         migrate,
-        load: raw => actions.loadInfo(migrate(raw)),
+        load: raw => {
+            const info = migrate(raw)
+            return actions.loadInfo({ ...info, skillDetails: migrateLegacyStatusEffects(info.skillDetails) })
+        },
         reset: () => actions.resetInfo(),
         setInfo: info => actions.setInfo(info as T),
         updateBaseField: (field, value) => actions.updateField(field as unknown as CardField<T>, value as unknown as T[CardField<T>]),
