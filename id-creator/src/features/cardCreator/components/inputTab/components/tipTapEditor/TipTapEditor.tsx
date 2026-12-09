@@ -44,14 +44,9 @@ const StatusEffectNodeWithChip = StatusEffectNode.extend({
     },
 })
 
-function statusEffectNodeAttrs(statusEffects: StatusEffectData, keyword: string, html: string) {
-    const id = statusEffects.idForKeyword(keyword)
-    return id ? { id, name: statusEffects.get(id)?.name ?? "" } : { html }
-}
-
-function statusEffectIdNode(statusEffects: StatusEffectData, keyword: string): string | undefined {
-    const id = statusEffects.idForKeyword(keyword)
-    return id ? statusEffectIdSpan(id, statusEffects.get(id)?.name ?? "") : undefined
+function keywordNodeAttrs(statusEffects: StatusEffectData, keyword: string, keywordHtml: string) {
+    const entry = statusEffects.nodeFor(keyword, keywordHtml)
+    return entry ? { id: entry.id, name: entry.name } : { html: keywordHtml }
 }
 
 export default function TipTapEditor({ inputId, content, changeHandler, matchList }: TipTapEditorProps) {
@@ -98,7 +93,7 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
                             .focus()
                             .deleteRange(range)
                             .insertContent([
-                                { type: "statusEffect", attrs: statusEffectNodeAttrs(statusEffectsRef.current, itemProps.keyword, itemProps.html) },
+                                { type: "statusEffect", attrs: keywordNodeAttrs(statusEffectsRef.current, itemProps.keyword, itemProps.html) },
                                 { type: "text", text: " " },
                             ])
                             .run()
@@ -167,7 +162,7 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
         ],
         content,
         editorProps: {
-            attributes: () => ({ id: inputIdRef.current }),
+            attributes: () => ({ id: inputIdRef.current, role: "textbox", "aria-multiline": "true", "aria-labelledby": `${inputIdRef.current}-label` }),
             handlePaste: (view, event) => {
                 event.preventDefault()
                 view.dispatch(view.state.tr.insertText(pastedText(event.clipboardData, matchListRef.current)))
@@ -176,7 +171,10 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
         },
         onUpdate: ({ editor }) => {
             let html = editor.getHTML()
-            const processedForEditor = replaceKeywordsAsNodes(html, matchListRef.current, keyword => statusEffectIdNode(statusEffectsRef.current, keyword))
+            const processedForEditor = replaceKeywordsAsNodes(html, matchListRef.current, (keyword, keywordHtml) => {
+                const entry = statusEffectsRef.current.nodeFor(keyword, keywordHtml)
+                return entry && statusEffectIdSpan(entry.id, entry.name)
+            })
             if (processedForEditor !== html) {
                 const { from } = editor.state.selection
                 editor.commands.setContent(processedForEditor, { emitUpdate: false })
@@ -206,9 +204,11 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
     }, [content])
 
     return (
-        <div className="tiptap-editor-wrapper" onClick={e => openFromElement(e.target)}>
+        <div className="tiptap-editor-wrapper">
             <Toolbar editor={editor} />
-            <EditorContent editor={editor} className="tiptap-editor-content" onKeyDown={closeStatusEffectPopup} />
+            <div onClick={e => openFromElement(e.target)}>
+                <EditorContent editor={editor} className="tiptap-editor-content" onKeyDown={closeStatusEffectPopup} />
+            </div>
         </div>
     )
 }

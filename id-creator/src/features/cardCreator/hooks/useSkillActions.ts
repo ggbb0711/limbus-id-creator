@@ -61,7 +61,8 @@ export function useSkillActions(): SkillActions {
             const usages = findCustomEffectUsages(skillDetails, skill.inputId)
             if (usages.length === 0) return []
             return [
-                `Still used in: ${usages.map(usage => usage.label).join(", ")}.`,
+                "Still used in:",
+                ...usages.map(usage => usage.label),
                 `Those places will show [${skill.name || "name"}] instead.`,
             ]
         }

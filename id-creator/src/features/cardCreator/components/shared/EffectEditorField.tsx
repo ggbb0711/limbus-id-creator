@@ -38,7 +38,7 @@ interface EffectEditorFieldProps {
 export default function EffectEditorField({ label, inputId, content, onChange, matchList, guide = "basic" }: EffectEditorFieldProps): ReactElement {
     return <div className="input-group-container">
         <div className="input-container">
-            <label className="input-label" htmlFor={inputId}>{label}</label>
+            <label className="input-label" id={`${inputId}-label`} htmlFor={inputId}>{label}</label>
             {GUIDES[guide]}
             <TipTapEditor inputId={inputId} content={content} changeHandler={onChange} matchList={matchList}/>
         </div>

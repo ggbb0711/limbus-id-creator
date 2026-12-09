@@ -1,3 +1,5 @@
+import { CardHtmlAttribute } from "config/cardHtml"
+
 export type CoinEffect =
     | { type: "normal" }
     | { type: "unbreakable" }
@@ -10,8 +12,8 @@ export type CoinEffect =
     }
 
 function hasCoinEffect(skillEffect: string, value: string): boolean {
-    return skillEffect.includes(`data-custom-coin-effect="${value}"`)
-        || skillEffect.includes(`data-custom-coin-effect='${value}'`)
+    return skillEffect.includes(`${CardHtmlAttribute.CustomCoinEffect}="${value}"`)
+        || skillEffect.includes(`${CardHtmlAttribute.CustomCoinEffect}='${value}'`)
 }
 
 function getCustomCoinEffect(skillEffect: string, coinNo: number): CoinEffect | null {
@@ -19,7 +21,7 @@ function getCustomCoinEffect(skillEffect: string, coinNo: number): CoinEffect | 
 
     const parser = new DOMParser()
     const doc = parser.parseFromString(skillEffect, "text/html")
-    const customCoinElement = doc.querySelector(`[data-custom-coin-effect^="coin-effect-${coinNo}-custom-"]`)
+    const customCoinElement = doc.querySelector(`[${CardHtmlAttribute.CustomCoinEffect}^="coin-effect-${coinNo}-custom-"]`)
 
     if (!customCoinElement) return null
 
@@ -32,16 +34,18 @@ function getCustomCoinEffect(skillEffect: string, coinNo: number): CoinEffect | 
     }
 }
 
-export function getCoinEffect(skillEffect: string, coinNo: number): CoinEffect {
+export type CustomCoinLookup = (coinNo: number) => CoinEffect | null
+
+export function getCoinEffect(skillEffect: string, coinNo: number, customCoinAt?: CustomCoinLookup): CoinEffect {
     if (hasCoinEffect(skillEffect, `coin-effect-${coinNo}-unbreakable`)) return { type: "unbreakable" }
     if (hasCoinEffect(skillEffect, `coin-effect-${coinNo}-excision`)) return { type: "excision" }
 
-    return getCustomCoinEffect(skillEffect, coinNo) ?? { type: "normal" }
+    return customCoinAt?.(coinNo) ?? getCustomCoinEffect(skillEffect, coinNo) ?? { type: "normal" }
 }
 
 export const MAX_DRAWN_COINS = 10
 
-export function getCoinEffects(skillEffect: string, coinNo: number, max = MAX_DRAWN_COINS): CoinEffect[] {
+export function getCoinEffects(skillEffect: string, coinNo: number, customCoinAt?: CustomCoinLookup, max = MAX_DRAWN_COINS): CoinEffect[] {
     if (coinNo > max) return [{ type: "normal" }]
-    return Array.from({ length: Math.max(0, coinNo) }, (_, i) => getCoinEffect(skillEffect, i + 1))
+    return Array.from({ length: Math.max(0, coinNo) }, (_, i) => getCoinEffect(skillEffect, i + 1, customCoinAt))
 }

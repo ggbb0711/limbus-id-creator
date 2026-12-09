@@ -1,3 +1,4 @@
+import { CardHtmlAttribute } from "config/cardHtml"
 import { ICustomKeyword } from "features/cardCreator/types/ICustomKeyword"
 import type { StatusEffectInfo } from "features/cardCreator/types/StatusEffectInfo"
 import { SkillDetail, isSkillType } from "features/cardCreator/types/SkillDetail"
@@ -14,18 +15,18 @@ export interface KeywordSuggestion {
 
 export const CUSTOM_COIN_EFFECT_COUNT = 9
 
-const STATUS_NODE_PATTERN = /<span\s+data-status-effect[^>]*>\s*<\/span>|<span\s+data-status-effect[^>]*>[\s\S]*?<\/span>\s*<\/span>|<[^>]*>|(\[([^ ]+)\])/g
+const STATUS_NODE_PATTERN = new RegExp(`<span\\s+${CardHtmlAttribute.StatusEffect}[^>]*>\\s*</span>|<span\\s+${CardHtmlAttribute.StatusEffect}[^>]*>[\\s\\S]*?</span>\\s*</span>|<[^>]*>|(\\[([^ ]+)\\])`, "g")
 
 export const toKeywordKey = (name: string) => name.replace(/\s/g, "_").toLowerCase()
 
-export function replaceKeywordsAsNodes(html: string, keywords: KeywordMap, nodeFor?: (keyword: string) => string | undefined): string {
+export function replaceKeywordsAsNodes(html: string, keywords: KeywordMap, nodeFor?: (keyword: string, keywordHtml: string) => string | undefined): string {
     return html.replace(STATUS_NODE_PATTERN, (match, bracket, key) => {
         if (!bracket) return match
         const name = key.replace(/&amp;/g, "&")
         const keyword = Object.hasOwn(keywords, name.toLowerCase()) ? name.toLowerCase() : name
         const selected = keywords[keyword]
         if (!selected) return match
-        return nodeFor?.(keyword) ?? `<span data-status-effect="${escapeHtml(selected)}">${selected}</span>`
+        return nodeFor?.(keyword, selected) ?? `<span ${CardHtmlAttribute.StatusEffect}="${escapeHtml(selected)}">${selected}</span>`
     })
 }
 
@@ -47,7 +48,7 @@ const customImage = (src: string) =>
 type StatusEffectLook = Pick<StatusEffectInfo, "name" | "image" | "color">
 
 const coinEffectAttribute = (coinEffectId?: string) =>
-    coinEffectId ? ` data-custom-coin-effect='${escapeHtml(coinEffectId)}'` : ""
+    coinEffectId ? ` ${CardHtmlAttribute.CustomCoinEffect}='${escapeHtml(coinEffectId)}'` : ""
 
 export function statusEffectHtml(info: StatusEffectLook, coinEffectId?: string): string {
     return sanitizeCardHtml(`<span class='center-element' contenteditable='false'${coinEffectAttribute(coinEffectId)} style='${colorStyle(info.color)}text-decoration:underline;'>${customImage(info.image)}${escapeHtml(info.name)}</span>`)

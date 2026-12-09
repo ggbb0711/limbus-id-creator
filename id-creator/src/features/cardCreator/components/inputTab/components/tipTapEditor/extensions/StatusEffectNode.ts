@@ -1,7 +1,8 @@
 import { Node } from "@tiptap/core"
 import { sanitizeCardHtml } from "utils/htmlUtils"
 import { statusEffectNameFromHtml } from "features/cardCreator/utils/keywords/statusEffectClipboard"
-import { STATUS_EFFECT_ATTRIBUTE, STATUS_EFFECT_NAME_ATTRIBUTE, parseStatusEffectId } from "features/cardCreator/utils/keywords/statusEffectIds"
+import { CardHtmlAttribute } from "config/cardHtml"
+import { isStatusEffectId } from "features/cardCreator/utils/keywords/statusEffectIds"
 
 export interface StatusEffectNodeAttrs {
     id: string | null
@@ -9,10 +10,10 @@ export interface StatusEffectNodeAttrs {
     html: string
 }
 
-function attrsOf(el: HTMLElement): StatusEffectNodeAttrs {
-    const attribute = el.getAttribute(STATUS_EFFECT_ATTRIBUTE) ?? ""
-    return parseStatusEffectId(attribute)
-        ? { id: attribute, name: el.getAttribute(STATUS_EFFECT_NAME_ATTRIBUTE), html: "" }
+function nodeAttrsFromElement(el: HTMLElement): StatusEffectNodeAttrs {
+    const attribute = el.getAttribute(CardHtmlAttribute.StatusEffect)
+    return isStatusEffectId(attribute)
+        ? { id: attribute, name: el.getAttribute(CardHtmlAttribute.StatusEffectName), html: "" }
         : { id: null, name: null, html: sanitizeCardHtml(attribute) }
 }
 
@@ -33,8 +34,8 @@ const StatusEffectNode = Node.create({
     parseHTML() {
         return [
             {
-                tag: `span[${STATUS_EFFECT_ATTRIBUTE}]`,
-                getAttrs: node => attrsOf(node as HTMLElement),
+                tag: `span[${CardHtmlAttribute.StatusEffect}]`,
+                getAttrs: node => nodeAttrsFromElement(node as HTMLElement),
             },
             {
                 tag: "span[contenteditable='false']",
@@ -50,13 +51,13 @@ const StatusEffectNode = Node.create({
     renderHTML({ node }) {
         const { id, name, html } = node.attrs as StatusEffectNodeAttrs
         const element = document.createElement("span")
-        if (id && parseStatusEffectId(id)) {
-            element.setAttribute(STATUS_EFFECT_ATTRIBUTE, id)
-            element.setAttribute(STATUS_EFFECT_NAME_ATTRIBUTE, name ?? "")
+        if (isStatusEffectId(id)) {
+            element.setAttribute(CardHtmlAttribute.StatusEffect, id)
+            element.setAttribute(CardHtmlAttribute.StatusEffectName, name ?? "")
             return { dom: element }
         }
         const safeHtml = sanitizeCardHtml(html)
-        element.setAttribute(STATUS_EFFECT_ATTRIBUTE, safeHtml)
+        element.setAttribute(CardHtmlAttribute.StatusEffect, safeHtml)
         element.innerHTML = safeHtml
         return { dom: element }
     },

@@ -48,7 +48,7 @@ describe('SkillEffect', () => {
             <SkillEffect effect={'<p><span data-status-effect="ce:cradle" data-name="Old"></span></p>'}/>
         </StatusEffectPopupProvider>)
 
-        expect(container.querySelector('img.status-icon')).toHaveAttribute('src', '/cradle.webp')
+        expect(screen.getByText('Crimson Cradle').querySelector('img')).toHaveAttribute('src', '/cradle.webp')
         expect(container).toHaveTextContent('Crimson Cradle')
     })
 

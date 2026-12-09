@@ -5,7 +5,8 @@ import { StatusEffectInfo, hasDescription } from "features/cardCreator/types/Sta
 import { baseStatusEffect, baseStatusEffectInfoOf } from "features/cardCreator/utils/keywords/BaseStatusEffect";
 import { toKeywordKey } from "features/cardCreator/utils/keywords/keywords";
 import { keywordKeyFinder, selectionClipboard } from "features/cardCreator/utils/keywords/statusEffectClipboard";
-import { STATUS_EFFECT_ATTRIBUTE, StatusEffectIdKind, parseStatusEffectId } from "features/cardCreator/utils/keywords/statusEffectIds";
+import { CardHtmlAttribute } from "config/cardHtml";
+import { StatusEffectIdType, isStatusEffectId, parseStatusEffectId } from "features/cardCreator/utils/keywords/statusEffectIds";
 import { StatusEffectData, StatusEffectProvider, useStatusEffectData } from "./StatusEffectContext";
 import StatusEffectPopup from "features/cardCreator/components/statusEffectPopup/StatusEffectPopup";
 
@@ -32,11 +33,11 @@ let findBaseKey: ((el: Element) => string | null) | null = null
 const describedInfo = (info: StatusEffectInfo | undefined): StatusEffectInfo | undefined =>
     info && hasDescription(info) ? info : undefined
 
-function infoAt(anchor: Element, statusEffects: StatusEffectData): StatusEffectInfo | undefined {
-    const id = anchor.getAttribute(STATUS_EFFECT_ATTRIBUTE) ?? ""
-    if (parseStatusEffectId(id)) return describedInfo(statusEffects.get(id)?.info)
+function popupInfoForChip(anchor: Element, statusEffects: StatusEffectData): StatusEffectInfo | undefined {
+    const id = anchor.getAttribute(CardHtmlAttribute.StatusEffect)
+    if (isStatusEffectId(id)) return describedInfo(statusEffects.get(id)?.info)
     const byName = statusEffects.idForKeyword(toKeywordKey(anchor.textContent?.trim() ?? ""))
-    if (byName && parseStatusEffectId(byName)?.kind === StatusEffectIdKind.Custom) return describedInfo(statusEffects.get(byName)?.info)
+    if (byName && parseStatusEffectId(byName)?.type === StatusEffectIdType.Custom) return describedInfo(statusEffects.get(byName)?.info)
     findBaseKey ??= keywordKeyFinder(baseStatusEffect)
     const key = findBaseKey(anchor)
     return describedInfo(key ? baseStatusEffectInfoOf(key) : undefined)
@@ -68,9 +69,9 @@ function StatusEffectPopupStateProvider({ children }: { children: ReactNode }): 
 
     const openFromElement = useCallback((target: EventTarget | null) => {
         if (!(target instanceof Element)) return false
-        const anchor = target.closest(`[${STATUS_EFFECT_ATTRIBUTE}]`)
+        const anchor = target.closest(`[${CardHtmlAttribute.StatusEffect}]`)
         if (!anchor) return false
-        const info = infoAt(anchor, statusEffects)
+        const info = popupInfoForChip(anchor, statusEffects)
         if (!info) return false
         setPopup({ current: info, anchor })
         return true

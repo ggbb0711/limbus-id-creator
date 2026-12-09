@@ -7,7 +7,7 @@ import type { CardInfo } from "features/cardCreator/types/CardInfo"
 import type { ICardInfoBase } from "features/cardCreator/types/ICardInfoBase"
 import type { RegisterNumber } from "features/cardCreator/hooks/useNumberRegister"
 import type { CardField, CardSliceActions, CardState, SkillActions } from "features/cardCreator/stores/createCardSlice"
-import { migrateLegacyStatusEffects } from "features/cardCreator/utils/keywords/statusEffectIds"
+import { migrateLegacyStatusEffects } from "features/cardCreator/utils/keywords/legacyStatusEffects"
 
 export type CardKind = "id" | "ego"
 

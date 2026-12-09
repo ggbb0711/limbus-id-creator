@@ -1,8 +1,9 @@
 import { KeywordMap, toKeywordKey } from "features/cardCreator/utils/keywords/keywords"
 import { sanitizeCardHtml } from "utils/htmlUtils"
-import { STATUS_EFFECT_ATTRIBUTE, parseStatusEffectId } from "features/cardCreator/utils/keywords/statusEffectIds"
+import { CardHtmlAttribute } from "config/cardHtml"
+import { isStatusEffectId } from "features/cardCreator/utils/keywords/statusEffectIds"
 
-export const STATUS_EFFECT_SELECTOR = "[data-status-effect], span[contenteditable='false']"
+export const STATUS_EFFECT_SELECTOR = `[${CardHtmlAttribute.StatusEffect}], span[contenteditable='false']`
 
 const BLOCK_TAGS = new Set(["P", "DIV", "LI", "H1", "H2", "H3", "H4", "H5", "H6"])
 
@@ -59,9 +60,9 @@ export function selectionClipboard(selection: Selection | null): StatusEffectCli
 }
 
 function statusHtmlOf(el: Element): string {
-    const attribute = el.getAttribute(STATUS_EFFECT_ATTRIBUTE)
+    const attribute = el.getAttribute(CardHtmlAttribute.StatusEffect)
     if (attribute === null) return sanitizeCardHtml(el.outerHTML)
-    return sanitizeCardHtml(attribute && !parseStatusEffectId(attribute) ? attribute : el.innerHTML)
+    return sanitizeCardHtml(attribute && !isStatusEffectId(attribute) ? attribute : el.innerHTML)
 }
 
 const keysByHtml = (matchList: KeywordMap) =>
