@@ -53,7 +53,7 @@ namespace Server.Tests.Features.SaveInfo.Repository
 
             Assert.NotNull(reloaded);
             Assert.Equal(incoming.Name, reloaded!.Name);
-            Assert.Equal(incoming.SaveTime, reloaded.SaveTime);
+            Assert.Equal(entry.SaveTime, reloaded.SaveTime);
             Assert.Equal(incoming.ImageAttach.Url, reloaded.ImageAttach.Url);
 
             Assert.Equal(incoming.Saved.Title, reloaded.Saved.Title);
@@ -113,7 +113,7 @@ namespace Server.Tests.Features.SaveInfo.Repository
 
             Assert.NotNull(reloaded);
             Assert.Equal(incoming.Name, reloaded!.Name);
-            Assert.Equal(incoming.SaveTime, reloaded.SaveTime);
+            Assert.Equal(entry.SaveTime, reloaded.SaveTime);
             Assert.Equal(incoming.ImageAttach.Url, reloaded.ImageAttach.Url);
 
             Assert.Equal(incoming.Saved.Title, reloaded.Saved.Title);

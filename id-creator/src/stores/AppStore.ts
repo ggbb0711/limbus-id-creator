@@ -5,6 +5,7 @@ import { AuthReducer } from './slices/AuthSlice'
 import { IdInfoReducer } from 'features/cardCreator/stores/IdInfoSlice'
 import { EgoInfoReducer } from 'features/cardCreator/stores/EgoInfoSlice'
 import { SettingMenuReducer } from 'features/cardCreator/stores/SettingMenuSlice'
+import { SaveJobReducer } from 'features/cardCreator/stores/SaveJobSlice'
 import { useDispatch, useSelector } from 'react-redux'
 import { BaseApi } from 'api/BaseApi'
 import { rtkQueryErrorReporter } from 'api/errorMiddleware'
@@ -17,6 +18,7 @@ export const makeStore = () => configureStore({
         idInfo: IdInfoReducer,
         egoInfo: EgoInfoReducer,
         settingMenu: SettingMenuReducer,
+        saveJobs: SaveJobReducer,
         [BaseApi.reducerPath]: BaseApi.reducer,
     },
     middleware: (getDefault) => getDefault().concat(BaseApi.middleware, rtkQueryErrorReporter),

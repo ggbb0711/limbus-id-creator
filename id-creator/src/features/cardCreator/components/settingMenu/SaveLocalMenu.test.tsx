@@ -7,17 +7,21 @@ import { idEditor } from 'features/cardCreator/editors/idEditor'
 import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
 import type { LocalSave } from 'features/cardCreator/hooks/useSaveLocal'
 import { SaveLocalMenu } from './SaveLocalMenu'
+import { SaveLocation } from 'features/cardCreator/constants'
 
 const hook = {
     saveData: [] as LocalSave[],
     isLoading: false,
-    createSave: jest.fn(),
     deleteSave: jest.fn(),
-    changeSaveName: jest.fn(),
-    overwriteSave: jest.fn(),
     loadSave: jest.fn(),
 }
 jest.mock('features/cardCreator/hooks/useSaveLocal', () => ({ __esModule: true, default: () => hook }))
+const mockRequestSave = jest.fn()
+const mockRequestRename = jest.fn()
+jest.mock('features/cardCreator/utils/save/runCloudSave', () => ({
+    requestSave: (args: unknown) => { mockRequestSave(args); return { type: 'test/requestSave' } },
+    requestRename: (args: unknown) => { mockRequestRename(args); return { type: 'test/requestRename' } },
+}))
 
 const makeSave = (id: string, updateTime: string): LocalSave => ({
     id, name: `Save ${id}`, saveTime: updateTime, updateTime, previewImg: '', saveInfo: createIdInfo({ title: `title ${id}` }),
@@ -36,10 +40,9 @@ const tab = (name: string) => screen.getByText(name).closest('.save-tab') as HTM
 describe('SaveLocalMenu', () => {
     beforeEach(() => {
         Object.values(hook).forEach(value => typeof value === 'function' && (value as jest.Mock).mockReset())
-        hook.createSave.mockResolvedValue(true)
         hook.deleteSave.mockResolvedValue(true)
-        hook.changeSaveName.mockResolvedValue(true)
-        hook.overwriteSave.mockResolvedValue(true)
+        mockRequestSave.mockReset()
+        mockRequestRename.mockReset()
     })
 
     it('lists saves newest first with a counter', () => {
@@ -65,12 +68,13 @@ describe('SaveLocalMenu', () => {
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     })
 
-    it('asks before overwriting with the current card', () => {
-        const { store } = setup()
+    it('asks before overwriting, then saves locally and closes', () => {
+        const { close } = setup()
         fireEvent.click(within(tab('Save b')).getByRole('button', { name: 'Overwrite' }))
-        expect(hook.overwriteSave).not.toHaveBeenCalled()
+        expect(mockRequestSave).not.toHaveBeenCalled()
         fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
-        expect(hook.overwriteSave).toHaveBeenCalledWith('b', idEditor.selectInfo(store.getState()))
+        expect(mockRequestSave).toHaveBeenCalledWith({ editor: idEditor, location: SaveLocation.Local, saveId: 'b', name: 'Save b', isNew: false })
+        expect(close).toHaveBeenCalled()
     })
 
     it('renames a save through an accessible button', () => {
@@ -80,7 +84,7 @@ describe('SaveLocalMenu', () => {
         expect(input.value).toBe('Save a')
         fireEvent.change(input, { target: { value: 'Renamed' } })
         fireEvent.click(screen.getByRole('button', { name: 'Update' }))
-        expect(hook.changeSaveName).toHaveBeenCalledWith('a', 'Renamed')
+        expect(mockRequestRename).toHaveBeenCalledWith({ editor: idEditor, location: SaveLocation.Local, saveId: 'a', name: 'Renamed' })
     })
 
     it('creates a save with the chosen name', () => {
@@ -88,7 +92,7 @@ describe('SaveLocalMenu', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Create a new save' }))
         fireEvent.change(screen.getByLabelText('Enter the name of the save:'), { target: { value: 'Fresh' } })
         fireEvent.click(screen.getByRole('button', { name: 'Create' }))
-        expect(hook.createSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Fresh' }))
+        expect(mockRequestSave).toHaveBeenCalledWith(expect.objectContaining({ location: SaveLocation.Local, name: 'Fresh', isNew: true }))
     })
 
     it('disables creating at the save limit', () => {
@@ -102,6 +106,7 @@ describe('SaveLocalMenu', () => {
         const { store, close } = setup()
         await act(async () => { fireEvent.click(within(tab('Save a')).getByRole('button', { name: 'Load' })) })
         expect(idEditor.selectInfo(store.getState()).title).toBe('title a')
+        expect(idEditor.selectActiveSave(store.getState(), SaveLocation.Local)).toMatchObject({ id: 'a', name: 'Save a' })
         expect(close).toHaveBeenCalled()
     })
 

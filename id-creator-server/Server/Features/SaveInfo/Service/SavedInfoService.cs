@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Server.Features.Images.Service;
 using Server.Features.SaveInfo.Repository;
+using Server.Shared.Exception;
 using Server.Shared.Http;
 using Server.Shared.Model.Interface;
 
@@ -19,6 +20,7 @@ namespace Server.Features.SaveInfo.Service
         public async Task<TEntry> CreateSavedInfo(TEntry newSave, IReadOnlyDictionary<string, Guid> imageIds)
         {
             await imageResolveService.ResolveSlots(newSave.UserId, newSave.ImagesOf(), imageIds);
+            newSave.SaveTime = DateTime.UtcNow;
             var newCreatedSaved = await _saveRepository.AddAsync(newSave);
             await _saveRepository.SaveChangeAsync();
             return newCreatedSaved;
@@ -57,16 +59,38 @@ namespace Server.Features.SaveInfo.Service
             })];
         }
 
-        public async Task<TEntry?> UpdateSavedInfo(TEntry newSave, IReadOnlyDictionary<string, Guid> imageIds)
+        public async Task<TEntry?> UpdateSavedInfo(TEntry newSave, IReadOnlyDictionary<string, Guid> imageIds, DateTime? expectedSaveTime)
         {
             var oldSave = await _saveRepository.GetByIdAsyncIncludingSaved(newSave.Id);
             if(oldSave?.Saved==null||!oldSave.UserId.Equals(newSave.UserId)) return null;
+            if (expectedSaveTime is DateTime expected && (AsUtc(oldSave.SaveTime) - AsUtc(expected)).Duration() > SaveTimeTolerance)
+                throw new ConflictException(ApiErrors.SaveConflict);
 
             await imageResolveService.ResolveSlots(newSave.UserId, newSave.ImagesOf(), imageIds);
             await _saveRepository.MergeSavedInfo(oldSave, newSave);
+            oldSave.SaveTime = DateTime.UtcNow;
             await _savedSkillRepository.UpdateSavedSkill(oldSave.Saved.Skill, newSave.Saved.Skill);
             await _saveRepository.SaveChangeAsync();
             return oldSave;
         }
+
+        public async Task<TEntry?> RenameSavedInfo(Guid id, string name)
+        {
+            var save = await _saveRepository.GetByIdAsync(id);
+            if (save is null) return null;
+
+            save.Name = name.Trim();
+            await _saveRepository.SaveChangeAsync();
+            return save;
+        }
+
+        private static readonly TimeSpan SaveTimeTolerance = TimeSpan.FromMilliseconds(1);
+
+        private static DateTime AsUtc(DateTime time) => time.Kind switch
+        {
+            DateTimeKind.Utc => time,
+            DateTimeKind.Local => time.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(time, DateTimeKind.Utc),
+        };
     }
 }

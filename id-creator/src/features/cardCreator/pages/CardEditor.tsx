@@ -1,9 +1,10 @@
 'use client'
-import React, { ReactElement, useState } from 'react';
+import React, { ReactElement, useEffect, useState } from 'react';
 import { shallowEqual } from 'react-redux';
 import 'features/cardCreator/styles/EditorPage.css'
 import DragAndDroppableSkillPreviewLayer from 'features/cardCreator/components/card/components/dragAndDroppableSkill/DragAndDroppableSkillPreviewLayer';
-import CardMakerFooter from 'features/cardCreator/components/cardMakerFooter/CardMakerFooter';
+import SaveToolbar from 'features/cardCreator/components/saveToolbar/SaveToolbar';
+import SaveStatusPill from 'features/cardCreator/components/saveStatusPill/SaveStatusPill';
 import SettingMenu from 'features/cardCreator/components/settingMenu/SettingMenu';
 import CardPreview from 'features/cardCreator/components/card/CardPreview';
 import InputTabContainer from 'features/cardCreator/components/inputTab/inputTabContainer/InputTabContainer';
@@ -17,6 +18,8 @@ import { StatusEffectPopupProvider } from 'features/cardCreator/contexts/StatusE
 import SectionErrorBoundary from "components/errorBoundary/SectionErrorBoundary";
 import { ActiveTabContext } from 'features/cardCreator/contexts/ActiveTabContext';
 import { isSkillType } from 'features/cardCreator/types/SkillDetail';
+import { registerCaptureTarget } from 'features/cardCreator/utils/save/runCloudSave';
+import { useBeforeUnloadWhileSaving } from 'features/cardCreator/hooks/useBeforeUnloadWhileSaving';
 
 export default function CardEditor({ editor }: { editor: CardEditorDefinition }): ReactElement {
     const dispatch = useAppDispatch()
@@ -26,6 +29,8 @@ export default function CardEditor({ editor }: { editor: CardEditorDefinition })
     const [activeTab, setActiveTab] = useState(-1)
 
     usePersistCurrentCard(editor)
+    useBeforeUnloadWhileSaving()
+    useEffect(() => registerCaptureTarget(editor.saveMode, domRef), [editor, domRef])
 
     function changeActiveTab(i: number) {
         setActiveTab(current => (current === i ? -2 : i))
@@ -34,6 +39,8 @@ export default function CardEditor({ editor }: { editor: CardEditorDefinition })
     return <CardEditorContext.Provider value={editor}>
         <ActiveTabContext.Provider value={setActiveTab}>
         <SettingMenu/>
+        <SaveToolbar/>
+        <SaveStatusPill/>
         <DragAndDroppableSkillPreviewLayer/>
         <StatusEffectPopupProvider customEffects={customEffects}>
             <div className={`editor-container`}>
@@ -51,7 +58,6 @@ export default function CardEditor({ editor }: { editor: CardEditorDefinition })
                 </div>
             </div>
         </StatusEffectPopupProvider>
-        <CardMakerFooter/>
         </ActiveTabContext.Provider>
     </CardEditorContext.Provider>
 }

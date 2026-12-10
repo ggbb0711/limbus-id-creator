@@ -127,10 +127,30 @@ namespace Server.Features.SaveInfo
             var authResult = await _authorizationService.AuthorizeAsync(User, new OwnedResource(updatingSave.UserId), "SameUser");
             if (!authResult.Succeeded) throw new ForbiddenException(ApiErrors.ResourceNotOwned);
 
-            var newSavedInfo = await _savedInfoService.UpdateSavedInfo(saveIDInfo, SaveData.SaveInfo.ImageIds) ?? throw new NotFoundException(ApiErrors.SaveUpdateFailed);
+            var newSavedInfo = await _savedInfoService.UpdateSavedInfo(saveIDInfo, SaveData.SaveInfo.ImageIds, SaveData.ExpectedSaveTime) ?? throw new NotFoundException(ApiErrors.SaveUpdateFailed);
 
             return Ok(ApiResponse<SaveInfoResponseDTO<SavedIDRequestDTO>>.Ok(
                 _mapper.Map<SaveInfoResponseDTO<SavedIDRequestDTO>>(newSavedInfo), "Save has been updated"));
+        }
+
+        [HttpPatch("{SaveId}/name")]
+        [EnableCors("AllowOrigin")]
+        [Authorize]
+        [ValidationFilter<RenameSaveRequestDTO>]
+        public async Task<ActionResult<ApiResponse<SaveInfoResponseDTO<SavedIDRequestDTO>>>> RenameSave(Guid SaveId,
+            [FromBody] RenameSaveRequestDTO request)
+        {
+            var save = await _savedInfoService.FindSavedInfoById(SaveId)
+                ?? throw new NotFoundException(ApiErrors.SaveNotFound);
+
+            var authResult = await _authorizationService.AuthorizeAsync(User, new OwnedResource(save.UserId), "SameUser");
+            if (!authResult.Succeeded) throw new ForbiddenException(ApiErrors.ResourceNotOwned);
+
+            var renamed = await _savedInfoService.RenameSavedInfo(SaveId, request.Name)
+                ?? throw new NotFoundException(ApiErrors.SaveNotFound);
+
+            return Ok(ApiResponse<SaveInfoResponseDTO<SavedIDRequestDTO>>.Ok(
+                _mapper.Map<SaveInfoResponseDTO<SavedIDRequestDTO>>(renamed), "Save has been renamed"));
         }
     }
 }

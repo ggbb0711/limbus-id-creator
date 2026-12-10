@@ -12,6 +12,7 @@ namespace Server.Features.SaveInfo.DTO
         public SaveInfoProfile()
         {
             CreateMap<SavedInfoRequestDTO<SavedEgoRequestDTO>, SavedEGOInfo>()
+                .ForMember(dest => dest.SaveTime, opt => opt.Ignore())
                 .ForMember(dest => dest.ImageAttachId, opt => opt.Ignore())
                 .ForMember(dest => dest.ImageAttach, opt => opt.MapFrom(src => UnresolvedImage(src.PreviewImg)))
                 .ForMember(dest => dest.Saved, opt => opt.MapFrom(src => src.SaveInfo))
@@ -26,6 +27,7 @@ namespace Server.Features.SaveInfo.DTO
                 });
 
             CreateMap<SavedInfoRequestDTO<SavedIDRequestDTO>, SavedIDInfo>()
+                .ForMember(dest => dest.SaveTime, opt => opt.Ignore())
                 .ForMember(dest => dest.ImageAttachId, opt => opt.Ignore())
                 .ForMember(dest => dest.ImageAttach, opt => opt.MapFrom(src => UnresolvedImage(src.PreviewImg)))
                 .ForMember(dest => dest.Saved, opt => opt.MapFrom(src => src.SaveInfo))

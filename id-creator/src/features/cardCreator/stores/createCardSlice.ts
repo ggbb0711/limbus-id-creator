@@ -1,11 +1,46 @@
 import { PayloadAction, UnknownAction } from "@reduxjs/toolkit"
+import { SaveLocation } from "features/cardCreator/constants"
 import { ICardInfoBase } from "features/cardCreator/types/ICardInfoBase"
 import { SkillDetail } from "features/cardCreator/types/SkillDetail"
 import { reorderSkills } from "features/cardCreator/utils/card/reorderSkills"
+import { hashCard } from "features/cardCreator/utils/save/hashCard"
+
+export interface SaveRef {
+    id: string
+    name: string
+    saveTime?: string
+}
+
+export interface ActiveSave extends SaveRef {
+    savedHash: string
+}
 
 export interface CardState<T> {
     value: T
     loadId: number
+    activeSaves: Record<SaveLocation, ActiveSave | null>
+    saveLocation: SaveLocation | null
+}
+
+export interface LoadSavePayload<T> {
+    info: T
+    location: SaveLocation
+    save: SaveRef
+}
+
+export interface MarkSavedPayload {
+    location: SaveLocation
+    save: SaveRef
+    savedHash: string
+}
+
+export interface SaveTarget {
+    location: SaveLocation
+    id: string
+}
+
+export interface RenameSavePayload extends SaveTarget {
+    name: string
 }
 
 export interface CardLimits {
@@ -19,7 +54,9 @@ export interface FieldUpdate<T> {
     value: T[CardField<T>]
 }
 
-export const createCardState = <T>(value: T): CardState<T> => ({ value, loadId: 0 })
+const noActiveSaves = (): Record<SaveLocation, ActiveSave | null> => ({ [SaveLocation.Cloud]: null, [SaveLocation.Local]: null })
+
+export const createCardState = <T>(value: T): CardState<T> => ({ value, loadId: 0, activeSaves: noActiveSaves(), saveLocation: null })
 
 export interface SkillActions {
     addSkill(skill: SkillDetail): UnknownAction
@@ -30,6 +67,11 @@ export interface SkillActions {
 
 export interface CardSliceActions<T> extends SkillActions {
     loadInfo(info: T): UnknownAction
+    loadSave(payload: LoadSavePayload<T>): UnknownAction
+    markSaved(payload: MarkSavedPayload): UnknownAction
+    renameActiveSave(payload: RenameSavePayload): UnknownAction
+    forgetActiveSave(payload: SaveTarget): UnknownAction
+    setSaveLocation(location: SaveLocation): UnknownAction
     setInfo(info: T): UnknownAction
     resetInfo(): UnknownAction
     updateField<K extends CardField<T>>(field: K, value: T[K]): UnknownAction
@@ -41,12 +83,33 @@ export function createCardReducers<T extends ICardInfoBase>(createDefault: () =>
             state.value = action.payload
             state.loadId += 1
         },
+        loadSave(state: CardState<T>, action: PayloadAction<LoadSavePayload<T>>) {
+            const { info, location, save } = action.payload
+            state.value = info
+            state.loadId += 1
+            state.activeSaves[location] = { ...save, savedHash: hashCard(info) }
+        },
+        markSaved(state: CardState<T>, action: PayloadAction<MarkSavedPayload>) {
+            const { location, save, savedHash } = action.payload
+            state.activeSaves[location] = { ...save, savedHash }
+        },
+        renameActiveSave(state: CardState<T>, action: PayloadAction<RenameSavePayload>) {
+            const active = state.activeSaves[action.payload.location]
+            if (active?.id === action.payload.id) active.name = action.payload.name
+        },
+        forgetActiveSave(state: CardState<T>, action: PayloadAction<SaveTarget>) {
+            if (state.activeSaves[action.payload.location]?.id === action.payload.id) state.activeSaves[action.payload.location] = null
+        },
+        setSaveLocation(state: CardState<T>, action: PayloadAction<SaveLocation>) {
+            state.saveLocation = action.payload
+        },
         setInfo(state: CardState<T>, action: PayloadAction<T>) {
             state.value = action.payload
         },
         resetInfo(state: CardState<T>) {
             state.value = createDefault()
             state.loadId += 1
+            state.activeSaves = noActiveSaves()
         },
         updateField: {
             reducer(state: CardState<T>, action: PayloadAction<FieldUpdate<T>>) {

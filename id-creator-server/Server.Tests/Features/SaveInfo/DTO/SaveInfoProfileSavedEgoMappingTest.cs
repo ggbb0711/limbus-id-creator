@@ -95,7 +95,6 @@ namespace Server.Tests.Features.SaveInfo.DTO
             var expected = new SavedEGOInfo
             {
                 Id = _request.Id,
-                SaveTime = _request.SaveTime,
                 ImageAttach = new ImageObj { Id = _request.Id, SourceUrl = PreviewImgUrl },
                 SavedEgoKey = _request.Id,
                 Saved = new SavedEgo

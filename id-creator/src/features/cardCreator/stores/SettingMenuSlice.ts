@@ -1,17 +1,21 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { SaveMode } from 'features/cardCreator/constants'
 
-export type SettingMenuDisplayMode = "Local" | "Cloud" | "Custom keywords"
+export enum SettingMenuTab {
+    Cloud = "Cloud",
+    Local = "Local",
+    CustomKeywords = "Custom keywords",
+}
 
 interface SettingMenuState {
     isSettingMenuActive: boolean
-    settingMenuDisplayMode: SettingMenuDisplayMode
+    settingMenuDisplayMode: SettingMenuTab
     settingMenuSaveMode: SaveMode
 }
 
 const initialState: SettingMenuState = {
     isSettingMenuActive: false,
-    settingMenuDisplayMode: "Local",
+    settingMenuDisplayMode: SettingMenuTab.Local,
     settingMenuSaveMode: "ID",
 }
 
@@ -19,13 +23,14 @@ const SettingMenuSlice = createSlice({
     name: 'settingMenu',
     initialState,
     reducers: {
-        openSettingMenu(state) {
+        openSettingMenu(state, action: PayloadAction<SettingMenuTab | undefined>) {
             state.isSettingMenuActive = true
+            if (action.payload) state.settingMenuDisplayMode = action.payload
         },
         closeSettingMenu(state) {
             state.isSettingMenuActive = false
         },
-        setSettingDisplayMode(state, action: PayloadAction<SettingMenuDisplayMode>) {
+        setSettingDisplayMode(state, action: PayloadAction<SettingMenuTab>) {
             state.settingMenuDisplayMode = action.payload
         },
         setSettingMenuSaveMode(state, action: PayloadAction<SaveMode>) {

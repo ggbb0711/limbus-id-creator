@@ -1,5 +1,6 @@
 import { SubmitEvent, ReactElement, useId, useState } from "react";
 import PopUpMenu from "components/ui/popUpMenu/PopUpMenu";
+import { SAVE_NAME_MAX_LENGTH } from "features/cardCreator/constants";
 import "./SaveNameDialog.css"
 import "./SettingMenu.css"
 
@@ -26,7 +27,7 @@ function SaveNameForm({ submitLabel, initialName, onSubmit, onClose }: Omit<Save
 
     return <form className="save-name-dialog" onSubmit={submit}>
         <label htmlFor={inputId}>Enter the name of the save:</label>
-        <input className="input save-name-dialog-input" id={inputId} type="text" placeholder="Save name" value={name} onChange={(e) => setName(e.target.value)}/>
+        <input className="input save-name-dialog-input" id={inputId} type="text" maxLength={SAVE_NAME_MAX_LENGTH} placeholder="Save name" value={name} onChange={(e) => setName(e.target.value)}/>
         <button type="submit" className="main-button create-new-save-btn" disabled={!trimmed}>{submitLabel}</button>
     </form>
 }

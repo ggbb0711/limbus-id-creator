@@ -1,7 +1,7 @@
 import imageCompression from 'browser-image-compression'
 import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
 import { createOffenseSkill } from 'features/cardCreator/types/skills/offenseSkill/IOffenseSkill'
-import { CARD_PREVIEW_LABEL, prepareCloudSave } from './prepareCloudSave'
+import { CARD_PREVIEW_LABEL, createThumbnail, prepareCloudSave } from './prepareCloudSave'
 import { createCustomEffect } from 'features/cardCreator/types/skills/customEffect/ICustomEffect'
 import { createMentalEffect } from 'features/cardCreator/types/skills/mentalEffect/IMentalEffect'
 import { ImagePurpose } from 'config/imageUpload'
@@ -11,7 +11,7 @@ jest.mock('browser-image-compression', () => Object.assign(jest.fn(), {
     getFilefromDataUrl: jest.fn(async (data: string) => new File([data], 'f')),
     getDataUrlFromFile: jest.fn(),
 }))
-jest.mock('features/cardCreator/utils/image/TurnRefToImg', () => ({ __esModule: true, default: jest.fn(async () => 'data:image/png;base64,AAAA') }))
+jest.mock('features/cardCreator/utils/image/TurnRefToImg', () => ({ __esModule: true, default: jest.fn(), renderThumbnail: jest.fn(async () => new Blob(['thumb'], { type: 'image/webp' })) }))
 jest.mock('utils/image/getImageDimensions', () => ({ __esModule: true, default: jest.fn(async () => ({ width: 900, height: 600 })) }))
 
 const png = (data: string) => `data:image/png;base64,${data}`
@@ -39,6 +39,7 @@ const cardWithImages = deepFreeze(createIdInfo({
 const compress = jest.mocked(imageCompression)
 const IMAGE = 'data:image/png;base64,iVBORw0KGgo='
 const ref = { current: document.createElement('div') }
+const thumbnail = new Blob(['thumb'])
 
 const saveFile = () => ({
     id: 's1', name: 'Save', saveTime: '', updateTime: '', previewImg: '',
@@ -59,19 +60,18 @@ describe('prepareCloudSave', () => {
 
     it('uploads the preview and every base64 image, then points the save at their urls', async () => {
         compress.mockImplementation(async () => new File(['x'], 'c.webp'))
-        const saved = await prepareCloudSave(saveFile(), ref, createUploads)
+        const saved = await prepareCloudSave(saveFile(), thumbnail, createUploads)
         expect(createUploads.mock.calls[0][0].map(item => item.purpose)).toEqual([ImagePurpose.Thumbnail, ImagePurpose.SplashArt, ImagePurpose.SkillImage])
         expect(saved.previewImg).toBe('https://s3/Thumbnail.webp')
         expect(saved.saveInfo.splashArt).toBe('https://s3/SplashArt.webp')
         expect(saved.saveInfo.skillDetails[2]).toMatchObject({ skillImage: 'https://s3/SkillImage.webp' })
-        expect(saved.saveTime).not.toBe('')
     })
 
     it('uploads only base64 images with the purpose of their slot and swaps urls in a copy of the card', async () => {
         compress.mockImplementation(async () => new File(['x'], 'c.webp'))
         const save = { ...saveFile(), saveInfo: cardWithImages }
 
-        const saved = await prepareCloudSave(save, ref, createUploads)
+        const saved = await prepareCloudSave(save, thumbnail, createUploads)
 
         expect(createUploads.mock.calls[0][0].map(item => item.purpose)).toEqual([
             ImagePurpose.Thumbnail, ImagePurpose.SinnerIcon, ImagePurpose.SkillImage, ImagePurpose.CustomEffectImage,
@@ -88,7 +88,7 @@ describe('prepareCloudSave', () => {
         compress.mockImplementation(async () => new File(['x'], 'c.webp'))
         const save = { ...saveFile(), saveInfo: { ...cardWithImages, imageIds: { ...cardWithImages.imageIds, 'https://old/gone.webp': 'stale' } } }
 
-        const saved = await prepareCloudSave(save, ref, createUploads)
+        const saved = await prepareCloudSave(save, thumbnail, createUploads)
 
         expect(saved.saveInfo.imageIds).toEqual({
             'https://s3/Thumbnail.webp': 'id-Thumbnail',
@@ -109,7 +109,7 @@ describe('prepareCloudSave', () => {
             fetchMock.mockResolvedValue({ ok: true, blob: async () => new Blob(['remote']) })
             const save = { ...saveFile(), saveInfo: createIdInfo({ splashArt: 'https://old-bucket/splash.webp' }) }
 
-            const saved = await prepareCloudSave(save, ref, createUploads)
+            const saved = await prepareCloudSave(save, thumbnail, createUploads)
 
             expect(fetchMock).toHaveBeenCalledWith('https://old-bucket/splash.webp')
             expect(saved.saveInfo.splashArt).toBe('https://s3/SplashArt.webp')
@@ -121,7 +121,7 @@ describe('prepareCloudSave', () => {
             fetchMock.mockResolvedValue({ ok: false, status: 404 })
             const save = { ...saveFile(), saveInfo: createIdInfo({ splashArt: 'https://old-bucket/splash.webp' }) }
 
-            const error = await prepareCloudSave(save, ref, createUploads).catch((e: unknown) => e) as ImageUploadError
+            const error = await prepareCloudSave(save, thumbnail, createUploads).catch((e: unknown) => e) as ImageUploadError
 
             expect(error.labels).toEqual(['Splash art'])
         })
@@ -129,16 +129,13 @@ describe('prepareCloudSave', () => {
 
     it('compresses each image to the size limit of its purpose', async () => {
         compress.mockImplementation(async () => new File(['x'], 'c.webp'))
-        await prepareCloudSave(saveFile(), ref, createUploads)
-        expect(compress.mock.calls.map(([, options]) => options.maxSizeMB).sort()).toEqual([0.5, 0.5, 2])
+        await prepareCloudSave(saveFile(), thumbnail, createUploads)
+        expect(compress.mock.calls.map(([, options]) => options.maxSizeMB).sort()).toEqual([0.5, 2])
     })
 
     it('names every image that failed instead of failing generically', async () => {
-        compress.mockImplementation(async (_file, options) => {
-            if (options.maxWidthOrHeight) return new File(['x'], 'thumb.webp')
-            throw new Error('corrupt')
-        })
-        const error = await prepareCloudSave(saveFile(), ref, createUploads).catch((e: unknown) => e) as ImageUploadError
+        compress.mockRejectedValue(new Error('corrupt'))
+        const error = await prepareCloudSave(saveFile(), thumbnail, createUploads).catch((e: unknown) => e) as ImageUploadError
         expect(error).toBeInstanceOf(ImageUploadError)
         expect(error.labels.sort()).toEqual(['Skill 3 image', 'Splash art'])
         expect(createUploads).not.toHaveBeenCalled()
@@ -154,24 +151,75 @@ describe('prepareCloudSave', () => {
         compress.mockImplementation(async () => new File(['x'], 'c.webp'))
         const file = saveFile()
         file.saveInfo.splashArt = broken
-        const error = await prepareCloudSave(file, ref, createUploads).catch((e: unknown) => e) as ImageUploadError
+        const error = await prepareCloudSave(file, thumbnail, createUploads).catch((e: unknown) => e) as ImageUploadError
         expect(error).toBeInstanceOf(ImageUploadError)
         expect(error.labels).toEqual(['Splash art'])
     })
 
+    it.each([
+        ['shrinks a card wider than the minimum dimension to two thirds', 3300, 2 / 3],
+        ['keeps a card narrower than the minimum dimension at full size', 900, 1],
+    ])('%s', async (_, width, scale) => {
+        const renderThumbnail = jest.mocked((await import('features/cardCreator/utils/image/TurnRefToImg')).renderThumbnail)
+        const el = document.createElement('div')
+        Object.defineProperty(el, 'scrollWidth', { value: width })
+        await createThumbnail({ current: el })
+        expect(renderThumbnail).toHaveBeenLastCalledWith(el, expect.objectContaining({ scale }))
+    })
+
+    it('returns a thumbnail under the size limit without compressing it again', async () => {
+        compress.mockClear()
+        const blob = await createThumbnail(ref)
+        expect(blob.size).toBe(5)
+        expect(compress).not.toHaveBeenCalled()
+    })
+
+    it('compresses a thumbnail over the size limit', async () => {
+        const renderThumbnail = jest.mocked((await import('features/cardCreator/utils/image/TurnRefToImg')).renderThumbnail)
+        renderThumbnail.mockResolvedValueOnce(new Blob([new Uint8Array(20 * 1024 * 1024)], { type: 'image/webp' }))
+        compress.mockClear()
+        compress.mockImplementationOnce(async () => new File(['small'], 'c.webp'))
+        const blob = await createThumbnail(ref)
+        expect(compress).toHaveBeenCalledTimes(1)
+        expect(blob.size).toBe(5)
+    })
+
     it('reports a failed card preview', async () => {
-        const turnRefToImg = jest.mocked((await import('features/cardCreator/utils/image/TurnRefToImg')).default)
-        turnRefToImg.mockRejectedValueOnce(new Error('canvas tainted'))
-        compress.mockImplementation(async () => new File(['x'], 'c.webp'))
-        const error = await prepareCloudSave(saveFile(), ref, createUploads).catch((e: unknown) => e) as ImageUploadError
+        const renderThumbnail = jest.mocked((await import('features/cardCreator/utils/image/TurnRefToImg')).renderThumbnail)
+        renderThumbnail.mockRejectedValueOnce(new Error('canvas tainted'))
+        const error = await createThumbnail(ref).catch((e: unknown) => e) as ImageUploadError
+        expect(error).toBeInstanceOf(ImageUploadError)
         expect(error.labels).toEqual([CARD_PREVIEW_LABEL])
+    })
+
+    it('does not upload again the images a previous attempt already uploaded', async () => {
+        compress.mockImplementation(async () => new File(['x'], 'c.webp'))
+        const uploaded = {
+            [CARD_PREVIEW_LABEL]: { url: 'https://s3/prev.webp', fileId: 'prev' },
+            [`${ImagePurpose.SplashArt}:${IMAGE}`]: { url: 'https://s3/done.webp', fileId: 'done' },
+            [`${ImagePurpose.SkillImage}:${IMAGE}`]: { url: 'https://s3/skill.webp', fileId: 'skill' },
+        }
+
+        const saved = await prepareCloudSave(saveFile(), thumbnail, createUploads, { uploadCache: uploaded })
+
+        expect(createUploads).not.toHaveBeenCalled()
+        expect(saved.previewImg).toBe('https://s3/prev.webp')
+        expect(saved.saveInfo.splashArt).toBe('https://s3/done.webp')
+    })
+
+    it('reports upload progress per file', async () => {
+        compress.mockImplementation(async () => new File(['x'], 'c.webp'))
+        const onProgress = jest.fn()
+
+        await prepareCloudSave(saveFile(), thumbnail, createUploads, { onProgress })
+
+        expect(onProgress.mock.calls).toEqual([[0, 3], [1, 3], [2, 3], [3, 3]])
     })
 
     it('does not mutate the save file', async () => {
         compress.mockImplementation(async () => new File(['x'], 'c.webp'))
         const file = saveFile()
-        await prepareCloudSave(file, ref, createUploads)
-        expect(file.saveTime).toBe('')
+        await prepareCloudSave(file, thumbnail, createUploads)
         expect(file.saveInfo.splashArt).toBe(IMAGE)
     })
 })

@@ -10,6 +10,9 @@ const STATUS_MESSAGES: Record<string | number, string> = {
     413: TOO_LARGE_MESSAGE,
 }
 
+export const getApiErrorCode = (error: unknown): unknown =>
+    typeof error === "object" && error !== null ? (error as { data?: Partial<IResponse<unknown>> }).data?.errorCode : undefined
+
 export default function getApiErrorMessage(error: unknown, fallback = "Something went wrong with the server"): string {
     const { data, status } = (error ?? {}) as { data?: Partial<IResponse<unknown>>, status?: string | number }
     if (data && typeof data === "object") {

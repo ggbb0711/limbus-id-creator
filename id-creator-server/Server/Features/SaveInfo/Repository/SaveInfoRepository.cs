@@ -27,7 +27,6 @@ namespace Server.Features.SaveInfo.Repository
         public Task MergeSavedInfo(TEntry tracked, TEntry incoming)
         {
             tracked.Name = incoming.Name;
-            tracked.SaveTime = incoming.SaveTime;
             tracked.ImageAttach = incoming.ImageAttach;
             tracked.ImageAttachId = incoming.ImageAttachId;
             _ctx.Entry(tracked.Saved).CurrentValues.SetValues(incoming.Saved);

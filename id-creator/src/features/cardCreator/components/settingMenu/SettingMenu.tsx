@@ -4,7 +4,7 @@ import CustomKeywordMenu from "./CustomKeywordMenu";
 import SaveCloudMenu from "./SaveCloudMenu";
 import { SaveLocalMenu } from "./SaveLocalMenu";
 import { useAppSelector, useAppDispatch } from "stores/AppStore";
-import { closeSettingMenu, setSettingDisplayMode } from "features/cardCreator/stores/SettingMenuSlice";
+import { SettingMenuTab, closeSettingMenu, setSettingDisplayMode } from "features/cardCreator/stores/SettingMenuSlice";
 import IconButton from "components/ui/iconButton/IconButton";
 import Dialog from "components/ui/dialog/Dialog";
 
@@ -16,11 +16,11 @@ export default function SettingMenu(){
     const close = () => dispatch(closeSettingMenu())
 
     const displaySettings = ()=>{
-        if(displayMode==="Local")
+        if(displayMode===SettingMenuTab.Local)
             return <SaveLocalMenu close={close}/>
-        else if(displayMode==="Cloud")
+        else if(displayMode===SettingMenuTab.Cloud)
             return <SaveCloudMenu/>
-        else if(displayMode==="Custom keywords")
+        else if(displayMode===SettingMenuTab.CustomKeywords)
             return <CustomKeywordMenu/>
     }
 
@@ -29,13 +29,13 @@ export default function SettingMenu(){
             <IconButton className="close-setting-menu" label="Close settings" onClick={close}><CloseIcon/></IconButton>
             <h1 className="setting-header">Settings</h1>
             <div className="center-element">
-                <button className={`main-button ${displayMode==="Cloud"?"active":""}`} onClick={()=>dispatch(setSettingDisplayMode("Cloud"))}>
+                <button className={`main-button ${displayMode===SettingMenuTab.Cloud?"active":""}`} onClick={()=>dispatch(setSettingDisplayMode(SettingMenuTab.Cloud))}>
                     Cloud saves
                 </button>
-                <button className={`main-button ${displayMode==="Local"?"active":""}`} onClick={()=>dispatch(setSettingDisplayMode("Local"))}>
+                <button className={`main-button ${displayMode===SettingMenuTab.Local?"active":""}`} onClick={()=>dispatch(setSettingDisplayMode(SettingMenuTab.Local))}>
                     Local saves
                 </button>
-                <button className={`main-button ${displayMode==="Custom keywords"?"active":""}`} onClick={()=>dispatch(setSettingDisplayMode("Custom keywords"))}>
+                <button className={`main-button ${displayMode===SettingMenuTab.CustomKeywords?"active":""}`} onClick={()=>dispatch(setSettingDisplayMode(SettingMenuTab.CustomKeywords))}>
                     Custom keywords
                 </button>
             </div>

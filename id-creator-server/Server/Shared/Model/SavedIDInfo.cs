@@ -27,7 +27,7 @@ namespace Server.Shared.Model
 
         public Guid Id { get; set; }
         public string Name { get; set; } = "";
-        public DateTime SaveTime { get; set; } = DateTime.Now;
+        public DateTime SaveTime { get; set; }
 
         [ForeignKey(nameof(ImageObj))]
         public Guid ImageAttachId { get; set; }

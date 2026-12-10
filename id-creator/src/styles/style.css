@@ -73,9 +73,7 @@
     --id-ego-mobile-card: 150px;
 
     --header-height: 45px;
-    --editor-page-footer: 25px;
-
-    --editor-container-height: calc(100vh - var(--header-height) - var(--editor-page-footer));
+    --editor-toolbar-height: 34px;
 }
 
 *{

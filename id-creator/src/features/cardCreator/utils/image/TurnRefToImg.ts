@@ -1,4 +1,4 @@
-import { domToPng } from 'modern-screenshot';
+import { domToBlob, domToPng, Options } from 'modern-screenshot';
 
 const ASSET_WAIT_MS = 5000
 const SINGLE_LINE_ATTRIBUTE = 'data-capture-single-line'
@@ -60,12 +60,12 @@ function adjustClone(cloned: Node) {
     }
 }
 
-export default async function TurnRefToImg(ref:React.RefObject<HTMLElement | null>):Promise<string>{
-    const el = ref.current!;
+async function render<T>(el: HTMLElement, renderer: (el: HTMLElement, options: Options) => Promise<T>, extra: Options = {}): Promise<T> {
     await waitForAssets(el)
     const marked = markSingleLineText(el)
     try {
-        return await domToPng(el, {
+        return await renderer(el, {
+            ...extra,
             width: el.scrollWidth,
             height: el.scrollHeight,
             style: {
@@ -79,4 +79,12 @@ export default async function TurnRefToImg(ref:React.RefObject<HTMLElement | nul
     } finally {
         marked.forEach(node => node.removeAttribute(SINGLE_LINE_ATTRIBUTE))
     }
+}
+
+export function renderThumbnail(el: HTMLElement, { scale, quality }: { scale: number, quality: number }): Promise<Blob> {
+    return render(el, domToBlob, { type: 'image/webp', quality, scale })
+}
+
+export default function TurnRefToImg(ref: React.RefObject<HTMLElement | null>): Promise<string> {
+    return render(ref.current!, domToPng)
 }

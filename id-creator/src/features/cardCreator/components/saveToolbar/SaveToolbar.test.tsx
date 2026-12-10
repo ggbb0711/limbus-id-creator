@@ -1,0 +1,189 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { Provider } from 'react-redux'
+import { SaveLocation } from 'features/cardCreator/constants'
+import CardEditorContext from 'features/cardCreator/editors/CardEditorContext'
+import { CardEditorDefinition } from 'features/cardCreator/editors/CardEditorDefinition'
+import { egoEditor } from 'features/cardCreator/editors/egoEditor'
+import { idEditor } from 'features/cardCreator/editors/idEditor'
+import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
+import { AppStore, makeStore } from 'stores/AppStore'
+import { setCredentials } from 'stores/slices/AuthSlice'
+import SaveToolbar from './SaveToolbar'
+
+const loggedIn = { id: 'me', userName: 'n', userIcon: '', userEmail: '' }
+let mockUser: typeof loggedIn | null = loggedIn
+const mockRequestSave = jest.fn()
+const mockRequestRename = jest.fn()
+
+jest.mock('hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser, isInitializing: false }) }))
+jest.mock('features/cardCreator/contexts/CardDomRefContext', () => ({ useCardDomRef: () => ({ current: document.createElement('div') }) }))
+jest.mock('features/cardCreator/utils/save/runCloudSave', () => ({
+    requestSave: (args: unknown) => { mockRequestSave(args); return { type: 'test/requestSave' } },
+    requestRename: (args: unknown) => { mockRequestRename(args); return { type: 'test/requestRename' } },
+    waitForCapture: () => Promise.resolve(),
+}))
+
+function makeLoggedInStore(): AppStore {
+    const store = makeStore()
+    if (mockUser) store.dispatch(setCredentials({ accessToken: 't', user: mockUser }))
+    return store
+}
+
+function setup({ store = makeLoggedInStore(), editor = idEditor }: { store?: AppStore, editor?: CardEditorDefinition } = {}) {
+    const view = render(<Provider store={store}><CardEditorContext.Provider value={editor}><SaveToolbar/></CardEditorContext.Provider></Provider>)
+    return { store, ...view }
+}
+
+const pressSave = (shiftKey = false) => {
+    const event = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, shiftKey, bubbles: true, cancelable: true })
+    act(() => { window.dispatchEvent(event) })
+    return event
+}
+
+describe('SaveToolbar', () => {
+    beforeEach(() => {
+        localStorage.clear()
+        mockUser = loggedIn
+        mockRequestSave.mockReset()
+        mockRequestRename.mockReset()
+    })
+
+    it('remembers that it was collapsed', () => {
+        const { unmount } = setup()
+        fireEvent.click(screen.getByRole('button', { name: 'Collapse toolbar' }))
+        expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
+        unmount()
+
+        setup()
+        expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', { name: /Show toolbar/ }))
+        expect(screen.getByRole('toolbar')).toBeInTheDocument()
+    })
+
+    it.each([
+        ['logged in', loggedIn, 'CLOUD'],
+        ['logged out', null, 'LOCAL'],
+    ])('saves to the default location when %s', (_, user, checked) => {
+        mockUser = user
+        setup()
+        expect(screen.getByRole('radio', { name: checked })).toHaveAttribute('aria-checked', 'true')
+    })
+
+    it('remembers the chosen location per creator without changing the card', () => {
+        const { store, unmount } = setup()
+        const card = idEditor.selectInfo(store.getState())
+        fireEvent.click(screen.getByRole('radio', { name: 'LOCAL' }))
+        expect(screen.getByRole('radio', { name: 'LOCAL' })).toHaveAttribute('aria-checked', 'true')
+        expect(idEditor.selectInfo(store.getState())).toBe(card)
+        unmount()
+
+        const again = setup()
+        expect(screen.getByRole('radio', { name: 'LOCAL' })).toHaveAttribute('aria-checked', 'true')
+        again.unmount()
+
+        setup({ editor: egoEditor })
+        expect(screen.getByRole('radio', { name: 'CLOUD' })).toHaveAttribute('aria-checked', 'true')
+    })
+
+    it('asks to log in instead of switching to cloud while logged out', () => {
+        mockUser = null
+        const { store } = setup()
+        fireEvent.click(screen.getByRole('radio', { name: 'CLOUD' }))
+        expect(store.getState().ui.isLoginMenuActive).toBe(true)
+        expect(screen.getByRole('radio', { name: 'LOCAL' })).toHaveAttribute('aria-checked', 'true')
+    })
+
+    it('shows the unsaved marker only for an active save that was edited', () => {
+        const { store } = setup()
+        act(() => { store.dispatch(idEditor.updateBaseField('title', 'Edit')) })
+        expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+        expect(screen.getByRole('button', { name: 'Rename save' })).toBeInTheDocument()
+        expect(screen.queryByRole('status')).not.toBeInTheDocument()
+        act(() => { store.dispatch(idEditor.updateBaseField('title', 'Edit')) })
+        expect(screen.getByRole('status')).toBeInTheDocument()
+    })
+
+    it('overwrites the active cloud save on Ctrl+S without a dialog', () => {
+        const { store } = setup()
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded', saveTime: 'T' })) })
+
+        const event = pressSave()
+
+        expect(event.defaultPrevented).toBe(true)
+        expect(mockRequestSave).toHaveBeenCalledWith({ editor: idEditor, location: SaveLocation.Cloud, saveId: 's1', name: 'Loaded', isNew: false })
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it.each([
+        ['logged in', loggedIn, SaveLocation.Cloud],
+        ['logged out', null, SaveLocation.Local],
+    ])('asks for a name on Ctrl+S with no active save when %s', (_, user, location) => {
+        mockUser = user
+        setup()
+
+        pressSave()
+        fireEvent.change(screen.getByLabelText('Enter the name of the save:'), { target: { value: 'Named' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+
+        expect(mockRequestSave).toHaveBeenCalledWith(expect.objectContaining({ location, name: 'Named', isNew: true }))
+    })
+
+    it('always asks for a new name on Ctrl+Shift+S', () => {
+        const { store } = setup()
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+
+        const event = pressSave(true)
+
+        expect(event.defaultPrevented).toBe(true)
+        expect(screen.getByLabelText('Enter the name of the save:')).toHaveValue('Loaded (copy)')
+        expect(mockRequestSave).not.toHaveBeenCalled()
+    })
+
+    it('ignores Ctrl+S while the name dialog is open', () => {
+        setup()
+        pressSave()
+        pressSave()
+        expect(screen.getAllByLabelText('Enter the name of the save:')).toHaveLength(1)
+        expect(mockRequestSave).not.toHaveBeenCalled()
+    })
+
+    it('ignores Ctrl+S while another dialog is open', () => {
+        const { store } = setup()
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+        const modal = document.createElement('div')
+        modal.setAttribute('aria-modal', 'true')
+        document.body.appendChild(modal)
+
+        const event = pressSave()
+        modal.remove()
+
+        expect(event.defaultPrevented).toBe(true)
+        expect(mockRequestSave).not.toHaveBeenCalled()
+    })
+
+    it('still saves on Ctrl+S when the only dialog on the page is closed and inert', () => {
+        const { store } = setup()
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+        const closedSidebar = document.createElement('div')
+        closedSidebar.setAttribute('inert', '')
+        closedSidebar.innerHTML = '<div role="dialog" aria-modal="true"></div>'
+        document.body.appendChild(closedSidebar)
+
+        pressSave()
+        closedSidebar.remove()
+
+        expect(mockRequestSave).toHaveBeenCalledTimes(1)
+    })
+
+    it('renames the active save inline', () => {
+        const { store } = setup()
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+        fireEvent.click(screen.getByRole('button', { name: 'Rename save' }))
+        const input = screen.getByLabelText('Save name')
+        fireEvent.change(input, { target: { value: 'New name' } })
+        fireEvent.keyDown(input, { key: 'Enter' })
+        expect(mockRequestRename).toHaveBeenCalledWith({ editor: idEditor, location: SaveLocation.Cloud, saveId: 's1', name: 'New name' })
+    })
+})

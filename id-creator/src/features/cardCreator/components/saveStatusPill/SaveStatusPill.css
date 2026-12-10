@@ -1,0 +1,54 @@
+.save-status-pill{
+    border: 2px solid var(--brown-pale);
+    background-color: #1a0503;
+    color: var(--white-skin-color);
+    font-family: var(--font-rubik), sans-serif;
+    font-size: 12px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.save-status-pill.failed{
+    border-color: var(--Debuff-color);
+    background-color: #2b0703;
+}
+
+.save-status-pill-bar{
+    height: 4px;
+    background-color: var(--brown-pale);
+}
+
+.save-status-pill-bar i{
+    display: block;
+    height: 100%;
+    background-color: var(--hover-border-color);
+}
+
+.save-status-pill-actions{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.save-status-pill-actions button{
+    font-family: var(--font-rubik), sans-serif;
+    font-size: 12px;
+    background-color: var(--white-skin-color);
+    color: black;
+    border: 2px solid var(--brown-pale);
+    padding: 3px 8px;
+    min-height: 30px;
+    cursor: pointer;
+}
+
+.save-status-pill-actions button:hover{
+    border-color: var(--hover-border-color);
+}
+
+@media (prefers-reduced-motion: no-preference){
+    .save-status-pill-bar i{
+        transition: width .3s;
+    }
+}

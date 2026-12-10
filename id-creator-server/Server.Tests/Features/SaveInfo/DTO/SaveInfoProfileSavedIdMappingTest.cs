@@ -152,7 +152,6 @@ namespace Server.Tests.Features.SaveInfo.DTO
             var expected = new SavedIDInfo
             {
                 Id = _request.Id,
-                SaveTime = _request.SaveTime,
                 ImageAttach = new ImageObj { Id = _request.Id, SourceUrl = PreviewImgUrl },
                 SavedIdKey = _request.Id,
                 Saved = new SavedId

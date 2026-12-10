@@ -75,3 +75,33 @@ describe('uploadImages', () => {
         expect(issueAll).not.toHaveBeenCalled()
     })
 })
+
+describe('uploadImages limits and progress', () => {
+    it('sends at most 4 images at the same time', async () => {
+        let running = 0
+        let peak = 0
+        const send = jest.fn(async () => {
+            running++
+            peak = Math.max(peak, running)
+            await new Promise(resolve => setTimeout(resolve, 0))
+            running--
+        })
+
+        await uploadImages(['a', 'b', 'c', 'd', 'e', 'f'].map(content => image(content)), issueAll, { send, retryDelayMs: 0 })
+
+        expect(send).toHaveBeenCalledTimes(6)
+        expect(peak).toBe(4)
+    })
+
+    it('reports each image that finished even when another one fails', async () => {
+        const send = jest.fn(async (post: { fields: Record<string, string> }) => {
+            if (post.fields.key === 'img/1.webp') throw new Error('403')
+        })
+        const onUploaded = jest.fn()
+
+        await uploadImages([image('a'), image('b')], issueAll, { send, retryDelayMs: 0, onUploaded }).catch(() => undefined)
+
+        expect(onUploaded).toHaveBeenCalledTimes(1)
+        expect(onUploaded).toHaveBeenCalledWith(0, { url: 'https://s3/img/0.webp', fileId: 'f0' })
+    })
+})

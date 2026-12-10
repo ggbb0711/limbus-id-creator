@@ -74,7 +74,7 @@ namespace Server.Tests.Features.SaveInfo.Service
                 .Callback(() => steps.Add("merge")).Returns(Task.CompletedTask);
             var service = new SavedInfoService<SavedIDInfo, SavedId>(saveInfoRepository.Object, new Mock<ISavedSkillRepository>().Object, resolveService.Object);
 
-            await service.UpdateSavedInfo(newSave, ImageIds);
+            await service.UpdateSavedInfo(newSave, ImageIds, null);
 
             Assert.Equal(["resolve", "merge"], steps);
             saveInfoRepository.Verify(r => r.SaveChangeAsync(), Times.Once);
@@ -95,7 +95,7 @@ namespace Server.Tests.Features.SaveInfo.Service
                 .ThrowsAsync(new BadRequestException(ApiErrors.ImageNotUploaded));
             var service = new SavedInfoService<SavedIDInfo, SavedId>(saveInfoRepository.Object, new Mock<ISavedSkillRepository>().Object, resolveService.Object);
 
-            await Assert.ThrowsAsync<BadRequestException>(() => service.UpdateSavedInfo(newSave, ImageIds));
+            await Assert.ThrowsAsync<BadRequestException>(() => service.UpdateSavedInfo(newSave, ImageIds, null));
 
             saveInfoRepository.Verify(r => r.MergeSavedInfo(It.IsAny<SavedIDInfo>(), It.IsAny<SavedIDInfo>()), Times.Never);
             saveInfoRepository.Verify(r => r.SaveChangeAsync(), Times.Never);
@@ -333,7 +333,7 @@ namespace Server.Tests.Features.SaveInfo.Service
 
             var service = new SavedInfoService<SavedIDInfo, SavedId>(saveInfoRepository.Object, savedSkillRepository.Object, new Mock<IImageResolveService>().Object);
 
-            var result = await service.UpdateSavedInfo(newSave, ImageIds);
+            var result = await service.UpdateSavedInfo(newSave, ImageIds, null);
 
             Assert.Null(result);
             saveInfoRepository.Verify(r => r.MergeSavedInfo(It.IsAny<SavedIDInfo>(), It.IsAny<SavedIDInfo>()), Times.Never);
@@ -359,7 +359,7 @@ namespace Server.Tests.Features.SaveInfo.Service
 
             var service = new SavedInfoService<SavedIDInfo, SavedId>(saveInfoRepository.Object, savedSkillRepository.Object, new Mock<IImageResolveService>().Object);
 
-            var result = await service.UpdateSavedInfo(newSave, ImageIds);
+            var result = await service.UpdateSavedInfo(newSave, ImageIds, null);
 
             Assert.Null(result);
             saveInfoRepository.Verify(r => r.MergeSavedInfo(It.IsAny<SavedIDInfo>(), It.IsAny<SavedIDInfo>()), Times.Never);
@@ -383,7 +383,7 @@ namespace Server.Tests.Features.SaveInfo.Service
 
             var service = new SavedInfoService<SavedIDInfo, SavedId>(saveInfoRepository.Object, savedSkillRepository.Object, new Mock<IImageResolveService>().Object);
 
-            var result = await service.UpdateSavedInfo(newSave, ImageIds);
+            var result = await service.UpdateSavedInfo(newSave, ImageIds, null);
 
             Assert.Null(result);
             saveInfoRepository.Verify(r => r.MergeSavedInfo(It.IsAny<SavedIDInfo>(), It.IsAny<SavedIDInfo>()), Times.Never);
@@ -424,7 +424,7 @@ namespace Server.Tests.Features.SaveInfo.Service
 
             var service = new SavedInfoService<SavedIDInfo, SavedId>(saveInfoRepository.Object, savedSkillRepository.Object, new Mock<IImageResolveService>().Object);
 
-            var result = await service.UpdateSavedInfo(newSave, ImageIds);
+            var result = await service.UpdateSavedInfo(newSave, ImageIds, null);
 
             Assert.Same(oldSave, result);
             saveInfoRepository.Verify(r => r.MergeSavedInfo(oldSave, newSave), Times.Once);
@@ -457,6 +457,129 @@ namespace Server.Tests.Features.SaveInfo.Service
             var count = await service.CountSavedInfos(new SearchSaveParams { UserId = userId, Name = "Lineage", Page = 3, Limit = 1 });
 
             Assert.Equal(1, count);
+        }
+
+        private static (SavedIDInfo oldSave, SavedIDInfo newSave, Mock<ISaveInfoRepository<SavedIDInfo, SavedId>> repository, Mock<IImageResolveService> resolve, SavedInfoService<SavedIDInfo, SavedId> service) CreateUpdateScenario(DateTime storedSaveTime)
+        {
+            var fixture = new Fixture();
+            var oldSave = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Effect");
+            oldSave.SaveTime = storedSaveTime;
+            var newSave = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Effect");
+            newSave.Id = oldSave.Id;
+            newSave.UserId = oldSave.UserId;
+            var repository = new Mock<ISaveInfoRepository<SavedIDInfo, SavedId>>();
+            repository.Setup(r => r.GetByIdAsyncIncludingSaved(newSave.Id)).ReturnsAsync(oldSave);
+            var resolve = new Mock<IImageResolveService>();
+            var service = new SavedInfoService<SavedIDInfo, SavedId>(repository.Object, new Mock<ISavedSkillRepository>().Object, resolve.Object);
+            return (oldSave, newSave, repository, resolve, service);
+        }
+
+        private static readonly DateTime StoredSaveTime = new(2026, 1, 1, 12, 0, 0, 123, DateTimeKind.Unspecified);
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(0.5)]
+        [InlineData(-0.9)]
+        public async Task UpdateSavedInfo_SavesWithNewServerSaveTime_WhenExpectedSaveTimeMatchesWithin1Ms(double offsetMs)
+        {
+            var (oldSave, newSave, repository, _, service) = CreateUpdateScenario(StoredSaveTime);
+            var before = DateTime.UtcNow;
+
+            var result = await service.UpdateSavedInfo(newSave, ImageIds, DateTime.SpecifyKind(StoredSaveTime, DateTimeKind.Utc).AddMilliseconds(offsetMs));
+
+            Assert.Same(oldSave, result);
+            Assert.InRange(oldSave.SaveTime, before, DateTime.UtcNow);
+            repository.Verify(r => r.SaveChangeAsync(), Times.Once);
+        }
+
+        [Theory]
+        [InlineData(2)]
+        [InlineData(-2)]
+        [InlineData(60000)]
+        public async Task UpdateSavedInfo_ThrowsConflictAndSavesNothing_WhenExpectedSaveTimeIsStale(double offsetMs)
+        {
+            var (oldSave, newSave, repository, resolve, service) = CreateUpdateScenario(StoredSaveTime);
+
+            var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+                service.UpdateSavedInfo(newSave, ImageIds, StoredSaveTime.AddMilliseconds(offsetMs)));
+
+            Assert.Equal(ApiErrors.SaveConflict.Code, ex.ErrorCode);
+            Assert.Equal(StoredSaveTime, oldSave.SaveTime);
+            resolve.Verify(r => r.ResolveSlots(It.IsAny<Guid>(), It.IsAny<IEnumerable<SavedImage>>(), It.IsAny<IReadOnlyDictionary<string, Guid>>()), Times.Never);
+            repository.Verify(r => r.MergeSavedInfo(It.IsAny<SavedIDInfo>(), It.IsAny<SavedIDInfo>()), Times.Never);
+            repository.Verify(r => r.SaveChangeAsync(), Times.Never);
+        }
+
+        [Fact]
+        public async Task UpdateSavedInfo_Overwrites_WhenExpectedSaveTimeIsMissing()
+        {
+            var (oldSave, newSave, repository, _, service) = CreateUpdateScenario(StoredSaveTime);
+
+            var result = await service.UpdateSavedInfo(newSave, ImageIds, null);
+
+            Assert.Same(oldSave, result);
+            repository.Verify(r => r.MergeSavedInfo(oldSave, newSave), Times.Once);
+            repository.Verify(r => r.SaveChangeAsync(), Times.Once);
+        }
+
+        [Fact]
+        public async Task UpdateSavedInfo_IgnoresClientSaveTime()
+        {
+            var (oldSave, newSave, _, _, service) = CreateUpdateScenario(StoredSaveTime);
+            newSave.SaveTime = new DateTime(1999, 1, 1);
+            var before = DateTime.UtcNow;
+
+            await service.UpdateSavedInfo(newSave, ImageIds, null);
+
+            Assert.InRange(oldSave.SaveTime, before, DateTime.UtcNow);
+        }
+
+        [Fact]
+        public async Task CreateSavedInfo_IgnoresClientSaveTime()
+        {
+            var entry = MockSaveData.CreateSavedIdEntry(new Fixture(), Guid.NewGuid(), "Effect");
+            entry.SaveTime = new DateTime(1999, 1, 1);
+            var repository = new Mock<ISaveInfoRepository<SavedIDInfo, SavedId>>();
+            repository.Setup(r => r.AddAsync(entry)).ReturnsAsync(entry);
+            var service = new SavedInfoService<SavedIDInfo, SavedId>(repository.Object, new Mock<ISavedSkillRepository>().Object, new Mock<IImageResolveService>().Object);
+            var before = DateTime.UtcNow;
+
+            var result = await service.CreateSavedInfo(entry, ImageIds);
+
+            Assert.InRange(result.SaveTime, before, DateTime.UtcNow);
+        }
+
+        [Fact]
+        public async Task RenameSavedInfo_ChangesOnlyTheTrimmedName()
+        {
+            var entry = MockSaveData.CreateSavedIdEntry(new Fixture(), Guid.NewGuid(), "Effect");
+            entry.SaveTime = StoredSaveTime;
+            var image = entry.ImageAttach;
+            var repository = new Mock<ISaveInfoRepository<SavedIDInfo, SavedId>>();
+            repository.Setup(r => r.GetByIdAsync(entry.Id)).ReturnsAsync(entry);
+            var resolve = new Mock<IImageResolveService>();
+            var service = new SavedInfoService<SavedIDInfo, SavedId>(repository.Object, new Mock<ISavedSkillRepository>().Object, resolve.Object);
+
+            var result = await service.RenameSavedInfo(entry.Id, "  New name  ");
+
+            Assert.Same(entry, result);
+            Assert.Equal("New name", entry.Name);
+            Assert.Equal(StoredSaveTime, entry.SaveTime);
+            Assert.Same(image, entry.ImageAttach);
+            resolve.VerifyNoOtherCalls();
+            repository.Verify(r => r.MergeSavedInfo(It.IsAny<SavedIDInfo>(), It.IsAny<SavedIDInfo>()), Times.Never);
+            repository.Verify(r => r.SaveChangeAsync(), Times.Once);
+        }
+
+        [Fact]
+        public async Task RenameSavedInfo_ReturnsNull_WhenSaveDoesNotExist()
+        {
+            var repository = new Mock<ISaveInfoRepository<SavedIDInfo, SavedId>>();
+            repository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((SavedIDInfo?)null);
+            var service = new SavedInfoService<SavedIDInfo, SavedId>(repository.Object, new Mock<ISavedSkillRepository>().Object, new Mock<IImageResolveService>().Object);
+
+            Assert.Null(await service.RenameSavedInfo(Guid.NewGuid(), "Name"));
+            repository.Verify(r => r.SaveChangeAsync(), Times.Never);
         }
     }
 }

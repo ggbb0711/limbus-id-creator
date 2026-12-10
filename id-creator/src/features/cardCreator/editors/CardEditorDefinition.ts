@@ -1,13 +1,14 @@
 import type { ComponentType, ReactNode } from "react"
-import type { UnknownAction } from "@reduxjs/toolkit"
+import { createSelector, type UnknownAction } from "@reduxjs/toolkit"
 import type { UseFormReturn } from "react-hook-form"
 import type { RootState } from "stores/AppStore"
-import type { SaveMode } from "features/cardCreator/constants"
+import { SaveLocation, type SaveMode } from "features/cardCreator/constants"
 import type { CardInfo } from "features/cardCreator/types/CardInfo"
 import type { ICardInfoBase } from "features/cardCreator/types/ICardInfoBase"
 import type { RegisterNumber } from "features/cardCreator/hooks/useNumberRegister"
-import type { CardField, CardSliceActions, CardState, SkillActions } from "features/cardCreator/stores/createCardSlice"
+import type { ActiveSave, CardField, CardSliceActions, CardState, MarkSavedPayload, RenameSavePayload, SaveRef, SaveTarget, SkillActions } from "features/cardCreator/stores/createCardSlice"
 import { migrateLegacyStatusEffects } from "features/cardCreator/utils/keywords/legacyStatusEffects"
+import { hashCard } from "features/cardCreator/utils/save/hashCard"
 
 export type CardKind = "id" | "ego"
 
@@ -53,8 +54,16 @@ export interface CardEditorDefinition {
     skillActions: SkillActions
     selectInfo(state: RootState): CardInfo
     selectLoadId(state: RootState): number
+    selectActiveSave(state: RootState, location: SaveLocation): ActiveSave | null
+    selectSaveLocation(state: RootState): SaveLocation
+    selectIsUnsaved(state: RootState, location: SaveLocation): boolean
     migrate(raw: unknown): CardInfo
     load(raw: unknown): UnknownAction
+    loadSave(raw: unknown, location: SaveLocation, save: SaveRef): UnknownAction
+    markSaved(payload: MarkSavedPayload): UnknownAction
+    renameActiveSave(payload: RenameSavePayload): UnknownAction
+    forgetActiveSave(payload: SaveTarget): UnknownAction
+    setSaveLocation(location: SaveLocation): UnknownAction
     reset(): UnknownAction
     setInfo(info: CardInfo): UnknownAction
     updateBaseField<K extends BaseCardField>(field: K, value: ICardInfoBase[K]): UnknownAction
@@ -65,6 +74,11 @@ export interface CardEditorDefinition {
 
 export function defineCardEditor<T extends CardInfo>(config: CardEditorConfig<T>): CardEditorDefinition {
     const { actions, select, migrate } = config
+    const migrateFully = (raw: unknown): T => {
+        const info = migrate(raw)
+        return { ...info, skillDetails: migrateLegacyStatusEffects(info.skillDetails) }
+    }
+    const selectActiveSave = (state: RootState, location: SaveLocation) => select(state).activeSaves[location]
     return {
         kind: config.kind,
         label: config.label,
@@ -80,11 +94,19 @@ export function defineCardEditor<T extends CardInfo>(config: CardEditorConfig<T>
         },
         selectInfo: state => select(state).value,
         selectLoadId: state => select(state).loadId,
+        selectActiveSave,
+        selectSaveLocation: state => state.auth.user ? select(state).saveLocation ?? SaveLocation.Cloud : SaveLocation.Local,
+        selectIsUnsaved: createSelector(
+            [state => select(state).value, selectActiveSave],
+            (info, active) => active !== null && hashCard(info) !== active.savedHash,
+        ),
         migrate,
-        load: raw => {
-            const info = migrate(raw)
-            return actions.loadInfo({ ...info, skillDetails: migrateLegacyStatusEffects(info.skillDetails) })
-        },
+        load: raw => actions.loadInfo(migrateFully(raw)),
+        loadSave: (raw, location, save) => actions.loadSave({ info: migrateFully(raw), location, save }),
+        markSaved: actions.markSaved,
+        renameActiveSave: actions.renameActiveSave,
+        forgetActiveSave: actions.forgetActiveSave,
+        setSaveLocation: actions.setSaveLocation,
         reset: () => actions.resetInfo(),
         setInfo: info => actions.setInfo(info as T),
         updateBaseField: (field, value) => actions.updateField(field as unknown as CardField<T>, value as unknown as T[CardField<T>]),

@@ -41,6 +41,13 @@ export class ImageUploadError extends Error {
 }
 
 const UPLOAD_ATTEMPTS = 3
+const UPLOAD_CONCURRENCY = 4
+
+export interface UploadOptions {
+    send?: SendToStorage
+    retryDelayMs?: number
+    onUploaded?: (index: number, image: UploadedImage) => void
+}
 
 async function sha256Of(blob: Blob): Promise<string> {
     const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer())
@@ -66,10 +73,27 @@ async function withRetry(task: () => Promise<void>, retryDelayMs: number): Promi
     }
 }
 
+async function settleWithLimit<T>(tasks: (() => Promise<T>)[], limit: number): Promise<PromiseSettledResult<T>[]> {
+    const results: PromiseSettledResult<T>[] = new Array(tasks.length)
+    let next = 0
+    async function worker() {
+        while (next < tasks.length) {
+            const index = next++
+            try {
+                results[index] = { status: "fulfilled", value: await tasks[index]() }
+            } catch (reason) {
+                results[index] = { status: "rejected", reason }
+            }
+        }
+    }
+    await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker))
+    return results
+}
+
 export async function uploadImages(
     images: readonly ImageToUpload[],
     createUploads: CreateUploads,
-    { send = sendToStorage, retryDelayMs = 500 }: { send?: SendToStorage, retryDelayMs?: number } = {},
+    { send = sendToStorage, retryDelayMs = 500, onUploaded }: UploadOptions = {},
 ): Promise<UploadedImage[]> {
     if (images.length === 0) return []
     const tooLarge = images.filter(image => image.blob.size > MAX_STORED_IMAGE_BYTES[image.purpose])
@@ -83,10 +107,12 @@ export async function uploadImages(
     const unique = [...firstIndexByKey.values()]
 
     const tickets = await createUploads(unique.map(i => ({ purpose: images[i].purpose, size: images[i].blob.size, sha256: hashes[i] })))
-    const results = await Promise.allSettled(unique.map((imageIndex, i) => {
+    const results = await settleWithLimit(unique.map((imageIndex, i) => async () => {
         const post = tickets[i].post
-        return post ? withRetry(() => send(post, images[imageIndex].blob), retryDelayMs) : Promise.resolve()
-    }))
+        if (post) await withRetry(() => send(post, images[imageIndex].blob), retryDelayMs)
+        const uploaded = { url: tickets[i].publicUrl, fileId: tickets[i].fileId }
+        keys.forEach((key, index) => { if (key === keys[imageIndex]) onUploaded?.(index, uploaded) })
+    }), UPLOAD_CONCURRENCY)
 
     const failedKeys = new Map<string, unknown>()
     results.forEach((result, i) => { if (result.status === "rejected") failedKeys.set(keys[unique[i]], result.reason) })
