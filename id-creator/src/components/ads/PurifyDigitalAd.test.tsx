@@ -5,7 +5,7 @@ const AD_UNIT_PATH = '/23368375120/1044__limbus-company-id-creator.com__default_
 const AD_DIV_ID = 'div-gpt-ad-limbus-company-id-creatorcomInFold'
 
 function runQueuedCommands() {
-    window.googletag.cmd.forEach(command => command())
+    window.googletag.cmd?.forEach(command => command())
 }
 
 function fakeGoogletag() {
@@ -36,7 +36,13 @@ describe('PurifyDigitalAd', () => {
 
     it('queues a command before gpt has loaded', () => {
         render(<PurifyDigitalAd/>)
-        expect(window.googletag.cmd.length).toBeGreaterThan(0)
+        expect(window.googletag.cmd?.length).toBeGreaterThan(0)
+    })
+
+    it('queues a command when googletag already exists without a queue', () => {
+        window.googletag = {}
+        expect(() => render(<PurifyDigitalAd/>)).not.toThrow()
+        expect(window.googletag.cmd?.length).toBeGreaterThan(0)
     })
 
     it('defines and displays the slot', () => {
@@ -49,6 +55,16 @@ describe('PurifyDigitalAd', () => {
         expect(pubads.collapseEmptyDivs).toHaveBeenCalled()
         expect(tag.enableServices).toHaveBeenCalled()
         expect(tag.display).toHaveBeenCalledWith(AD_DIV_ID)
+    })
+
+    it('destroys the slot through the queue gpt installs after loading', () => {
+        const { tag, slot } = fakeGoogletag()
+        window.googletag = tag
+        const { unmount } = render(<PurifyDigitalAd/>)
+        runQueuedCommands()
+        tag.cmd = { push: (command: () => void) => { command(); return 0 } } as unknown as Array<() => void>
+        unmount()
+        expect(tag.destroySlots).toHaveBeenCalledWith([slot])
     })
 
     it('destroys the slot on unmount', () => {
