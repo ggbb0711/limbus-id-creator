@@ -10,7 +10,7 @@ export const sessionUserUpdate = (sessionUser: { id: string } | null, userId: st
 export interface UpdateUserArgs {
     userId: string
     name: string
-    iconFile?: File
+    iconId?: string
 }
 
 const UserApi = BaseApi.injectEndpoints({
@@ -22,16 +22,11 @@ const UserApi = BaseApi.injectEndpoints({
         }),
 
         updateUser: builder.mutation<IUserProfile, UpdateUserArgs>({
-            query: ({ userId, name, iconFile }) => {
-                const form = new FormData()
-                form.append('UserName', name)
-                if (iconFile) form.append('UserIconFile', iconFile)
-                return {
-                    url: `/User/${encodeURIComponent(userId)}`,
-                    method: 'PUT',
-                    body: form,
-                }
-            },
+            query: ({ userId, name, iconId }) => ({
+                url: `/User/${encodeURIComponent(userId)}`,
+                method: 'PUT',
+                body: { userName: name, userIconId: iconId },
+            }),
             transformResponse: unwrapData<IUserProfile>,
             invalidatesTags: (result, error, { userId }) => [{ type: 'User', id: userId }],
             async onQueryStarted({ userId }, { dispatch, queryFulfilled, getState }) {

@@ -98,6 +98,12 @@ describe('migrateIdInfo', () => {
         expect(info).toMatchObject({ title: 'Title', name: 'Name', hp: 120, minSpeed: 2, maxSpeed: 5, staggerResist: '60%', sinnerColor: '#fff' })
     })
 
+    it('keeps image ids and drops entries that are not ids', () => {
+        const info = migrateIdInfo({ imageIds: { 'https://s3/a.webp': 'id-a', 'https://s3/b.webp': 3, 'https://s3/c.webp': '' } })
+        expect(info.imageIds).toEqual({ 'https://s3/a.webp': 'id-a' })
+        expect(migrateIdInfo({ imageIds: 'junk' }).imageIds).toBeUndefined()
+    })
+
     it('drops unknown fields', () => {
         expect(migrateIdInfo({ title: 'T', bogus: 1 })).not.toHaveProperty('bogus')
     })

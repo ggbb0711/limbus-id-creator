@@ -1,10 +1,10 @@
 import imageCompression from 'browser-image-compression'
 import { appConfig } from 'config/env.client'
-import getImageDimensions from 'features/cardCreator/utils/image/getImageDimensions'
+import getImageDimensions from 'utils/image/getImageDimensions'
 import { compressAndReadImage, compressImage, dataUrlToFile, scaledMaxDimension } from './compressImage'
 
 jest.mock('browser-image-compression', () => Object.assign(jest.fn(), { getFilefromDataUrl: jest.fn(), getDataUrlFromFile: jest.fn() }))
-jest.mock('features/cardCreator/utils/image/getImageDimensions', () => ({ __esModule: true, default: jest.fn() }))
+jest.mock('utils/image/getImageDimensions', () => ({ __esModule: true, default: jest.fn() }))
 
 const compress = jest.mocked(imageCompression)
 const dimensions = jest.mocked(getImageDimensions)

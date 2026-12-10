@@ -1,4 +1,4 @@
-import { SKILL_DATA, clearSkillImage, getSkillData, migrateSkill, readSkillImage } from './skillData'
+import { SKILL_DATA, getSkillData, migrateSkill, readSkillImage, writeSkillImage } from './skillData'
 import { SKILL_TYPES } from 'features/cardCreator/types/SkillTypes'
 import { SkillDetail } from 'features/cardCreator/types/SkillDetail'
 import { IOffenseSkill, createOffenseSkill } from 'features/cardCreator/types/skills/offenseSkill/IOffenseSkill'
@@ -48,20 +48,20 @@ describe('migrateSkill', () => {
 })
 
 describe('skill images', () => {
-    it('reads and clears the image field of skills that have one', () => {
+    it('reads and replaces the image field of skills that have one', () => {
         const offense = createOffenseSkill({ skillImage: 'data:image/png;base64,AAA' })
         const custom = createCustomEffect({ customImg: 'data:image/png;base64,BBB' })
         expect(readSkillImage(offense)).toBe('data:image/png;base64,AAA')
         expect(readSkillImage(custom)).toBe('data:image/png;base64,BBB')
-        expect(clearSkillImage(offense)).toMatchObject({ skillImage: '' })
-        expect(clearSkillImage(custom)).toMatchObject({ customImg: '' })
+        expect(writeSkillImage(offense, 'https://cdn/a.webp')).toMatchObject({ skillImage: 'https://cdn/a.webp' })
+        expect(writeSkillImage(custom, 'https://cdn/b.webp')).toMatchObject({ customImg: 'https://cdn/b.webp' })
         expect(offense.skillImage).toBe('data:image/png;base64,AAA')
     })
 
     it('returns nothing for skills without an image', () => {
         const mental = createMentalEffect()
         expect(readSkillImage(mental)).toBeUndefined()
-        expect(clearSkillImage(mental)).toBe(mental)
+        expect(writeSkillImage(mental, 'https://cdn/a.webp')).toBe(mental)
     })
 
     it('uses the custom image as the tab icon when there is one', () => {

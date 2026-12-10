@@ -41,6 +41,11 @@ export function migrateSkills(raw: unknown): SkillDetail[] {
         .map(skill => getSkillData(skill.type).migrate(withoutIndex(skill) as Partial<SkillDetail>))
 }
 
+function imageIdsOf(raw: Record<string, unknown> | undefined): Record<string, string> | undefined {
+    if (!raw) return undefined
+    return Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1] !== ""))
+}
+
 const text = (fallback: string) => z.string().catch(fallback)
 
 const num = (fallback: number) => z.number().catch(fallback)
@@ -68,6 +73,7 @@ const baseShape = (defaults: ICardInfoBase) => ({
     cardLayout: z.enum(CARD_LAYOUTS).catch(defaults.cardLayout),
     cardWidth: clamped(defaults.cardWidth, CARD_SIZE.width),
     cardHeight: clamped(defaults.cardHeight, CARD_SIZE.height),
+    imageIds: z.record(z.string(), z.unknown()).optional().catch(undefined).transform(imageIdsOf),
 })
 
 const versioned = { localSaveId: 1, schemaVersion: CURRENT_SCHEMA_VERSION } as const

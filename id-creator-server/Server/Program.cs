@@ -1,10 +1,12 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using DotNetEnv;
 using FluentValidation;
 using Google.Apis.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Server.Features.Auth.Background;
@@ -12,6 +14,7 @@ using Server.Features.Auth.Repository;
 using Server.Features.Auth.Service;
 using Server.Features.Comment.Repository;
 using Server.Features.Comment.Service;
+using Server.Features.Images;
 using Server.Features.Images.Background;
 using Server.Features.Images.Repository;
 using Server.Features.Images.Service;
@@ -23,12 +26,11 @@ using Server.Features.SaveInfo.Service;
 using Server.Features.User.Repository;
 using Server.Features.User.Service;
 using Server.Shared.Authorization;
+using Server.Shared.CloudStorage;
 using Server.Shared.CloudStorage.Service;
 using Server.Shared.Database;
-using Server.Shared.Database.Interceptor;
 using Server.Shared.Middleware;
 using Server.Shared.Model;
-using Server.Shared.ModelBinding;
 
 
 Env.Load();
@@ -55,10 +57,7 @@ builder.Services.AddCors(options=>
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
-builder.Services.AddControllers(options=>
-    {
-        options.ModelBinderProviders.Insert(0, new JsonFormFieldModelBinderProvider());
-    })
+builder.Services.AddControllers()
     .AddJsonOptions(options=>{
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         options.JsonSerializerOptions.Converters.Add(new SkillRequestBaseSystemTextJsonConverter());
@@ -70,9 +69,8 @@ if(env.Mode.Equals("Published")) builder.Services.AddDbContext<ServerDbContext>(
     builder =>
     {
         builder.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null);
-    }).AddInterceptors(new DeleteImagesAttachToSkillAndSaveInterceptor(),new ImageInterceptor()));
-else builder.Services.AddDbContext<ServerDbContext>(options =>options.UseNpgsql(env.DefaultConnection)
-    .AddInterceptors(new DeleteImagesAttachToSkillAndSaveInterceptor(),new ImageInterceptor()));
+    }));
+else builder.Services.AddDbContext<ServerDbContext>(options => options.UseNpgsql(env.DefaultConnection));
 builder.Services.Configure<ApiBehaviorOptions>(options=>
 {
     options.InvalidModelStateResponseFactory = context =>
@@ -101,10 +99,14 @@ builder.Services.AddScoped<IUserService,UserService>();
 builder.Services.AddScoped<IOAuthService<GoogleJsonWebSignature.Payload>,GoogleOAuthService>();
 builder.Services.AddScoped<ISessionService,SessionService>();
 builder.Services.AddScoped<ICookieSessionService,CookieSessionService>();
-builder.Services.AddSingleton<IUploadService,AWSS3Service>();
-builder.Services.AddSingleton<IDeleteService,AWSS3Service>();
+builder.Services.AddSingleton<AWSS3Service>();
+builder.Services.AddSingleton<IUploadService>(sp => sp.GetRequiredService<AWSS3Service>());
+builder.Services.AddSingleton<IDeleteService>(sp => sp.GetRequiredService<AWSS3Service>());
+builder.Services.AddSingleton<IImageStorage>(sp => sp.GetRequiredService<AWSS3Service>());
 builder.Services.AddSingleton<IAuthorizationHandler,SameUserAuthorizationHandler>();
 builder.Services.AddScoped<IImageObjService,ImageObjService>();
+builder.Services.AddScoped<IImageUploadService, ImageUploadService>();
+builder.Services.AddScoped<IImageResolveService, ImageResolveService>();
 builder.Services.AddScoped<IPostService,PostService>();
 builder.Services.AddScoped<IPostCardBuilder,PostCardBuilder>();
 builder.Services.AddScoped<ICommentService,CommentService>();
@@ -131,6 +133,13 @@ builder.Services.AddAuthentication()
             ClockSkew = TimeSpan.FromSeconds(30),
         };
     });
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(ImageUploadRules.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.TryGetUserId(out var userId) ? userId.ToString() : context.Connection.RemoteIpAddress?.ToString() ?? "",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = ImageUploadRules.RequestsPerHour, Window = TimeSpan.FromHours(1) }));
+});
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("SameUser", policy =>policy.Requirements.Add(new SameUserRequirement()));
 
@@ -141,6 +150,7 @@ builder.Services.AddProblemDetails();
 if(!env.ListenOn.IsNullOrEmpty())builder.WebHost.UseUrls(env.ListenOn??"");
 
 var app = builder.Build();
+ImageHost.BaseUrl = app.Services.GetRequiredService<IImageStorage>().PublicUrlOf("");
 
 if(env.Mode.Equals("Dev"))
 {
@@ -157,6 +167,7 @@ app.UseRouting();
 app.UseCors("AllowOrigin");
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

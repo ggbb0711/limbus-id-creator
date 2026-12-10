@@ -42,7 +42,7 @@ namespace Server.Features.User
         [Authorize]
         [ValidationFilter<UpdateUserProfileDTO>]
         public async Task<ActionResult<ApiResponse<UserProfileResponseDTO>>> UpdateUser(Guid id,
-        [FromForm] UpdateUserProfileDTO updateUserProfileDTO)
+        [FromBody] UpdateUserProfileDTO updateUserProfileDTO)
         {
             var authResult = await authorizationService.AuthorizeAsync(User, new OwnedResource(id), "SameUser");
             if (!authResult.Succeeded) throw new ForbiddenException(ApiErrors.NotSameUser);

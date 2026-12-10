@@ -5,6 +5,7 @@ import SaveCloudMenu from './SaveCloudMenu'
 import { appConfig } from 'config/env.client'
 import CardEditorContext from 'features/cardCreator/editors/CardEditorContext'
 import { idEditor } from 'features/cardCreator/editors/idEditor'
+import { ImageUploadError } from 'utils/image/uploadImages'
 
 const mockDelete = jest.fn()
 const mockUpdate = jest.fn()
@@ -15,7 +16,7 @@ jest.mock('hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'me', userName
 jest.mock('features/cardCreator/contexts/CardDomRefContext', () => ({ useCardDomRef: () => ({ current: document.createElement('div') }) }))
 jest.mock('features/cardCreator/utils/save/prepareCloudSave', () => {
     const actual = jest.requireActual('features/cardCreator/utils/save/prepareCloudSave')
-    return { ...actual, prepareCloudSaveForm: (...args: unknown[]) => mockPrepare(...args) }
+    return { ...actual, prepareCloudSave: (...args: unknown[]) => mockPrepare(...args) }
 })
 type ListArgs = { page: number, limit: number }
 type FakeSave = { id: string, name: string, saveTime: string, previewImg: string, linkedPosts?: { id: string, title: string }[] }
@@ -46,7 +47,7 @@ describe('SaveCloudMenu', () => {
         mockListQuery.mockClear()
         mockDelete.mockReset().mockReturnValue({ unwrap: () => Promise.resolve() })
         mockUpdate.mockReset().mockReturnValue({ unwrap: () => Promise.resolve() })
-        mockPrepare.mockReset().mockResolvedValue(new FormData())
+        mockPrepare.mockReset().mockImplementation(async (save: object) => save)
     })
 
     it('asks before deleting and only deletes after confirming', async () => {
@@ -71,12 +72,11 @@ describe('SaveCloudMenu', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Overwrite' }))
         expect(screen.getByRole('alertdialog')).toHaveTextContent('Overwrite the cloud save "My save"')
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirm' })) })
-        expect(mockUpdate).toHaveBeenCalledWith({ saveMode: 'ID', form: expect.any(FormData) })
+        expect(mockUpdate).toHaveBeenCalledWith({ saveMode: 'ID', save: expect.objectContaining({ id: expect.any(String) }) })
     })
 
     it('names the images that could not be processed', async () => {
-        const { SaveImageError } = jest.requireActual('features/cardCreator/utils/save/prepareCloudSave')
-        mockPrepare.mockRejectedValue(new SaveImageError(['Skill 3 image'], [new Error('corrupt')]))
+        mockPrepare.mockRejectedValue(new ImageUploadError(['Skill 3 image'], [new Error('corrupt')]))
         const store = setup()
         fireEvent.click(screen.getByRole('button', { name: 'Overwrite' }))
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirm' })) })
@@ -97,7 +97,7 @@ describe('SaveCloudMenu', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Create a new save' }))
         fireEvent.change(screen.getByLabelText('Enter the name of the save:'), { target: { value: 'Cloud one' } })
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create' })) })
-        expect(mockPrepare).toHaveBeenCalledWith(expect.objectContaining({ name: 'Cloud one' }), expect.anything())
+        expect(mockPrepare).toHaveBeenCalledWith(expect.objectContaining({ name: 'Cloud one' }), expect.anything(), expect.any(Function))
     })
 
     it('debounces the cloud save search', () => {

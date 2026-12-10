@@ -16,7 +16,7 @@ type GptSlot = {
 }
 
 type GoogleTag = {
-    cmd: Array<() => void>
+    cmd?: Array<() => void>
     defineSlot?: (adUnitPath: string, size: [number, number], divId: string) => GptSlot | null
     pubads?: () => PubAdsService
     enableServices?: () => void
@@ -32,8 +32,8 @@ declare global {
 
 export default function PurifyDigitalAd(): ReactElement {
     useEffect(() => {
-        window.googletag = window.googletag || { cmd: [] }
-        const queue = window.googletag.cmd
+        window.googletag = window.googletag || {}
+        const queue = window.googletag.cmd = window.googletag.cmd || []
         let slot: GptSlot | null = null
         queue.push(() => {
             const tag = window.googletag

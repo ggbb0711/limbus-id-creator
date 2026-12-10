@@ -47,10 +47,12 @@ namespace Server.Tests.Features.Post
                 Title = "New Post",
                 Cards = [new PostCardRequestDTO { SaveId = Guid.NewGuid(), Kind = PostCardKind.Identity }, new PostCardRequestDTO { SaveId = Guid.NewGuid(), Kind = PostCardKind.Ego }],
             };
+            var idPreview = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "https://img/id.png" };
+            var egoPreview = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "https://img/ego.png" };
             var cards = new List<PostCard>
             {
-                new() { Position = 0, Kind = PostCardKind.Identity, ImageUrl = "https://img/id.png" },
-                new() { Position = 1, Kind = PostCardKind.Ego, ImageUrl = "https://img/ego.png" },
+                new() { Position = 0, Kind = PostCardKind.Identity, PreviewId = idPreview.Id, Preview = idPreview },
+                new() { Position = 1, Kind = PostCardKind.Ego, PreviewId = egoPreview.Id, Preview = egoPreview },
             };
             var mappedPost = new PostModel();
             var addedPost = new PostModel { Id = Guid.NewGuid() };
@@ -72,7 +74,7 @@ namespace Server.Tests.Features.Post
 
             Assert.Equal(userId, mappedPost.UserId);
             Assert.Same(cards, mappedPost.Cards);
-            Assert.Equal(["https://img/id.png", "https://img/ego.png"], mappedPost.ImageAttaches.Select(i => i.Url));
+            Assert.Equal([idPreview.Id, egoPreview.Id], mappedPost.Images.OrderBy(i => i.Position).Select(i => i.ImageObjId));
             var okResult = Assert.IsType<OkObjectResult>(result.Result);
             Assert.Equivalent(ApiResponse<PostResponseDTO>.Ok(responseDto, "Post created successfully"), okResult.Value);
             postService.Verify(s => s.CreatePost(mappedPost), Times.Once);
@@ -388,11 +390,11 @@ namespace Server.Tests.Features.Post
         public async Task UpdatePost_KeepsExistingCardsAndBuildsNewOnesInRequestOrder()
         {
             var userId = Guid.NewGuid();
-            var kept = new PostCard { Id = Guid.NewGuid(), Position = 0, ImageUrl = "kept" };
-            var dropped = new PostCard { Id = Guid.NewGuid(), Position = 1, ImageUrl = "dropped" };
+            var kept = new PostCard { Id = Guid.NewGuid(), Position = 0 };
+            var dropped = new PostCard { Id = Guid.NewGuid(), Position = 1 };
             var post = OwnedPost(userId, kept, dropped);
             var saveId = Guid.NewGuid();
-            var built = new PostCard { ImageUrl = "built" };
+            var built = new PostCard { Id = Guid.NewGuid() };
             var body = new PostUpdateRequestDTO
             {
                 Description = "New",

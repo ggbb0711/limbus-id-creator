@@ -5,7 +5,7 @@ const AD_UNIT_PATH = '/23368375120/1044__limbus-company-id-creator.com__default_
 const AD_DIV_ID = 'div-gpt-ad-limbus-company-id-creatorcomInFold'
 
 function runQueuedCommands() {
-    window.googletag.cmd.forEach(command => command())
+    window.googletag.cmd?.forEach(command => command())
 }
 
 function fakeGoogletag() {
@@ -36,7 +36,13 @@ describe('PurifyDigitalAd', () => {
 
     it('queues a command before gpt has loaded', () => {
         render(<PurifyDigitalAd/>)
-        expect(window.googletag.cmd.length).toBeGreaterThan(0)
+        expect(window.googletag.cmd?.length).toBeGreaterThan(0)
+    })
+
+    it('queues a command when googletag already exists without a queue', () => {
+        window.googletag = {}
+        expect(() => render(<PurifyDigitalAd/>)).not.toThrow()
+        expect(window.googletag.cmd?.length).toBeGreaterThan(0)
     })
 
     it('defines and displays the slot', () => {

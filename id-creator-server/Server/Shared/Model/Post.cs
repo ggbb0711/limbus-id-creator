@@ -7,7 +7,7 @@ namespace Server.Shared.Model
     [PrimaryKey(nameof(Id))]
     public class Post
     {
-        private ICollection<ImageObj>? _imageAttaches = new List<ImageObj>();
+        private ICollection<PostImage>? _images = new List<PostImage>();
         private ICollection<Tag>? _tags = new List<Tag>();
         private ICollection<PostCard>? _cards = new List<PostCard>();
         private User? _user;
@@ -26,10 +26,10 @@ namespace Server.Shared.Model
         public DateTime Created { get; set; } = DateTime.Now;
         public DateTime? Updated { get; set; }
 
-        public virtual ICollection<ImageObj> ImageAttaches
+        public virtual ICollection<PostImage> Images
         {
-            get => LazyLoader.Load(this, ref _imageAttaches) ?? new List<ImageObj>();
-            set => _imageAttaches = value;
+            get => LazyLoader.Load(this, ref _images) ?? new List<PostImage>();
+            set => _images = value;
         }
 
         public ICollection<Comment> Comments {get; set;} =[];

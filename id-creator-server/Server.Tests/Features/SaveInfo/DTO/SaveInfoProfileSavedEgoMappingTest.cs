@@ -61,7 +61,7 @@ namespace Server.Tests.Features.SaveInfo.DTO
         private static void SyncGeneratedImageFields(ImageObj expected, ImageObj actual)
         {
             expected.Id = actual.Id;
-            expected.LastUpdated = actual.LastUpdated;
+            expected.CreatedAt = actual.CreatedAt;
             expected.Status = actual.Status;
         }
 
@@ -82,26 +82,12 @@ namespace Server.Tests.Features.SaveInfo.DTO
         }
 
         [Fact]
-        public void ForwardMap_GeneratesFreshGuid_ForSplashArtId()
+        public void ForwardMap_LeavesEachImageAsAPlaceholderHoldingItsRequestUrl()
         {
-            Assert.NotEqual(Guid.Empty, _entity.Saved.SplashArt.Id);
-            Assert.NotEqual(_request.Id, _entity.Saved.SplashArt.Id);
+            Assert.Equal(PreviewImgUrl, _entity.ImageAttach.SourceUrl);
+            Assert.Equal(SplashArtUrl, _entity.Saved.SplashArt.SourceUrl);
+            Assert.Equal(OffenseSkillImageUrl, _entity.Saved.Skill.OffenseSkills.Single().ImageAttach.SourceUrl);
         }
-
-        [Fact]
-        public void ForwardMap_SyncsSplashArtId_WithSplashArtObjectId() =>
-            Assert.Equal(_entity.Saved.SplashArt.Id, _entity.Saved.SplashArtId);
-
-        [Fact]
-        public void ForwardMap_GeneratesFreshGuid_ForSinnerIconId()
-        {
-            Assert.NotEqual(Guid.Empty, _entity.Saved.SinnerIcon.Id);
-            Assert.NotEqual(_request.Id, _entity.Saved.SinnerIcon.Id);
-        }
-
-        [Fact]
-        public void ForwardMap_SyncsSinnerIconId_WithSinnerIconObjectId() =>
-            Assert.Equal(_entity.Saved.SinnerIcon.Id, _entity.Saved.SinnerIconId);
 
         [Fact]
         public void ForwardMap_ProducesExpectedEntity()
@@ -110,17 +96,16 @@ namespace Server.Tests.Features.SaveInfo.DTO
             {
                 Id = _request.Id,
                 SaveTime = _request.SaveTime,
-                ImageAttachId = _request.Id,
-                ImageAttach = new ImageObj { Id = _request.Id, Url = PreviewImgUrl },
+                ImageAttach = new ImageObj { Id = _request.Id, SourceUrl = PreviewImgUrl },
                 SavedEgoKey = _request.Id,
                 Saved = new SavedEgo
                 {
                     Id = _request.Id,
                     SanityCost = SanityCostValue,
-                    SplashArt = new ImageObj { Url = SplashArtUrl },
+                    SplashArt = new ImageObj { SourceUrl = SplashArtUrl },
                     SinResistantWrath = SinResistantWrathValue,
                     SinCostWrath = SinCostWrathValue,
-                    SinnerIcon = new ImageObj { Url = SinnerIconUrl },
+                    SinnerIcon = new ImageObj { SourceUrl = SinnerIconUrl },
                     EgoLevel = EgoLevelValue,
                     CardLayout = CardLayoutValue,
                     CardWidth = CardWidthValue,
@@ -136,7 +121,7 @@ namespace Server.Tests.Features.SaveInfo.DTO
                                 Id = _offenseInputId,
                                 Index = 0,
                                 SavedSkillId = _request.Id,
-                                ImageAttach = new ImageObj { Url = OffenseSkillImageUrl },
+                                ImageAttach = new ImageObj { SourceUrl = OffenseSkillImageUrl },
                             },
                         ],
                     },
@@ -145,13 +130,10 @@ namespace Server.Tests.Features.SaveInfo.DTO
 
             SyncGeneratedImageFields(expected.ImageAttach, _entity.ImageAttach);
             SyncGeneratedImageFields(expected.Saved.SplashArt, _entity.Saved.SplashArt);
-            expected.Saved.SplashArtId = expected.Saved.SplashArt.Id;
             SyncGeneratedImageFields(expected.Saved.SinnerIcon, _entity.Saved.SinnerIcon);
-            expected.Saved.SinnerIconId = expected.Saved.SinnerIcon.Id;
 
             var expectedOffense = expected.Saved.Skill.OffenseSkills.Single();
             SyncGeneratedImageFields(expectedOffense.ImageAttach, _entity.Saved.Skill.OffenseSkills.Single().ImageAttach);
-            expectedOffense.ImageAttachId = expectedOffense.ImageAttach.Id;
 
             Assert.Equivalent(expected, _entity);
         }

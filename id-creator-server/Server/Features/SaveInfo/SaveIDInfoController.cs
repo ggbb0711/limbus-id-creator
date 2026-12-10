@@ -94,18 +94,16 @@ namespace Server.Features.SaveInfo
         [HttpPost]
         [EnableCors("AllowOrigin")]
         [Authorize]
-        [ValidationFilter<SaveInfoFilesRequestDTO>]
         [ValidationFilter<SavedIDRequestDTO>]
         public async Task<ActionResult<ApiResponse<SaveInfoResponseDTO<SavedIDRequestDTO>>>> CreateNewIDSave(
-            [FromForm] SaveInfoFilesRequestDTO files,
-            [FromForm] SavedInfoRequestDTO<SavedIDRequestDTO> SaveData)
+            [FromBody] SavedInfoRequestDTO<SavedIDRequestDTO> SaveData)
         {
             var userId = User.GetRequiredUserId();
 
             var saveIDInfo = _mapper.Map<SavedIDInfo>(SaveData);
             saveIDInfo.UserId = userId;
 
-            var newSavedInfo = await _savedInfoService.CreateSavedInfo(saveIDInfo, files);
+            var newSavedInfo = await _savedInfoService.CreateSavedInfo(saveIDInfo, SaveData.SaveInfo.ImageIds);
 
             return Ok(ApiResponse<SaveInfoResponseDTO<SavedIDRequestDTO>>.Ok(
                 _mapper.Map<SaveInfoResponseDTO<SavedIDRequestDTO>>(newSavedInfo), "New save file created successfully"));
@@ -114,11 +112,9 @@ namespace Server.Features.SaveInfo
         [HttpPut]
         [EnableCors("AllowOrigin")]
         [Authorize]
-        [ValidationFilter<SaveInfoFilesRequestDTO>]
         [ValidationFilter<SavedIDRequestDTO>]
         public async Task<ActionResult<ApiResponse<SaveInfoResponseDTO<SavedIDRequestDTO>>>> UpdateSave(
-            [FromForm] SaveInfoFilesRequestDTO files,
-            [FromForm] SavedInfoRequestDTO<SavedIDRequestDTO> SaveData)
+            [FromBody] SavedInfoRequestDTO<SavedIDRequestDTO> SaveData)
         {
             var userId = User.GetRequiredUserId();
 
@@ -131,7 +127,7 @@ namespace Server.Features.SaveInfo
             var authResult = await _authorizationService.AuthorizeAsync(User, new OwnedResource(updatingSave.UserId), "SameUser");
             if (!authResult.Succeeded) throw new ForbiddenException(ApiErrors.ResourceNotOwned);
 
-            var newSavedInfo = await _savedInfoService.UpdateSavedInfo(saveIDInfo, files) ?? throw new NotFoundException(ApiErrors.SaveUpdateFailed);
+            var newSavedInfo = await _savedInfoService.UpdateSavedInfo(saveIDInfo, SaveData.SaveInfo.ImageIds) ?? throw new NotFoundException(ApiErrors.SaveUpdateFailed);
 
             return Ok(ApiResponse<SaveInfoResponseDTO<SavedIDRequestDTO>>.Ok(
                 _mapper.Map<SaveInfoResponseDTO<SavedIDRequestDTO>>(newSavedInfo), "Save has been updated"));

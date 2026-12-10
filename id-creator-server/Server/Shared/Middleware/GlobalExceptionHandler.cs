@@ -1,5 +1,7 @@
 using System.Net;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Server.Shared.Exception;
 using Server.Shared.Http;
 
@@ -9,7 +11,8 @@ namespace Server.Shared.Middleware
     {
         public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, System.Exception exception, CancellationToken cancellationToken)
         {
-            if (exception is not ApiException apiException) return false;
+            var apiException = exception as ApiException ?? SweptImageConflict(exception);
+            if (apiException == null) return false;
 
             logger.LogWarning(exception, "Handled API exception: {Message}", exception.Message);
 
@@ -20,6 +23,12 @@ namespace Server.Shared.Middleware
 
             return true;
         }
+
+        private static ApiException? SweptImageConflict(System.Exception exception) =>
+            exception is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } postgres }
+                && postgres.ConstraintName?.Contains("_ImageObjs_") == true
+                ? new ConflictException(ApiErrors.ImageNotUploaded)
+                : null;
     }
 
     public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler

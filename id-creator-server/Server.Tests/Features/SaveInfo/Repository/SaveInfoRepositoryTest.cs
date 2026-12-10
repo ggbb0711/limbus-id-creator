@@ -43,10 +43,7 @@ namespace Server.Tests.Features.SaveInfo.Repository
             var incoming = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Should Not Appear");
             incoming.Id = entry.Id;
             incoming.Saved.Id = tracked.Saved.Id;
-            incoming.Saved.SplashArt.Id = tracked.Saved.SplashArt.Id;
-            incoming.Saved.SplashArtId = tracked.Saved.SplashArt.Id;
-            incoming.Saved.SinnerIcon.Id = tracked.Saved.SinnerIcon.Id;
-            incoming.Saved.SinnerIconId = tracked.Saved.SinnerIcon.Id;
+            db.ImageObjs.AddRange(incoming.ImageAttach, incoming.Saved.SplashArt, incoming.Saved.SinnerIcon);
 
             await repo.MergeSavedInfo(tracked, incoming);
             await db.SaveChangesAsync();
@@ -106,10 +103,7 @@ namespace Server.Tests.Features.SaveInfo.Repository
             var incoming = MockSaveData.CreateSavedEgoEntry(fixture, Guid.NewGuid(), "Should Not Appear");
             incoming.Id = entry.Id;
             incoming.Saved.Id = tracked.Saved.Id;
-            incoming.Saved.SplashArt.Id = tracked.Saved.SplashArt.Id;
-            incoming.Saved.SplashArtId = tracked.Saved.SplashArt.Id;
-            incoming.Saved.SinnerIcon.Id = tracked.Saved.SinnerIcon.Id;
-            incoming.Saved.SinnerIconId = tracked.Saved.SinnerIcon.Id;
+            db.ImageObjs.AddRange(incoming.ImageAttach, incoming.Saved.SplashArt, incoming.Saved.SinnerIcon);
 
             await repo.MergeSavedInfo(tracked, incoming);
             await db.SaveChangesAsync();

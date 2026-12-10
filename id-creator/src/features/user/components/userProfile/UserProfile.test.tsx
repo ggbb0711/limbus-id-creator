@@ -7,6 +7,9 @@ const mockUpdate = jest.fn()
 jest.mock('features/user/api/UserApi', () => ({
     useUpdateUserMutation: () => [mockUpdate, { isLoading: false }],
 }))
+const mockUpload = jest.fn()
+jest.mock('utils/image/uploadImages', () => ({ uploadImages: (...args: unknown[]) => mockUpload(...args) }))
+jest.mock('utils/image/compressImage', () => ({ compressImage: async (file: File) => file }))
 
 const profile = { id: 'u1', userName: 'Faust', userIcon: '/f.webp', createdAt: '2024-01-01T00:00:00', userEmail: '', owned: false }
 const renderProfile = () => render(<Provider store={makeStore()}><UserProfile userProfile={profile} owned/></Provider>)
@@ -15,6 +18,7 @@ describe('UserProfile', () => {
     beforeEach(() => {
         mockUpdate.mockReset()
         mockUpdate.mockReturnValue({ unwrap: () => Promise.resolve(profile) })
+        mockUpload.mockReset().mockResolvedValue([{ url: 'https://s3/img/icon.webp', fileId: 'icon-id' }])
     })
 
     it('uploads an icon with the saved name, not an unconfirmed draft', async () => {
@@ -25,7 +29,18 @@ describe('UserProfile', () => {
         await act(async () => {
             fireEvent.change(screen.getByLabelText(/Edit profile picture/), { target: { files: [file] } })
         })
-        expect(mockUpdate).toHaveBeenCalledWith({ userId: 'u1', name: 'Faust', iconFile: file })
+        expect(mockUpload).toHaveBeenCalledWith([expect.objectContaining({ purpose: 'UserIcon', blob: file })], expect.any(Function))
+        expect(mockUpdate).toHaveBeenCalledWith({ userId: 'u1', name: 'Faust', iconId: 'icon-id' })
+    })
+
+    it('keeps the old icon when the upload fails', async () => {
+        mockUpload.mockRejectedValue(new Error('network'))
+        renderProfile()
+        await act(async () => {
+            fireEvent.change(screen.getByLabelText(/Edit profile picture/), { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } })
+        })
+        expect(mockUpdate).not.toHaveBeenCalled()
+        expect(screen.getByLabelText(/Edit profile picture/)).toBeEnabled()
     })
 
     it('cancel restores the saved name', () => {

@@ -16,6 +16,8 @@ export const ERROR_MESSAGES = {
     SAVE_NOT_FOUND: "This save does not exist.",
     SAVE_UPDATE_FAILED: "This save could not be updated.",
     SAVE_IMAGES_PENDING: "Your save is still uploading, try again in a few seconds.",
+    IMAGE_NOT_UPLOADED: "An image in this save was not uploaded through the site. Pick the image again and retry.",
+    TOO_MANY_PENDING_UPLOADS: "Too many images are waiting to be saved. Finish or retry your save first.",
     RESOURCE_NOT_OWNED: "You can only change your own saves and posts.",
     VALIDATION_FAILED: null,
     INTERNAL_ERROR: "Something went wrong with the server",

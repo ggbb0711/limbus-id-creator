@@ -3,6 +3,7 @@ import { BaseApi } from "api/BaseApi";
 import { SaveMode } from "features/cardCreator/constants";
 import { ISaveFile, ISaveList } from "features/cardCreator/types/ISaveFile";
 import { IIdInfo } from "features/cardCreator/types/IIdInfo";
+import { CardInfo } from "features/cardCreator/types/CardInfo";
 import { IEgoInfo } from "features/cardCreator/types/IEgoInfo";
 import { unwrapData } from "api/unwrapData";
 
@@ -26,12 +27,12 @@ const SaveInfoApi = BaseApi.injectEndpoints({
                 `/${getSaveEndpoint(saveMode)}/${encodeURIComponent(saveId)}?includeSkill=true`,
             transformResponse: unwrapData<ISaveFile<IIdInfo | IEgoInfo>>,
         }),
-        createSave: builder.mutation<void, { saveMode: SaveMode, form: FormData }>({
-            query: ({ saveMode, form }) => ({ url: `/${getSaveEndpoint(saveMode)}`, method: 'POST', body: form }),
+        createSave: builder.mutation<void, { saveMode: SaveMode, save: ISaveFile<CardInfo> }>({
+            query: ({ saveMode, save }) => ({ url: `/${getSaveEndpoint(saveMode)}`, method: 'POST', body: save }),
             invalidatesTags: (result, error, { saveMode }) => [getSaveTag(saveMode)],
         }),
-        updateSave: builder.mutation<void, { saveMode: SaveMode, form: FormData }>({
-            query: ({ saveMode, form }) => ({ url: `/${getSaveEndpoint(saveMode)}`, method: 'PUT', body: form }),
+        updateSave: builder.mutation<void, { saveMode: SaveMode, save: ISaveFile<CardInfo> }>({
+            query: ({ saveMode, save }) => ({ url: `/${getSaveEndpoint(saveMode)}`, method: 'PUT', body: save }),
             invalidatesTags: (result, error, { saveMode }) => [getSaveTag(saveMode)],
         }),
         deleteSave: builder.mutation<void, { saveMode: SaveMode, saveId: string }>({

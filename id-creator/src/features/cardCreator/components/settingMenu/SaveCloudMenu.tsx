@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import { ReactElement } from "react";
 import { ILinkedPost, ISaveFile } from "features/cardCreator/types/ISaveFile";
 import { createSaveFile } from "features/cardCreator/utils/save/createSaveFile";
-import { SaveImageError, prepareCloudSaveForm } from "features/cardCreator/utils/save/prepareCloudSave";
+import { prepareCloudSave } from "features/cardCreator/utils/save/prepareCloudSave";
+import { useCreateUploadsMutation } from "api/UploadApi";
+import { ImageUploadError } from "utils/image/uploadImages";
 import ConfirmDialog from "components/ui/confirmDialog/ConfirmDialog";
 import getApiErrorMessage from "api/getApiErrorMessage";
 import { useApiErrorAlert } from "hooks/useApiErrorAlert";
@@ -109,13 +111,14 @@ export default function SaveCloudMenu():ReactElement{
     const [triggerGetSave, { isFetching: isLoadingSave }] = useLazyGetSaveQuery()
     const [createSaveMutation] = useCreateSaveMutation()
     const [updateSaveMutation] = useUpdateSaveMutation()
+    const [createUploadsMutation] = useCreateUploadsMutation()
     const [deleteSaveMutation, { isLoading: isDeleting }] = useDeleteSaveMutation()
 
     const isLoadingSaveData = isLoadingSaveList || isLoadingSave || isDeleting || isCreating
 
     function reportSaveFailure(error: unknown, context: string, fallback: string) {
-        if (error instanceof SaveImageError) {
-            reportError(error, { context, extra: { assets: error.assets, causes: error.causes.map(cause => String(cause)), saveMode } })
+        if (error instanceof ImageUploadError) {
+            reportError(error, { context, extra: { assets: error.labels, causes: error.causes.map(cause => String(cause)), saveMode } })
             addAlert("Failure", `${error.message}. Please check or replace these images.`)
             return
         }
@@ -140,9 +143,9 @@ export default function SaveCloudMenu():ReactElement{
     function createNewSaveFile(saveName: string) {
         return runSave("Waiting for save image to load...", async () => {
             try {
-                const form = await prepareCloudSaveForm(createSaveFile(cardData, saveName), cardDomRef)
+                const save = await prepareCloudSave(createSaveFile(cardData, saveName), cardDomRef, items => createUploadsMutation(items).unwrap())
                 setCreateSaveBtnLoadMsg("Creating new save")
-                await createSaveMutation({ saveMode, form }).unwrap()
+                await createSaveMutation({ saveMode, save }).unwrap()
                 addAlert("Success", "Save created successfully")
             } catch (error) {
                 reportSaveFailure(error, "cloudSave.create", "Couldn't create the save")
@@ -153,9 +156,9 @@ export default function SaveCloudMenu():ReactElement{
     function overwriteSave(saveId: string, existingName: string) {
         return runSave("Waiting for save image to load...", async () => {
             try {
-                const form = await prepareCloudSaveForm({ ...createSaveFile(cardData, existingName), id: saveId }, cardDomRef)
+                const save = await prepareCloudSave({ ...createSaveFile(cardData, existingName), id: saveId }, cardDomRef, items => createUploadsMutation(items).unwrap())
                 setCreateSaveBtnLoadMsg("Overwriting save...")
-                await updateSaveMutation({ saveMode, form }).unwrap()
+                await updateSaveMutation({ saveMode, save }).unwrap()
                 addAlert("Success", "Save updated successfully")
             } catch (error) {
                 reportSaveFailure(error, "cloudSave.overwrite", "Couldn't overwrite the save")
