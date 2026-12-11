@@ -45,7 +45,7 @@ export default function PurifyDigitalAd(): ReactElement {
             tag.display?.(AD_DIV_ID)
         })
         return () => {
-            queue.push(() => {
+            window.googletag?.cmd?.push(() => {
                 if (slot) window.googletag?.destroySlots?.([slot])
             })
         }

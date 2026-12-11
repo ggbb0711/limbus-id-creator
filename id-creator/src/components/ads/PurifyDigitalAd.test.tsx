@@ -57,6 +57,16 @@ describe('PurifyDigitalAd', () => {
         expect(tag.display).toHaveBeenCalledWith(AD_DIV_ID)
     })
 
+    it('destroys the slot through the queue gpt installs after loading', () => {
+        const { tag, slot } = fakeGoogletag()
+        window.googletag = tag
+        const { unmount } = render(<PurifyDigitalAd/>)
+        runQueuedCommands()
+        tag.cmd = { push: (command: () => void) => { command(); return 0 } } as unknown as Array<() => void>
+        unmount()
+        expect(tag.destroySlots).toHaveBeenCalledWith([slot])
+    })
+
     it('destroys the slot on unmount', () => {
         const { tag, slot } = fakeGoogletag()
         window.googletag = tag
