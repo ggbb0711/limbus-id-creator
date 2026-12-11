@@ -113,6 +113,59 @@ namespace Server.Tests.Features.SaveInfo.Repository
         }
 
         [Fact]
+        public async Task ShouldStoreNewIndexes_WhenSkillsAreReordered()
+        {
+            var db = MockDatabase.CreateDbConnection();
+            var fixture = new Fixture();
+            var savedSkillId = Guid.NewGuid();
+            var firstId = Guid.NewGuid();
+            var secondId = Guid.NewGuid();
+
+            PassiveSkill Passive(Guid id, int index) => fixture.Build<PassiveSkill>()
+                .With(x => x.Id, id)
+                .With(x => x.SavedSkillId, savedSkillId)
+                .With(x => x.Index, index)
+                .Create();
+
+            db.SavedSkill.Add(new SavedSkill
+            {
+                Id = savedSkillId,
+                PassiveSkills = [Passive(firstId, 0), Passive(secondId, 1)],
+                MentalEffects = [],
+                OffenseSkills = [],
+                DefenseSkills = [],
+                CustomEffects = [],
+            });
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var tracked = await db.SavedSkill
+                .Include(s => s.MentalEffects)
+                .Include(s => s.PassiveSkills)
+                .Include(s => s.OffenseSkills)
+                .Include(s => s.DefenseSkills)
+                .Include(s => s.CustomEffects)
+                .FirstAsync(s => s.Id == savedSkillId);
+
+            var incoming = new SavedSkill
+            {
+                Id = savedSkillId,
+                PassiveSkills = [Passive(secondId, 0), Passive(firstId, 1)],
+                MentalEffects = [],
+                OffenseSkills = [],
+                DefenseSkills = [],
+                CustomEffects = [],
+            };
+
+            await new SavedSkillRepository(db).UpdateSavedSkill(tracked, incoming);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var result = await db.SavedSkill.Include(s => s.PassiveSkills).FirstAsync(s => s.Id == savedSkillId);
+            Assert.Equal([secondId, firstId], result.PassiveSkills.OrderBy(p => p.Index).Select(p => p.Id));
+        }
+
+        [Fact]
         public async Task ShouldReassignImageUrl_ForMatchedOffenseDefenseAndCustomEffectSkills_WhenUrlChanges()
         {
             var db = MockDatabase.CreateDbConnection();

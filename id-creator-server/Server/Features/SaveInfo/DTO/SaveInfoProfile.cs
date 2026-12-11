@@ -146,6 +146,7 @@ namespace Server.Features.SaveInfo.DTO
                         var newOffenseSkill = mapper.Map<OffenseSkill>(offenseSkill);
                         newOffenseSkill.ImageAttach = UnresolvedImage(offenseSkill.SkillImage);
                         newOffenseSkill.SavedSkillId = SaveSkillId;
+                        newOffenseSkill.Index = i;
                         offenseSkills.Add(newOffenseSkill);
                         break;
                     }
@@ -155,6 +156,7 @@ namespace Server.Features.SaveInfo.DTO
                         var newDefenseSkill = mapper.Map<DefenseSkill>(defenseSkill);
                         newDefenseSkill.ImageAttach = UnresolvedImage(defenseSkill.SkillImage);
                         newDefenseSkill.SavedSkillId = SaveSkillId;
+                        newDefenseSkill.Index = i;
                         defenseSkills.Add(newDefenseSkill);
                         break;
                     }
@@ -163,6 +165,7 @@ namespace Server.Features.SaveInfo.DTO
                         var passiveSkill = (RequestPassiveSkill) skill;
                         var newPassiveSkill = mapper.Map<PassiveSkill>(passiveSkill);
                         newPassiveSkill.SavedSkillId = SaveSkillId;
+                        newPassiveSkill.Index = i;
                         passiveSkills.Add(newPassiveSkill);
                         break;
                     }
@@ -172,6 +175,7 @@ namespace Server.Features.SaveInfo.DTO
                         var newCustomEffect = mapper.Map<CustomEffect>(customEffect);
                         newCustomEffect.ImageAttach = UnresolvedImage(customEffect.CustomImg);
                         newCustomEffect.SavedSkillId = SaveSkillId;
+                        newCustomEffect.Index = i;
                         customEffects.Add(newCustomEffect);
                         break;
                     }
@@ -180,6 +184,7 @@ namespace Server.Features.SaveInfo.DTO
                         var mentalEffect = (RequestMentalEffect) skill;
                         var newMentalEffect = mapper.Map<MentalEffect>(mentalEffect);
                         newMentalEffect.SavedSkillId = SaveSkillId;
+                        newMentalEffect.Index = i;
                         mentalEffects.Add(newMentalEffect);
                         break;
                     }

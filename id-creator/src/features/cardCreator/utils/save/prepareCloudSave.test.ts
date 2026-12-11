@@ -80,7 +80,7 @@ describe('prepareCloudSave', () => {
         expect(saved.saveInfo.splashArt).toBe('/Images/splash.webp')
         expect(saved.saveInfo.skillDetails[0]).toMatchObject({ skillImage: 'https://s3/SkillImage.webp' })
         expect(saved.saveInfo.skillDetails[2]).toMatchObject({ customImg: 'https://s3/CustomEffectImage.webp' })
-        expect(saved.saveInfo.skillDetails[3]).toBe(cardWithImages.skillDetails[3])
+        expect(saved.saveInfo.skillDetails[3]).toEqual({ ...cardWithImages.skillDetails[3], index: 3 })
         expect(cardWithImages.sinnerIcon).toBe(png('ICON'))
     })
 
@@ -214,6 +214,16 @@ describe('prepareCloudSave', () => {
         await prepareCloudSave(saveFile(), thumbnail, createUploads, { onProgress })
 
         expect(onProgress.mock.calls).toEqual([[0, 3], [1, 3], [2, 3], [3, 3]])
+    })
+
+    it('sends each skill with its position as its index, in the same order', async () => {
+        compress.mockImplementation(async () => new File(['x'], 'c.webp'))
+        const file = saveFile()
+
+        const prepared = await prepareCloudSave(file, thumbnail, createUploads)
+
+        expect(prepared.saveInfo.skillDetails.map(skill => skill.inputId)).toEqual(file.saveInfo.skillDetails.map(skill => skill.inputId))
+        expect(prepared.saveInfo.skillDetails.map(skill => (skill as typeof skill & { index?: number }).index)).toEqual([0, 1, 2])
     })
 
     it('does not mutate the save file', async () => {
