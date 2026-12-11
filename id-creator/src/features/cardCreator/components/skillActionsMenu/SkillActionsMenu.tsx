@@ -24,7 +24,7 @@ function SkillActionItems({ parts: Menu, actions, onRequestDelete }: { parts: Me
             <Menu.SubContent>
                 {SKILL_TYPES.map(type => <Menu.Item key={type} disabled={type === actions.type} onSelect={() => actions.onChangeType(type)}>
                     <span className="menu-item-check">{type === actions.type && <CheckIcon width="16px" height="16px"/>}</span>
-                    <img className="menu-item-icon" src={SKILL_DATA[type].icon} alt="" crossOrigin="anonymous"/>
+                    <img className="menu-item-icon" src={SKILL_DATA[type].icon} alt="" />
                     {SKILL_DATA[type].label}
                 </Menu.Item>)}
             </Menu.SubContent>

@@ -22,7 +22,7 @@ export default function SplashArt({ variant, alt, splashArt, splashArtScale, spl
     return (
         <div className={classes.container}>
             <SplashArtTransform scale={splashArtScale} translation={splashArtTranslation}>
-                {splashArt && <img className={classes.image} src={splashArt} alt={alt ?? classes.alt} crossOrigin="anonymous" />}
+                {splashArt && <img className={classes.image} src={splashArt} alt={alt ?? classes.alt} />}
             </SplashArtTransform>
             {classes.blurEdges && <div className="splashArt-container-blur-edges"></div>}
         </div>

@@ -14,7 +14,7 @@ export default function IdPreviewBody({ info, skills }: PreviewBodyProps<IIdInfo
 
     if (info.cardLayout === "Vertical") {
         const verticalHeader = <div className="vertical-header-block">
-            {info.sinnerIcon && <img className="vertical-sinner-icon" src={info.sinnerIcon} alt="" crossOrigin="anonymous"/>}
+            {info.sinnerIcon && <img className="vertical-sinner-icon" src={info.sinnerIcon} alt="" />}
             {header}
         </div>
         return <>

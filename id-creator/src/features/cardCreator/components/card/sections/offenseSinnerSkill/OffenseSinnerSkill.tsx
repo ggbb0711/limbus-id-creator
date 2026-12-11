@@ -10,7 +10,7 @@ const OffenseSinnerSkill = forwardRef<HTMLDivElement, { offenseSkill: IOffenseSk
             <SkillFrame skillAffinity={skillAffinity} skillFrame={skillFrame} />
             <div className="splash-container" style={{ backgroundColor: `var(--${skillAffinity})` }}>
                 {skillImage
-                    ? <img className="skill-image" src={skillImage} alt={skillImageAlt(name)} crossOrigin="anonymous" />
+                    ? <img className="skill-image" src={skillImage} alt={skillImageAlt(name)} />
                     : skillAffinity !== "None" && <img className="placeholder-skill" src={assetPaths.affinityBig(skillAffinity)} alt="" />}
             </div>
         </div>

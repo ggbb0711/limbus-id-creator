@@ -15,7 +15,7 @@ const DefenseSinnerSkill = forwardRef<HTMLDivElement, { defenseSkill: IDefenseSk
                         <img src={`/Images/defense/defense_${defenseType}.webp`} alt={`${defenseLabel(defenseType)} defense`} />
                     </div>
                 }
-                {skillImage && <img className="skill-image" src={skillImage} alt={skillImageAlt(name)} crossOrigin="anonymous" />}
+                {skillImage && <img className="skill-image" src={skillImage} alt={skillImageAlt(name)} />}
             </div>
         </div>
     } />
