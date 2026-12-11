@@ -12,7 +12,7 @@ A map of the repo for finding existing code and placing new code. Keep it in syn
 | `id-creator-server/Server/` | Backend source |
 | `id-creator-server/Server.Tests/` | Backend xUnit tests |
 | `package.json` (root) | All run / test / lint scripts for both sides |
-| `docs/` | Project docs (this file) |
+| `docs/` | Project docs: `folder-structure.md` (this file), `coding-standard.md`, `testing.md`, `prototype-feature.md` |
 
 ---
 
@@ -50,10 +50,10 @@ Namespace matches the path: `Server.Features.<Feature>.<SubFolder>`.
 | Need | Location |
 |---|---|
 | Login, Google OAuth, JWT, refresh, cookies, sessions | `Features/Auth/` — `AuthController.cs`, `Service/GoogleOAuthService.cs`, `Service/JwtTokenService.cs`, `Service/SessionService.cs`, `Service/CookieSessionService.cs`, `Repository/SessionRepository.cs`, `Background/DeleteExpiredSessionsBackgroundService.cs` |
-| Saving ID / EGO cards (cloud save) | `Features/SaveInfo/` — `SaveIDInfoController.cs`, `SaveEGOInfoController.cs`, generic `Service/SavedInfoService.cs` and `Repository/SaveInfoRepository.cs` (`<TInfo, TSave>`), skill DTOs in `DTO/Skills/`, polymorphic skill JSON in `JsonConverter/`. Card styling (`CardLayout` enum in `Enum/CardLayout.cs`, `CardWidth`, `CardHeight`) lives on `SavedId` / `SavedEgo` and the request DTOs; size limits are `CardStyleRules` in `DTO/SavedInfoRequestDTO.cs` |
+| Saving ID / EGO cards (cloud save) | `Features/SaveInfo/` — `SaveIDInfoController.cs`, `SaveEGOInfoController.cs`, generic `Service/SavedInfoService.cs` and `Repository/SaveInfoRepository.cs` (`<TInfo, TSave>`), skill DTOs in `DTO/Skills/`, polymorphic skill JSON in `JsonConverter/`. Card styling (`CardLayout` enum in `Enum/CardLayout.cs`, `CardWidth`, `CardHeight`) lives on `SavedId` / `SavedEgo` and the request DTOs; size limits are `CardStyleRules` in `DTO/SavedInfoRequestDTO.cs`. The server owns `SaveTime` (set in `SavedInfoService`); an update with a stale `ExpectedSaveTime` gives 409 `SAVE_CONFLICT`. Rename is `PATCH {SaveId}/name` with `DTO/RenameSaveRequestDTO.cs` |
 | Posts, post cards, post views, edit/delete post | `Features/Post/` — `PostController.cs` (create, get, list, `PUT` edit, `DELETE` soft delete via `IsRemoved`; author only), `DTO/PostUpdateRequestDTO.cs`, `Service/PostService.cs`, `Service/PostCardBuilder.cs`, `DTO/PostProfile.cs` (fills `Slides` via `MergeCardInfoAndImageUrl`, pairing each visible image with its card, and `HasCards` on `PostResponseDTO`; list items use `PostListItemDTO` with `HasCards` from the `PostProfile.PostIdsWithCards` mapping item), `Service/PostViewService.cs`, `Repository/PostRepository.cs`, `Enum/PostSortOption.cs` |
 | Comments | `Features/Comment/` |
-| Image upload / delete lifecycle | `Features/Images/` (service, repository, `Background/UploadImagesBackgroundService.cs`, `Background/DeleteImagesBackgroundService.cs`) + `Shared/CloudStorage/Service/AWSS3Service.cs` |
+| Image files, upload and delete lifecycle | `Shared/Model/ImageObj.cs` is one row per stored file (`StorageKey` in the bucket or `SourceUrl` for static and external images, `Status` from `Features/Images/Enum/ImageStatus.cs`); saves, users and post cards reference it by foreign key, posts through `Shared/Model/PostImage.cs` and post cards through `Shared/Model/PostCardImage.cs`. `Features/Images/`: `UploadsController.cs` (`POST /API/Uploads` signs direct-to-S3 uploads), `Service/ImageUploadService.cs` (creates `Issued` file rows with presigned POSTs, reuses a user's file with the same hash), `Service/ImageResolveService.cs` (turns the `url -> file id` map of a save or the profile icon id into checked file rows), `Service/ImageObjService.cs` (`DeleteUnreferencedImages` removes rows nothing references and their S3 objects), `Repository/ImageObjRepository.cs` (`FindUnreferenced`, `DeleteIfUnreferenced`), `ImageUploadRules.cs` (size limits per `Enum/ImagePurpose.cs`, expiry, rate limit), `Background/DeleteImagesBackgroundService.cs` (the sweeper), `Background/UploadImagesBackgroundService.cs` (legacy base64 rows only), both built on `Shared/Background/PeriodicBackgroundService.cs`, which runs `DoWork` in a new scope on a timer. The slot list of a save is `Shared/Model/Interface/SavedEntryImages.cs`. S3 access in `Shared/CloudStorage/Service/AWSS3Service.cs` (`IImageStorage`), public URL host in `Shared/CloudStorage/ImageHost.cs`. Bucket setup is in the README |
 | User profile | `Features/User/` |
 
 ### Shared (`Server/Shared`)
@@ -63,15 +63,14 @@ Namespace matches the path: `Server.Features.<Feature>.<SubFolder>`.
 | `Config/EnvironmentVariables.cs` | Every backend env var. Values come from `Server/.env` (loaded by DotNetEnv). Add new vars here |
 | `Model/` | All EF Core entities (`Post.cs`, `User.cs`, `SavedIDInfo.cs`, …). `Model/Interface/` for shared entity interfaces |
 | `Database/ServerDbContext.cs` | `DbSet`s and entity relationships |
-| `Database/Interceptor/` | EF save interceptors (image cleanup) |
 | `Exception/ApiErrors.cs` | Error codes and messages (constants). Typed exceptions (`NotFoundException`, `ForbiddenException`, …) live beside it |
 | `Repository/Repository.cs` | Generic base repository (`IRepository`) |
 | `Http/` | `ApiResponse.cs` response envelope, `RepositoryGetParams.cs` |
 | `Middleware/` | `GlobalExceptionHandler.cs` and API exception handling |
 | `Filter/` | `ValidationFilter.cs` |
 | `Authorization/` | `SameUserRequirement.cs` (SameUser policy), `ClaimsPrincipalExtensions.cs` (`User.GetRequiredUserId()` / `User.TryGetUserId(out id)` — read the logged-in user id from the JWT `sub` claim; use these instead of parsing claims in controllers) |
-| `ModelBinding/` | JSON-in-form-field model binder |
-| `CloudStorage/Service/` | S3 upload/delete (`IUploadService`, `IDeleteService`) |
+| `CloudStorage/Service/` | S3 access in `AWSS3Service.cs`: upload/delete (`IUploadService`, `IDeleteService`) and `IImageStorage` (presigned POST, public URL and object key mapping, webp check, claimed tag) |
+| `Background/` | `PeriodicBackgroundService.cs`: base class for timer workers, runs `DoWork` in a fresh scope and logs failures |
 
 ### Other backend files
 
@@ -86,6 +85,7 @@ Namespace matches the path: `Server.Features.<Feature>.<SubFolder>`.
 
 `Server.Tests/` mirrors `Server/` path for path. File name is `<ClassName>Test.cs`.
 Example: `Server/Features/Post/Service/PostService.cs` → `Server.Tests/Features/Post/Service/PostServiceTest.cs`.
+What to test: see `docs/testing.md`.
 
 ---
 
@@ -131,12 +131,15 @@ Importing one name from a barrel can pull every module it re-exports into the cl
 
 | Need | Location |
 |---|---|
-| Card editor (ID / EGO) | `features/cardCreator/` — `pages/` (`CreatorClient.tsx`, `CardEditor.tsx`), `editors/` (`idEditor.ts`, `egoEditor.ts`), `components/inputTab/` (form; `inputStatPage/cardStylingSection/` holds the Card Styling accordion: horizontal/vertical layout and the width/height sliders), `components/card/` (preview; `previewBodies/` render the horizontal and vertical layouts), `skills/SkillRegistry.tsx`, `stores/` (`IdInfoSlice.ts`, `EgoInfoSlice.ts`) |
+| Card editor (ID / EGO) | `features/cardCreator/` — `pages/` (`CreatorClient.tsx`, `CardEditor.tsx`), `editors/` (`idEditor.ts`, `egoEditor.ts`), `components/inputTab/` (form; `inputStatPage/cardStylingSection/` holds the Card Styling accordion: horizontal/vertical layout and the width/height sliders), `components/card/` (preview; `previewBodies/` render the horizontal and vertical layouts), `skills/SkillRegistry.tsx`, `stores/` (`IdInfoSlice.ts`, `EgoInfoSlice.ts`, `SaveJobSlice.ts`, `SettingMenuSlice.ts` with the `SettingMenuTab` enum) |
 | Skill actions (change type, move up/down, delete, reorder) | `features/cardCreator/hooks/useSkillActions.ts` (every move, delete and type change; keeps the open tab on the skill being edited through `contexts/ActiveTabContext.tsx`, provided in `pages/CardEditor.tsx`), `components/skillActionsMenu/SkillActionsMenu.tsx` (one item list shown as `SkillActionsDropdown` in the `components/shared/SkillPageShell.tsx` header and as `SkillContextMenu` on right-click or long-press of a preview skill in `components/card/components/skillDetailContainer/`), `types/SkillActions.ts` (`MoveDirection`, `SkillActionsProps`). Sidebar tabs reorder by drag and drop in `components/inputTab/inputTabSide/InputTabSide.tsx`; react-dnd item types are `DndItemType` in `constants.ts`, and `components/card/components/dragAndDroppableSkill/DragAndDroppableSkillPreviewLayer.tsx` draws the drag preview for both |
-| Local save (IndexedDB / Dexie) | `features/cardCreator/utils/save/indexDB/`, `features/cardCreator/utils/save/`, `features/cardCreator/hooks/useSaveLocal.ts` |
-| Cloud save | `features/cardCreator/api/SaveInfoApi.ts`, `features/cardCreator/utils/save/cloudSaveForm.ts`, `features/cardCreator/utils/save/prepareCloudSave.ts` |
-| Status effects / keywords | `features/cardCreator/utils/keywords/` (`keywords.ts`: chip html builders `statusEffectHtml`, `triggerHtml`, `coinHtml`, `coinIconHtml`, `coinEffectHtml`, shared by base and custom effects; `BaseStatusEffect.ts`: loads the data as `baseStatusEffectInfos`, builds the `baseStatusEffect` keyword html map and generates `coin_N`, `coin_N_unbreakable`, `coin_N_excision`; `statusEffectClipboard.ts`: copy status effects as their names, paste them back into the skill editor as `[keyword]`, `keywordKeyFinder` matches a chip to its key) |
-| Status effect popup (click an effect in skill text) | `features/cardCreator/components/statusEffectPopup/` (Floating UI popup), `features/cardCreator/contexts/StatusEffectPopupContext.tsx` (`StatusEffectPopupProvider`, `useStatusEffectPopup`), `features/cardCreator/types/StatusEffectInfo.ts` (`fromCustomEffect`). Shows custom effects first, then base effects with a description (`keywordKeyFinder` on `baseStatusEffect`, then `baseStatusEffectInfoOf`). Provided in `pages/CardEditor.tsx` (wraps input tabs + preview) and `components/cardSummary/CardSummary.tsx`; clicks handled in `components/card/components/skillEffect/SkillEffect.tsx` and `components/inputTab/components/tipTapEditor/TipTapEditor.tsx` |
+| Local save (IndexedDB / Dexie) | `features/cardCreator/utils/save/indexDB/`, `features/cardCreator/utils/save/`, `features/cardCreator/hooks/useSaveLocal.ts` (list, load, delete); creating, overwriting and renaming go through `utils/save/runCloudSave.ts` (`requestSave`, `requestRename` with `SaveLocation.Local`) |
+| Cloud save | `features/cardCreator/api/SaveInfoApi.ts` (JSON body, `renameSave` PATCH), `features/cardCreator/utils/save/prepareCloudSave.ts` (`createThumbnail` renders the preview; `prepareCloudSave` uploads base64 images and remote images the card has no file id for, skipping files an earlier attempt uploaded, and returns a copy of the save pointing at the uploaded URLs with a rebuilt `imageIds` map) |
+| Background save queue | `features/cardCreator/stores/SaveJobSlice.ts` (jobs, `SaveJobStatus`, coalescing), `features/cardCreator/utils/save/runCloudSave.ts` (thunks `requestSave`, `requestRename`, `retrySaveJob`, `overwriteAnyway`, `dismissSaveJob`; capture, upload, commit), `features/cardCreator/hooks/useBeforeUnloadWhileSaving.ts` |
+| Active save and unsaved marker | `features/cardCreator/stores/createCardSlice.ts` (`activeSaves` per `SaveLocation`, `saveLocation`), `editors/CardEditorDefinition.ts` (`selectActiveSave`, `selectSaveLocation`, memoized `selectIsUnsaved`), `utils/save/hashCard.ts`; `SaveLocation` is in `constants.ts` |
+| Save toolbar and save status | `features/cardCreator/components/saveToolbar/SaveToolbar.tsx` (sticky under the header: CLOUD/LOCAL switch, save name, rename, Save split button, Settings, Download, collapse, Ctrl+S and Ctrl+Shift+S), `features/cardCreator/components/saveStatusPill/SaveStatusPill.tsx` (rendered through `AlertRegionPortal`) |
+| Status effects / keywords | `features/cardCreator/utils/keywords/` (`keywords.ts`: chip html builders `statusEffectHtml`, `triggerHtml`, `coinHtml`, `coinIconHtml`, `coinEffectHtml`, shared by base and custom effects; `BaseStatusEffect.ts`: loads the data as `baseStatusEffectInfos`, builds the `baseStatusEffect` keyword html map and generates `coin_N`, `coin_N_unbreakable`, `coin_N_excision`; `statusEffectClipboard.ts`: copy status effects as their names, paste them back into the skill editor as `[keyword]`, `keywordKeyFinder` matches a chip to its key; `statusEffectIds.ts`: the id format `base:<key>` / `ce:<inputId>[:coin_N]`, the saved span `<span data-status-effect="<id>" data-name="..."></span>`, `findCustomEffectUsages` and `customCoinIdAt`; `statusEffectIndex.ts`: `buildStatusEffectIndex` maps ids and keywords to name, chip html and popup info, `renderStatusEffects` fills ids in for display; `legacyStatusEffects.ts`: `migrateLegacyStatusEffects` converts old inline chips and refreshes saved names when a card is loaded. Custom keywords stay inline html) |
+| Status effect popup (click an effect in skill text) | `features/cardCreator/components/statusEffectPopup/` (Floating UI popup), `features/cardCreator/contexts/StatusEffectContext.tsx` (`StatusEffectProvider` holds the status effects of the card by id, `useStatusEffectData` gives `get`, `idForKeyword` and `render`), `features/cardCreator/contexts/StatusEffectPopupContext.tsx` (`StatusEffectPopupProvider` wraps `StatusEffectProvider`, `useStatusEffectPopup`), the skill editor draws status effects with `components/inputTab/components/tipTapEditor/extensions/StatusEffectChipView.tsx`, `features/cardCreator/types/StatusEffectInfo.ts` (`fromCustomEffect`). Shows custom effects first, then base effects with a description (`keywordKeyFinder` on `baseStatusEffect`, then `baseStatusEffectInfoOf`). Provided in `pages/CardEditor.tsx` (wraps input tabs + preview) and `components/cardSummary/CardSummary.tsx`; clicks handled in `components/card/components/skillEffect/SkillEffect.tsx` and `components/inputTab/components/tipTapEditor/TipTapEditor.tsx` |
 | Card summary on the post page (header, splash art, stats, skill tabs) | `features/cardCreator/components/cardSummary/` — `CardSummary.tsx`, `SummarySplashArt.tsx` (splash art under the header; EGO reuses `SplashArt variant="ego"` in a scaled circle; click opens `components/ui/imageViewer/`) |
 | Posts, comments, new post, edit/delete post | `features/post/` — `api/PostApi.ts`, `api/CommentApi.ts`, `api/server/posts.ts`, `api/server/revalidatePost.ts` (server action that refreshes cached post/list pages), `newPostPage/` (create and edit form), `editPostPage/`, `components/postOwnerActions/` (author-only Edit/Delete), `postPage/` |
 | Forum listing / search | `features/forum/` |
@@ -149,14 +152,17 @@ Importing one name from a barrel can pull every module it re-exports into the cl
 
 | Path | Contents |
 |---|---|
-| `api/` | `BaseApi.ts` (RTK Query base), `errorCodes.ts` (mirrors backend `ApiErrors`), `errorMiddleware.ts`, `getApiErrorMessage.ts`, `server/serverFetch.ts` |
-| `config/env.client.ts` | `clientEnv` and `appConfig`: all app constants (limits, paging, timings, upload sizes) read from `NEXT_PUBLIC_*` with defaults |
+| `api/` | `BaseApi.ts` (RTK Query base), `UploadApi.ts` (`POST /Uploads`), `errorCodes.ts` (mirrors backend `ApiErrors`), `errorMiddleware.ts`, `getApiErrorMessage.ts`, `server/serverFetch.ts` |
+| `config/imageUpload.ts` | `ImagePurpose` and `MAX_STORED_IMAGE_BYTES`: the size an image is compressed to before upload, per purpose. Mirrors the backend `ImageUploadRules.MaxBytes`, so it is fixed and not read from env. The sizes a user may pick before compression stay in `appConfig.limits.upload` |
+| `utils/image/` | `uploadImages.ts` (hash, request upload slots, send to S3 with retries, returns each image's url and file id, `ImageUploadError`), `compressImage.ts`, `getImageDimensions.ts`; used by cloud saves and the profile picture |
+| `config/env.client.ts` | `clientEnv` and `appConfig`: all app constants (limits, paging, timings, largest image a user may pick per field) read from `NEXT_PUBLIC_*` with defaults |
 | `config/sinners.ts` | `SINNER_DEFINITIONS`, `SinnerKey`, `sinnerIconSrc`: sinner keys, labels, tag names and colors shared by the card creator and post tags |
 | `config/env.server.ts` | `serverEnv`, `serverConfig` (server-only: API URL, revalidate, timeouts) |
+| `config/cardHtml.ts` | `CardHtmlAttribute`: the `data-*` attribute names used in card effect html (status effect id, saved name, custom coin effect), shared by the card creator and `utils/htmlUtils.ts` |
 | `config/` (other) | `readEnv.ts`, `siteMetadata.ts`, `navLinks.ts`, `siteLinks.ts` |
 | `components/ui/` | Generic UI primitives (dialog, dropDown, spinner, busyButton, tabs, pagination, imageViewer, …). `imageViewer/ImageViewer.tsx` is the fullscreen zoom/pan image viewer used by the post carousel and the card summary splash art. Primitives may wrap Radix (`@radix-ui/*`, e.g. `tabs/Tabs.tsx`); wrap Radix here and import the wrapper from features, never Radix directly. `contextMenu/ContextMenu.tsx` (right-click and long-press) and `dropdownMenu/DropdownMenu.tsx` expose the same `MenuParts` (`menu/MenuParts.ts`, styles in `menu/Menu.css`), so one item list can render in either |
 | `components/layout/` | `SiteShell.tsx`, header, footer |
-| `components/` (other) | App-wide components (ads, alertPopUp, errorBoundary, …). `ads/AdsenseScript.tsx` loads AdSense, `ads/PurifyDigitalAd.tsx` loads the Purify Digital GPT slot; both render on the same ad-eligible pages |
+| `components/` (other) | App-wide components (ads, alertPopUp, errorBoundary, …). `alertPopUp/AlertRegion.tsx` provides the bottom alert region and `AlertRegionPortal`, which renders content (the save pill) under the alerts. `ads/AdsenseScript.tsx` loads AdSense, `ads/PurifyDigitalAd.tsx` loads the Purify Digital GPT slot; both render on the same ad-eligible pages |
 | `stores/` | `AppStore.ts`, `StoreProvider.tsx`, `slices/` (Alert, Auth, Ui) |
 | `hooks/`, `utils/`, `types/` | Shared hooks (e.g. `hooks/useCarouselIndex.ts`, used by the post carousel and the image viewer), helpers, types |
 | `styles/`, `assets/` | Global CSS, fonts, bundled icons/images |
@@ -167,6 +173,7 @@ Frontend root config: `next.config.ts`, `netlify.toml`, `jest.config.ts`, `eslin
 ### Frontend tests
 
 Co-located: `X.test.ts(x)` next to `X.ts(x)`.
+What to test: see `docs/testing.md`.
 
 ---
 

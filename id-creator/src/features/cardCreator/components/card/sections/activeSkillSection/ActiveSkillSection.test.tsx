@@ -5,6 +5,8 @@ import CoinRow from './CoinRow'
 import { createOffenseSkill } from 'features/cardCreator/types/skills/offenseSkill/IOffenseSkill'
 import { createDefenseSkill } from 'features/cardCreator/types/skills/defenseSkill/IDefenseSkill'
 import { MAX_DRAWN_COINS } from 'features/cardCreator/utils/card/getCoinEffect'
+import { StatusEffectPopupProvider } from 'features/cardCreator/contexts/StatusEffectPopupContext'
+import { createCustomEffect } from 'features/cardCreator/types/skills/customEffect/ICustomEffect'
 
 describe('CoinRow', () => {
     it('draws one coin per coinNo', () => {
@@ -16,6 +18,15 @@ describe('CoinRow', () => {
         render(<CoinRow coinNo={2} skillEffect={`<span data-custom-coin-effect="coin-effect-2-unbreakable"></span>`}/>)
         expect(screen.getAllByAltText('Coin')).toHaveLength(1)
         expect(screen.getByAltText('Unbreakable coin')).toBeInTheDocument()
+    })
+
+    it('draws coins from saved status effect refs', () => {
+        const cradle = createCustomEffect({ inputId: 'cradle', name: 'Cradle', customImg: '/cradle.webp', isCoinType: true })
+        render(<StatusEffectPopupProvider customEffects={[cradle]}>
+            <CoinRow coinNo={2} skillEffect={'<span data-status-effect="base:coin_1_unbreakable" data-name="Unbreakable Coin"></span><span data-status-effect="ce:cradle:coin_2" data-name="Cradle"></span>'}/>
+        </StatusEffectPopupProvider>)
+        expect(screen.getByAltText('Unbreakable coin')).toBeInTheDocument()
+        expect(screen.getByAltText('Cradle coin')).toHaveAttribute('src', '/cradle.webp')
     })
 
     it('collapses to one coin with a count past the limit', () => {

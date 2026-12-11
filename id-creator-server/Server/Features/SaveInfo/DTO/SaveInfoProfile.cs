@@ -1,7 +1,9 @@
 using AutoMapper;
 using Server.Features.SaveInfo.DTO.Skills;
 using Server.Features.SaveInfo.Enum;
+using Server.Features.Images;
 using Server.Shared.Model;
+using Server.Shared.Model.Interface;
 
 namespace Server.Features.SaveInfo.DTO
 {
@@ -10,11 +12,9 @@ namespace Server.Features.SaveInfo.DTO
         public SaveInfoProfile()
         {
             CreateMap<SavedInfoRequestDTO<SavedEgoRequestDTO>, SavedEGOInfo>()
-                .ForMember(dest => dest.ImageAttachId, opt => opt.MapFrom(src=>src.Id))
-                .ForMember(dest => dest.ImageAttach, opt => opt.MapFrom(src => new ImageObj(){
-                    Id = src.Id,
-                    Url=src.PreviewImg,
-                }))
+                .ForMember(dest => dest.SaveTime, opt => opt.Ignore())
+                .ForMember(dest => dest.ImageAttachId, opt => opt.Ignore())
+                .ForMember(dest => dest.ImageAttach, opt => opt.MapFrom(src => UnresolvedImage(src.PreviewImg)))
                 .ForMember(dest => dest.Saved, opt => opt.MapFrom(src => src.SaveInfo))
                 .ForMember(dest => dest.SavedEgoKey, opt => opt.MapFrom(src=>src.Id))
                 .ForMember(dest => dest.UserId, opt => opt.Ignore())
@@ -27,11 +27,9 @@ namespace Server.Features.SaveInfo.DTO
                 });
 
             CreateMap<SavedInfoRequestDTO<SavedIDRequestDTO>, SavedIDInfo>()
-                .ForMember(dest => dest.ImageAttachId, opt => opt.MapFrom(src=>src.Id))
-                .ForMember(dest => dest.ImageAttach, opt => opt.MapFrom(src => new ImageObj(){
-                    Id = src.Id,
-                    Url=src.PreviewImg,
-                }))
+                .ForMember(dest => dest.SaveTime, opt => opt.Ignore())
+                .ForMember(dest => dest.ImageAttachId, opt => opt.Ignore())
+                .ForMember(dest => dest.ImageAttach, opt => opt.MapFrom(src => UnresolvedImage(src.PreviewImg)))
                 .ForMember(dest => dest.Saved, opt => opt.MapFrom(src => src.SaveInfo))
                 .ForMember(dest => dest.SavedIdKey, opt => opt.MapFrom(src=>src.Id))
                 .ForMember(dest => dest.UserId, opt => opt.Ignore())
@@ -44,38 +42,30 @@ namespace Server.Features.SaveInfo.DTO
                 });
 
             CreateMap<SavedEgoRequestDTO, SavedEgo>()
-                .ForMember(d => d.SplashArt, opt => opt.MapFrom(s => new ImageObj { Id = Guid.NewGuid(), Url = s.SplashArt }))
-                .ForMember(d => d.SinnerIcon, opt => opt.MapFrom(s => new ImageObj { Id = Guid.NewGuid(), Url = s.SinnerIcon }))
+                .ForMember(d => d.SplashArt, opt => opt.MapFrom(s => UnresolvedImage(s.SplashArt)))
+                .ForMember(d => d.SinnerIcon, opt => opt.MapFrom(s => UnresolvedImage(s.SinnerIcon)))
                 .ForMember(d => d.Id, opt => opt.Ignore())
                 .ForMember(d => d.SavedSkillId, opt => opt.Ignore())
                 .ForMember(d => d.Skill, opt => opt.Ignore())
                 .ForMember(d => d.SplashArtId, opt => opt.Ignore())
                 .ForMember(d => d.SinnerIconId, opt => opt.Ignore())
-                .AfterMap((s, d) =>
-                {
-                    d.SplashArtId = d.SplashArt.Id;
-                    d.SinnerIconId = d.SinnerIcon.Id;
-                })
                 .ReverseMap()
+                    .ForMember(d => d.ImageIds, opt => opt.Ignore())
                     .ForMember(d => d.SplashArt, opt => opt.MapFrom(s => s.SplashArt.Url))
                     .ForMember(d => d.SinnerIcon, opt => opt.MapFrom(s => s.SinnerIcon.Url))
                     .ForMember(d => d.SkillDetails, opt => opt.MapFrom((s,_,_,ctx) => MapSkillRequest(s.Skill, ctx.Mapper)));
 
             CreateMap<SavedIDRequestDTO, SavedId>()
-                .ForMember(d => d.SplashArt, opt => opt.MapFrom(s => new ImageObj { Id = Guid.NewGuid(), Url = s.SplashArt }))
-                .ForMember(d => d.SinnerIcon, opt => opt.MapFrom(s => new ImageObj { Id = Guid.NewGuid(), Url = s.SinnerIcon }))
+                .ForMember(d => d.SplashArt, opt => opt.MapFrom(s => UnresolvedImage(s.SplashArt)))
+                .ForMember(d => d.SinnerIcon, opt => opt.MapFrom(s => UnresolvedImage(s.SinnerIcon)))
                 .ForMember(d => d.Traits, opt => opt.MapFrom(s => s.Traits.Select(TraitCodec.Encode).ToList()))
                 .ForMember(d => d.Id, opt => opt.Ignore())
                 .ForMember(d => d.SavedSkillId, opt => opt.Ignore())
                 .ForMember(d => d.Skill, opt => opt.Ignore())
                 .ForMember(d => d.SplashArtId, opt => opt.Ignore())
                 .ForMember(d => d.SinnerIconId, opt => opt.Ignore())
-                .AfterMap((s, d) =>
-                {
-                    d.SplashArtId = d.SplashArt.Id;
-                    d.SinnerIconId = d.SinnerIcon.Id;
-                })
                 .ReverseMap()
+                    .ForMember(d => d.ImageIds, opt => opt.Ignore())
                     .ForMember(d => d.SplashArt, opt => opt.MapFrom(s => s.SplashArt.Url))
                     .ForMember(d => d.SinnerIcon, opt => opt.MapFrom(s => s.SinnerIcon.Url))
                     .ForMember(d => d.Traits, opt => opt.MapFrom(s => s.Traits.Select(TraitCodec.Decode).ToList()))
@@ -84,12 +74,14 @@ namespace Server.Features.SaveInfo.DTO
             CreateMap<SavedEGOInfo,SaveInfoResponseDTO<SavedEgoRequestDTO>>()
                 .ForMember(dest=>dest.PreviewImg,opt=>opt.MapFrom(src=>src.ImageAttach.Url))
                 .ForMember(dest=>dest.SaveInfo,opt=>opt.MapFrom(src=>src.Saved))
-                .ForMember(dest=>dest.LinkedPosts,opt=>opt.Ignore());
+                .ForMember(dest => dest.LinkedPosts, opt => opt.Ignore())
+                .AfterMap((src, dest) => { if (src.Saved is not null) dest.SaveInfo.ImageIds = ImageIdsOf(src); });
 
             CreateMap<SavedIDInfo,SaveInfoResponseDTO<SavedIDRequestDTO>>()
                 .ForMember(dest=>dest.PreviewImg,opt=>opt.MapFrom(src=>src.ImageAttach.Url))
                 .ForMember(dest=>dest.SaveInfo,opt=>opt.MapFrom(src=>src.Saved))
-                .ForMember(dest=>dest.LinkedPosts,opt=>opt.Ignore());
+                .ForMember(dest => dest.LinkedPosts, opt => opt.Ignore())
+                .AfterMap((src, dest) => { if (src.Saved is not null) dest.SaveInfo.ImageIds = ImageIdsOf(src); });
 
             CreateMap<RequestOffenseSkill,OffenseSkill>()
                 .ForMember(dest=>dest.Id, opt=>opt.MapFrom(src=>src.InputId))
@@ -126,6 +118,15 @@ namespace Server.Features.SaveInfo.DTO
                 .ReverseMap();
         }
 
+        private static ImageObj UnresolvedImage(string url) => new() { Id = Guid.NewGuid(), SourceUrl = url };
+
+        private static Dictionary<string, Guid> ImageIdsOf<TPayload>(ISavedEntry<TPayload> save) where TPayload : ISavedPayload =>
+            save.ImagesOf()
+                .Select(slot => slot.Image)
+                .Where(image => image.StorageKey != null || FileHelper.IsHttpUrl(image.SourceUrl ?? ""))
+                .DistinctBy(image => image.Url)
+                .ToDictionary(image => image.Url, image => image.Id);
+
         private static SavedSkill MapNewSkill(Guid SaveSkillId, List<SkillRequestBase> skills, IRuntimeMapper mapper)
         {
             var newSkills = new SavedSkill(){Id=SaveSkillId};
@@ -142,14 +143,8 @@ namespace Server.Features.SaveInfo.DTO
                     case SkillType.OffenseSkill:
                     {
                         var offenseSkill = (RequestOffenseSkill) skill;
-                        var imageId = Guid.NewGuid();
                         var newOffenseSkill = mapper.Map<OffenseSkill>(offenseSkill);
-                        newOffenseSkill.ImageAttachId = imageId;
-                        newOffenseSkill.ImageAttach = new ImageObj()
-                        {
-                            Id = imageId,
-                            Url = offenseSkill.SkillImage,
-                        };
+                        newOffenseSkill.ImageAttach = UnresolvedImage(offenseSkill.SkillImage);
                         newOffenseSkill.SavedSkillId = SaveSkillId;
                         offenseSkills.Add(newOffenseSkill);
                         break;
@@ -157,14 +152,8 @@ namespace Server.Features.SaveInfo.DTO
                     case SkillType.DefenseSkill:
                     {
                         var defenseSkill = (RequestDefenseSkill) skill;
-                        var imageId = Guid.NewGuid();
                         var newDefenseSkill = mapper.Map<DefenseSkill>(defenseSkill);
-                        newDefenseSkill.ImageAttachId = imageId;
-                        newDefenseSkill.ImageAttach = new ImageObj()
-                        {
-                            Id = imageId,
-                            Url = defenseSkill.SkillImage,
-                        };
+                        newDefenseSkill.ImageAttach = UnresolvedImage(defenseSkill.SkillImage);
                         newDefenseSkill.SavedSkillId = SaveSkillId;
                         defenseSkills.Add(newDefenseSkill);
                         break;
@@ -180,14 +169,8 @@ namespace Server.Features.SaveInfo.DTO
                     case SkillType.CustomEffect:
                     {
                         var customEffect = (RequestCustomEffect) skill;
-                        var imageId = Guid.NewGuid();
                         var newCustomEffect = mapper.Map<CustomEffect>(customEffect);
-                        newCustomEffect.ImageAttachId = imageId;
-                        newCustomEffect.ImageAttach = new ImageObj()
-                        {
-                            Id = imageId,
-                            Url = customEffect.CustomImg,
-                        };
+                        newCustomEffect.ImageAttach = UnresolvedImage(customEffect.CustomImg);
                         newCustomEffect.SavedSkillId = SaveSkillId;
                         customEffects.Add(newCustomEffect);
                         break;

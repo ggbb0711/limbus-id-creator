@@ -148,32 +148,5 @@ namespace Server.Tests.Features.SaveInfo
                 .Returns((Stream target, CancellationToken token) => target.WriteAsync(content, 0, content.Length, token));
             return file;
         }
-
-        public static SaveInfoFilesRequestDTO CreateSaveInfoFilesRequestDTO(
-            byte[]? thumbnailBytes = null,
-            byte[]? splashArtBytes = null,
-            byte[]? sinnerIconBytes = null,
-            List<(int Index, byte[] Bytes)>? skillImages = null)
-        {
-            var dto = new SaveInfoFilesRequestDTO();
-
-            if (thumbnailBytes != null) dto.ThumbnailImage = CreateFakeFormFile(thumbnailBytes).Object;
-            if (splashArtBytes != null) dto.SplashArtImg = CreateFakeFormFile(splashArtBytes).Object;
-            if (sinnerIconBytes != null) dto.SinnerIcon = CreateFakeFormFile(sinnerIconBytes).Object;
-
-            if (skillImages != null)
-            {
-                dto.SkillImages =
-                [
-                    .. skillImages.Select(s => new SkillImageEntry
-                    {
-                        Image = CreateFakeFormFile(s.Bytes).Object,
-                        Index = s.Index,
-                    }),
-                ];
-            }
-
-            return dto;
-        }
     }
 }

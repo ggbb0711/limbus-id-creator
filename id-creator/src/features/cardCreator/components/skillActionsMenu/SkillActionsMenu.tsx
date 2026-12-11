@@ -40,6 +40,7 @@ function useDeleteConfirmation(actions: SkillActionsProps) {
     const [isConfirming, setIsConfirming] = useState(false)
     const dialog = isConfirming && createPortal(<ConfirmDialog
         message={`Are you sure you want to delete this ${SKILL_DATA[actions.type].label}?`}
+        details={actions.getDeleteWarning?.()}
         onConfirm={() => { setIsConfirming(false); actions.onDelete() }}
         onCancel={() => setIsConfirming(false)}
     />, document.body)

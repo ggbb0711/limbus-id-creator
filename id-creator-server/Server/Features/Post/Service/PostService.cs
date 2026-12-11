@@ -2,7 +2,6 @@ using Microsoft.IdentityModel.Tokens;
 using Server.Features.Comment.Repository;
 using Server.Features.Post.Enum;
 using Server.Features.Post.Repository;
-using Server.Features.Images.Enum;
 using Server.Shared.Http;
 using Server.Shared.Model;
 
@@ -117,22 +116,22 @@ namespace Server.Features.Post.Service
 
         private static void ReplaceImages(PostModel post, IReadOnlyList<PostCard> cards)
         {
-            var images = post.ImageAttaches.Where(i => i.Status != AssetStatus.Deleted).ToList();
+            var images = post.Images.OrderBy(i => i.Position).ToList();
             for (var i = 0; i < cards.Count; i++)
             {
+                var preview = cards[i].Preview!;
                 if (i < images.Count)
                 {
-                    if (images[i].Url == cards[i].ImageUrl) continue;
-                    images[i].Url = cards[i].ImageUrl;
-                    images[i].LastUpdated = DateTime.Now;
+                    images[i].ImageObjId = preview.Id;
+                    images[i].Image = preview;
                 }
                 else
                 {
-                    post.ImageAttaches.Add(new ImageObj { Url = cards[i].ImageUrl });
+                    post.Images.Add(new PostImage { Position = i, ImageObjId = preview.Id, Image = preview });
                 }
             }
             foreach (var image in images.Skip(cards.Count))
-                post.ImageAttaches.Remove(image);
+                post.Images.Remove(image);
         }
 
         public Task<IReadOnlyCollection<Guid>> GetPostIdsWithCards(IReadOnlyCollection<Guid> postIds) =>

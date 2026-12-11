@@ -73,7 +73,7 @@ namespace Server.Tests.Features.SaveInfo.DTO
         private static void SyncGeneratedImageFields(ImageObj expected, ImageObj actual)
         {
             expected.Id = actual.Id;
-            expected.LastUpdated = actual.LastUpdated;
+            expected.CreatedAt = actual.CreatedAt;
             expected.Status = actual.Status;
         }
 
@@ -106,38 +106,45 @@ namespace Server.Tests.Features.SaveInfo.DTO
         }
 
         [Fact]
-        public void ForwardMap_GeneratesFreshGuid_ForSplashArtId()
-        {
-            Assert.NotEqual(Guid.Empty, _entity.Saved.SplashArt.Id);
-            Assert.NotEqual(_request.Id, _entity.Saved.SplashArt.Id);
-        }
-
-        [Fact]
-        public void ForwardMap_SyncsSplashArtId_WithSplashArtObjectId() =>
-            Assert.Equal(_entity.Saved.SplashArt.Id, _entity.Saved.SplashArtId);
-
-        [Fact]
-        public void ForwardMap_GeneratesFreshGuid_ForSinnerIconId()
-        {
-            Assert.NotEqual(Guid.Empty, _entity.Saved.SinnerIcon.Id);
-            Assert.NotEqual(_request.Id, _entity.Saved.SinnerIcon.Id);
-        }
-
-        [Fact]
-        public void ForwardMap_SyncsSinnerIconId_WithSinnerIconObjectId() =>
-            Assert.Equal(_entity.Saved.SinnerIcon.Id, _entity.Saved.SinnerIconId);
-
-        [Fact]
-        public void ForwardMap_OffenseSkill_GeneratesFreshImageAttachId()
-        {
-            var offenseSkill = _entity.Saved.Skill.OffenseSkills.Single();
-            Assert.NotEqual(Guid.Empty, offenseSkill.ImageAttachId);
-            Assert.Equal(offenseSkill.ImageAttach.Id, offenseSkill.ImageAttachId);
-        }
-
-        [Fact]
         public void ReverseMap_SkillDetails_OrderedByIndex() =>
             Assert.Equal([0, 1, 2, 3, 4], _response.SaveInfo.SkillDetails.Select(s => s.Index).ToList());
+
+        [Fact]
+        public void ForwardMap_LeavesEachImageAsAPlaceholderHoldingItsRequestUrl()
+        {
+            Assert.Equal(PreviewImgUrl, _entity.ImageAttach.SourceUrl);
+            Assert.Equal(SplashArtUrl, _entity.Saved.SplashArt.SourceUrl);
+            Assert.Equal(OffenseSkillImageUrl, _entity.Saved.Skill.OffenseSkills.Single().ImageAttach.SourceUrl);
+        }
+
+        [Fact]
+        public void ReverseMap_LeavesSaveInfoEmpty_WhenTheSaveContentsWereNotLoaded()
+        {
+            var listed = new SavedIDInfo { Id = Guid.NewGuid(), ImageAttach = new ImageObj { StorageKey = "img/p.webp" } };
+
+            var response = _mapper.Map<SaveInfoResponseDTO<SavedIDRequestDTO>>(listed);
+
+            Assert.Null(response.SaveInfo);
+            Assert.Equal("img/p.webp", response.PreviewImg);
+        }
+
+        [Fact]
+        public void ReverseMap_ListsTheIdOfEachStoredOrRemoteImageOnce()
+        {
+            var stored = new ImageObj { Id = Guid.NewGuid(), StorageKey = "img/a.webp" };
+            var remote = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "https://cdn.test/s.webp" };
+            var entity = _mapper.Map<SavedIDInfo>(_request);
+            entity.ImageAttach = stored;
+            entity.Saved.SplashArt = remote;
+            entity.Saved.SinnerIcon = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "/Images/sinner-icon/Yi_Sang_Icon.webp" };
+            entity.Saved.Skill.OffenseSkills.Single().ImageAttach = remote;
+            entity.Saved.Skill.DefenseSkills.Single().ImageAttach = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "data:image/png;base64,AAAA" };
+            entity.Saved.Skill.CustomEffects.Single().ImageAttach = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "" };
+
+            var imageIds = _mapper.Map<SaveInfoResponseDTO<SavedIDRequestDTO>>(entity).SaveInfo.ImageIds;
+
+            Assert.Equal(new Dictionary<string, Guid> { [stored.Url] = stored.Id, [remote.Url] = remote.Id }, imageIds);
+        }
 
         [Fact]
         public void ForwardMap_ProducesExpectedEntity()
@@ -145,9 +152,7 @@ namespace Server.Tests.Features.SaveInfo.DTO
             var expected = new SavedIDInfo
             {
                 Id = _request.Id,
-                SaveTime = _request.SaveTime,
-                ImageAttachId = _request.Id,
-                ImageAttach = new ImageObj { Id = _request.Id, Url = PreviewImgUrl },
+                ImageAttach = new ImageObj { Id = _request.Id, SourceUrl = PreviewImgUrl },
                 SavedIdKey = _request.Id,
                 Saved = new SavedId
                 {
@@ -157,8 +162,8 @@ namespace Server.Tests.Features.SaveInfo.DTO
                     CardLayout = CardLayoutValue,
                     CardWidth = CardWidthValue,
                     CardHeight = CardHeightValue,
-                    SplashArt = new ImageObj { Url = SplashArtUrl },
-                    SinnerIcon = new ImageObj { Url = SinnerIconUrl },
+                    SplashArt = new ImageObj { SourceUrl = SplashArtUrl },
+                    SinnerIcon = new ImageObj { SourceUrl = SinnerIconUrl },
                     SavedSkillId = _request.Id,
                     Skill = new SavedSkill
                     {
@@ -170,7 +175,7 @@ namespace Server.Tests.Features.SaveInfo.DTO
                                 Id = _offenseInputId,
                                 Index = 1,
                                 SavedSkillId = _request.Id,
-                                ImageAttach = new ImageObj { Url = OffenseSkillImageUrl },
+                                ImageAttach = new ImageObj { SourceUrl = OffenseSkillImageUrl },
                             },
                         ],
                         DefenseSkills =
@@ -181,7 +186,7 @@ namespace Server.Tests.Features.SaveInfo.DTO
                                 Index = 3,
                                 SavedSkillId = _request.Id,
                                 SkillLabel = "SKILL",
-                                ImageAttach = new ImageObj { Url = DefenseSkillImageUrl },
+                                ImageAttach = new ImageObj { SourceUrl = DefenseSkillImageUrl },
                             },
                         ],
                         PassiveSkills =
@@ -195,7 +200,7 @@ namespace Server.Tests.Features.SaveInfo.DTO
                                 Id = _customInputId,
                                 Index = 4,
                                 SavedSkillId = _request.Id,
-                                ImageAttach = new ImageObj { Url = CustomEffectImageUrl },
+                                ImageAttach = new ImageObj { SourceUrl = CustomEffectImageUrl },
                             },
                         ],
                         MentalEffects =
@@ -208,21 +213,16 @@ namespace Server.Tests.Features.SaveInfo.DTO
 
             SyncGeneratedImageFields(expected.ImageAttach, _entity.ImageAttach);
             SyncGeneratedImageFields(expected.Saved.SplashArt, _entity.Saved.SplashArt);
-            expected.Saved.SplashArtId = expected.Saved.SplashArt.Id;
             SyncGeneratedImageFields(expected.Saved.SinnerIcon, _entity.Saved.SinnerIcon);
-            expected.Saved.SinnerIconId = expected.Saved.SinnerIcon.Id;
 
             var expectedOffense = expected.Saved.Skill.OffenseSkills.Single();
             SyncGeneratedImageFields(expectedOffense.ImageAttach, _entity.Saved.Skill.OffenseSkills.Single().ImageAttach);
-            expectedOffense.ImageAttachId = expectedOffense.ImageAttach.Id;
 
             var expectedDefense = expected.Saved.Skill.DefenseSkills.Single();
             SyncGeneratedImageFields(expectedDefense.ImageAttach, _entity.Saved.Skill.DefenseSkills.Single().ImageAttach);
-            expectedDefense.ImageAttachId = expectedDefense.ImageAttach.Id;
 
             var expectedCustom = expected.Saved.Skill.CustomEffects.Single();
             SyncGeneratedImageFields(expectedCustom.ImageAttach, _entity.Saved.Skill.CustomEffects.Single().ImageAttach);
-            expectedCustom.ImageAttachId = expectedCustom.ImageAttach.Id;
 
             Assert.Equivalent(expected, _entity);
         }

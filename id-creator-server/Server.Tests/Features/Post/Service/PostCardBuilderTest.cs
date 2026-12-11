@@ -10,6 +10,7 @@ using Server.Features.SaveInfo.Enum;
 using Server.Features.SaveInfo.Service;
 using Server.Shared.Exception;
 using Server.Shared.Model;
+using Server.Shared.Model.Interface;
 
 namespace Server.Tests.Features.Post.Service
 {
@@ -40,7 +41,7 @@ namespace Server.Tests.Features.Post.Service
             Assert.Equal([0, 1], cards.Select(c => c.Position));
             Assert.Equal([PostCardKind.Ego, PostCardKind.Identity], cards.Select(c => c.Kind));
             Assert.Equal([ego.Id, id.Id], cards.Select(c => c.SaveId!.Value));
-            Assert.Equal(["https://cdn.test/ego-preview.png", "https://cdn.test/id-preview.png"], cards.Select(c => c.ImageUrl));
+            Assert.Equal(["https://cdn.test/ego-preview.png", "https://cdn.test/id-preview.png"], cards.Select(c => c.Preview!.Url));
 
             var idJson = JsonDocument.Parse(cards[1].SaveInfo).RootElement;
             Assert.Equal(id.Saved.Name, idJson.GetProperty("name").GetString());
@@ -48,6 +49,21 @@ namespace Server.Tests.Features.Post.Service
             Assert.Contains(skills, s => s.GetProperty("type").GetString() == "OffenseSkill");
             Assert.Contains(skills, s => s.GetProperty("type").GetString() == "PassiveSkill");
             Assert.Contains(skills, s => s.GetProperty("type").GetString() == "MentalEffect");
+        }
+
+        [Fact]
+        public async Task BuildAsync_LinksEveryImageTheCardShowsOnce_SoTheyAreKeptWhileThePostUsesThem()
+        {
+            var userId = Guid.NewGuid();
+            var save = PostCardTestData.IdSave(_fixture, userId, "https://cdn.test/preview.png");
+            save.Saved.SinnerIcon = save.Saved.SplashArt;
+            _idSaves.Setup(s => s.FindSavedInfoById(save.Id, true)).ReturnsAsync(save);
+
+            var card = Assert.Single(await CreateBuilder().BuildAsync(userId, [new PostCardRequestDTO { SaveId = save.Id, Kind = PostCardKind.Identity }]));
+
+            var expected = save.ImagesOf().Select(image => image.Image.Id).Distinct().Order();
+            Assert.Equal(expected, card.Images.Select(link => link.ImageObjId).Order());
+            Assert.Equal(save.ImageAttach.Id, card.PreviewId);
         }
 
         [Fact]
@@ -106,21 +122,12 @@ namespace Server.Tests.Features.Post.Service
         {
             var userId = Guid.NewGuid();
             var save = PostCardTestData.IdSave(_fixture, userId, "https://cdn.test/p.png");
-            save.Saved.SplashArt.Status = AssetStatus.Pending;
+            save.Saved.SplashArt.Status = ImageStatus.Pending;
             _idSaves.Setup(s => s.FindSavedInfoById(save.Id, true)).ReturnsAsync(save);
 
             var error = await Assert.ThrowsAsync<ConflictException>(() => CreateBuilder().BuildAsync(userId,
                 [new PostCardRequestDTO { SaveId = save.Id, Kind = PostCardKind.Identity }]));
             Assert.Equal(ApiErrors.SaveImagesPending.Code, error.ErrorCode);
-        }
-
-        [Fact]
-        public void FromIdentity_ThrowsConflict_WhenAnImageIsStillBase64()
-        {
-            var save = PostCardTestData.IdSave(_fixture, Guid.NewGuid(), "https://cdn.test/p.png");
-            save.Saved.Skill.OffenseSkills.First().ImageAttach.Url = "data:image/png;base64," + Convert.ToBase64String(new byte[12]);
-
-            Assert.Throws<ConflictException>(() => CreateBuilder().FromIdentity(save, 0));
         }
     }
 }

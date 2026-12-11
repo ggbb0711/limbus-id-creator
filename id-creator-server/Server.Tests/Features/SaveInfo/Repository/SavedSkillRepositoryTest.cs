@@ -158,21 +158,21 @@ namespace Server.Tests.Features.SaveInfo.Repository
             incomingOffense.SavedSkillId = savedSkillId;
             incomingOffense.ImageAttach.Id = originalOffenseImageId;
             incomingOffense.ImageAttachId = originalOffenseImageId;
-            incomingOffense.ImageAttach.Url = "https://example.com/new-offense.png";
+            incomingOffense.ImageAttach.SourceUrl = "https://example.com/new-offense.png";
 
             var incomingDefense = MockSaveData.CreateDefenseSkills(fixture, 0)[0];
             incomingDefense.Id = defense.Id;
             incomingDefense.SavedSkillId = savedSkillId;
             incomingDefense.ImageAttach.Id = originalDefenseImageId;
             incomingDefense.ImageAttachId = originalDefenseImageId;
-            incomingDefense.ImageAttach.Url = "https://example.com/new-defense.png";
+            incomingDefense.ImageAttach.SourceUrl = "https://example.com/new-defense.png";
 
             var incomingCustom = MockSaveData.CreateCustomEffects(fixture, 0)[0];
             incomingCustom.Id = custom.Id;
             incomingCustom.SavedSkillId = savedSkillId;
             incomingCustom.ImageAttach.Id = originalCustomImageId;
             incomingCustom.ImageAttachId = originalCustomImageId;
-            incomingCustom.ImageAttach.Url = "https://example.com/new-custom.png";
+            incomingCustom.ImageAttach.SourceUrl = "https://example.com/new-custom.png";
 
             var incomingSkill = new SavedSkill
             {

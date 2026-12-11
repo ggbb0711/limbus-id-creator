@@ -24,6 +24,13 @@ describe('StatusEffectNode', () => {
         expect(html).not.toContain('onerror')
     })
 
+    it.each([
+        ['a saved id span', '<span data-status-effect="ce:cradle" data-name="Cradle"></span>'],
+        ['a chip copied from the card preview', '<span data-status-effect="ce:cradle" data-name="Cradle"><span>Cradle</span></span>'],
+    ])('reads %s as an id and writes it back as the saved form', (_, span) => {
+        expect(load(`<p>${span}</p>`).html).toBe('<p><span data-status-effect="ce:cradle" data-name="Cradle"></span></p>')
+    })
+
     it('sanitizes pasted non-editable spans', () => {
         const { nodes } = load('<p><span contenteditable="false" onclick="alert(1)">Bleed<script>alert(1)</script></span></p>')
         expect(nodes).toHaveLength(1)

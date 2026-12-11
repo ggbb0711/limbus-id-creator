@@ -17,11 +17,11 @@
     "backend:lint": "cd id-creator-server && dotnet format id-creator-server.slnx --verify-no-changes",
     "backend:lint:fix": "cd id-creator-server && dotnet format id-creator-server.slnx",
 
-    "db:start": "cd id-creator-server/Server && docker compose -f up -d",
-    "db:stop": "cd id-creator-server/Server && docker compose -f down",
+    "db:start": "cd id-creator-server/Server && docker compose -f docker-compose.postgres.yml up -d",
+    "db:stop": "cd id-creator-server/Server && docker compose -f docker-compose.postgres.yml down",
     "db:migrate": "cd id-creator-server/Server && dotnet ef database update",
 
-    "infra:start": "cd id-creator-server/Server && docker compose -f up -d rabbitmq",
+    "infra:start": "cd id-creator-server/Server && docker compose -f docker-compose.yml up -d rabbitmq",
 
     "install": "npm run frontend:install && npm run backend:install",
     "setup": "npm run db:start && npm run infra:start && npm run db:migrate",

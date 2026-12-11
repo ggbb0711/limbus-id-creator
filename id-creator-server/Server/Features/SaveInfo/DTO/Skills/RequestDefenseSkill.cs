@@ -1,5 +1,3 @@
-using FluentValidation;
-
 namespace Server.Features.SaveInfo.DTO.Skills
 {
     public class RequestDefenseSkill:ActiveSkillRequestBase
@@ -10,10 +8,5 @@ namespace Server.Features.SaveInfo.DTO.Skills
         public string DefenseType { get; set; } = "Block";
         public string DamageType { get; set; } = "Slash"; // For counter skill
         public bool ShowDefenseIcon { get; set; } = true;
-    }
-
-    public class RequestDefenseSkillValidator : AbstractValidator<RequestDefenseSkill>
-    {
-        public RequestDefenseSkillValidator() => Include(new ActiveSkillRequestBaseValidator());
     }
 }

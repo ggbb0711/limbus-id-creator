@@ -1,8 +1,10 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
+using Npgsql;
 using Server.Shared.Exception;
 using Server.Shared.Http;
 using Server.Shared.Middleware;
@@ -42,6 +44,30 @@ namespace Server.Tests.Shared.Middleware
             Assert.False(result);
             Assert.Equal(200, httpContext.Response.StatusCode);
             Assert.Equal(0, httpContext.Response.Body.Length);
+        }
+
+        private static DbUpdateException ForeignKeyViolation(string constraintName) =>
+            new("save failed", new PostgresException("violation", "ERROR", "ERROR", PostgresErrorCodes.ForeignKeyViolation, constraintName: constraintName));
+
+        [Fact]
+        public async Task ApiExceptionHandler_ReturnsConflict_WhenASaveReferencesAnImageTheSweeperJustDeleted()
+        {
+            var handler = new ApiExceptionHandler(new Mock<ILogger<ApiExceptionHandler>>().Object);
+            var httpContext = CreateHttpContext();
+
+            var result = await handler.TryHandleAsync(httpContext, ForeignKeyViolation("FK_SavedIDInfos_ImageObjs_ImageAttachId"), CancellationToken.None);
+
+            Assert.True(result);
+            Assert.Equal((int)HttpStatusCode.Conflict, httpContext.Response.StatusCode);
+            Assert.Equal(ApiErrors.ImageNotUploaded.Code, (await ReadBodyAsync(httpContext))!.ErrorCode);
+        }
+
+        [Fact]
+        public async Task ApiExceptionHandler_LeavesOtherForeignKeyViolationsUnhandled()
+        {
+            var handler = new ApiExceptionHandler(new Mock<ILogger<ApiExceptionHandler>>().Object);
+
+            Assert.False(await handler.TryHandleAsync(CreateHttpContext(), ForeignKeyViolation("FK_Posts_Users_UserId"), CancellationToken.None));
         }
 
         [Fact]

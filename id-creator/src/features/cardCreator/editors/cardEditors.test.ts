@@ -3,6 +3,8 @@ import { appConfig } from 'config/env.client'
 import { createSaveFile } from 'features/cardCreator/utils/save/createSaveFile'
 import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
 import { createOffenseSkill } from 'features/cardCreator/types/skills/offenseSkill/IOffenseSkill'
+import { baseStatusEffect } from 'features/cardCreator/utils/keywords/BaseStatusEffect'
+import { replaceKeywordsAsNodes } from 'features/cardCreator/utils/keywords/keywords'
 import { CARD_EDITORS, editorForSaveMode } from './cardEditors'
 import { egoEditor } from './egoEditor'
 import { idEditor } from './idEditor'
@@ -36,6 +38,14 @@ describe('card editor definitions', () => {
         expect(egoEditor.selectInfo(store.getState())).toMatchObject({ title: 'Ego', sinnerIcon: '/Images/a.webp' })
         expect(egoEditor.selectLoadId(store.getState())).toBe(1)
         expect(idEditor.selectLoadId(store.getState())).toBe(0)
+    })
+
+    it('load turns legacy status effect markup into refs', () => {
+        const store = makeStore()
+        const skillEffect = replaceKeywordsAsNodes('<p>[slash_dmg_down]</p>', baseStatusEffect)
+        store.dispatch(idEditor.load({ skillDetails: [createOffenseSkill({ skillEffect })] }))
+        const [skill] = idEditor.selectInfo(store.getState()).skillDetails
+        expect(skill).toMatchObject({ skillEffect: '<p><span data-status-effect="base:slash_dmg_down" data-name="Slash DMG Down"></span></p>' })
     })
 
     it('reset and updateBaseField only touch their own card', () => {

@@ -90,6 +90,15 @@ describe('keywordKeyOf', () => {
         expect(keywordKeyOf(firstStatus("<span contenteditable='false'>Burn</span>"), matchList)).toBe('burn')
     })
 
+    it.each(['coin_3', 'coin_2_unbreakable'])('matches a %s chip copied from the card preview by its inner html', key => {
+        const displayed = `<span data-status-effect="base:${key}">${baseStatusEffect[key]}</span>`
+        expect(keywordKeyOf(firstStatus(displayed), baseStatusEffect)).toBe(key)
+    })
+
+    it('matches an editor chip that marks itself with an empty attribute by its inner html', () => {
+        expect(keywordKeyOf(firstStatus(`<span data-status-effect="">${baseStatusEffect.coin_2_unbreakable}</span>`), baseStatusEffect)).toBe('coin_2_unbreakable')
+    })
+
     it('returns null for an unknown status', () => {
         expect(keywordKeyOf(firstStatus("<span contenteditable='false'>Mystery</span>"), matchList)).toBeNull()
     })

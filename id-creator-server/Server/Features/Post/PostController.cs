@@ -30,7 +30,7 @@ namespace Server.Features.Post
             post.UserId = userId;
             var cards = await postCardBuilder.BuildAsync(userId, newPost.Cards);
             post.Cards = cards;
-            post.ImageAttaches = [.. cards.Select(c => new ImageObj { Url = c.ImageUrl })];
+            post.Images = [.. cards.Select((card, position) => new PostImage { Position = position, ImageObjId = card.PreviewId!.Value, Image = card.Preview! })];
             var addedPost = await postService.CreatePost(post);
             return Ok(ApiResponse<PostResponseDTO>.Ok(mapper.Map<PostResponseDTO>(addedPost), "Post created successfully"));
         }

@@ -1,6 +1,9 @@
-import React, { ReactElement, memo } from "react";
+'use client'
+import React, { ReactElement, memo, useMemo } from "react";
 import { CoinEffect, MAX_DRAWN_COINS, getCoinEffects } from "features/cardCreator/utils/card/getCoinEffect";
 import { assetPaths } from "features/cardCreator/utils/card/assetPaths";
+import { useStatusEffectData } from "features/cardCreator/contexts/StatusEffectContext";
+import { customCoinIdAt } from "features/cardCreator/utils/keywords/statusEffectIds";
 
 function Coin({ effect }: { effect: CoinEffect }): ReactElement {
     switch (effect.type) {
@@ -18,8 +21,13 @@ function Coin({ effect }: { effect: CoinEffect }): ReactElement {
 }
 
 const CoinRow = memo(function CoinRow({ coinNo, skillEffect }: { coinNo: number, skillEffect: string }): ReactElement {
+    const { render, get } = useStatusEffectData()
+    const coins = useMemo(() => getCoinEffects(render(skillEffect), coinNo, coin => {
+        const info = get(customCoinIdAt(skillEffect, coin) ?? "")?.info
+        return info ? { type: "custom", name: info.name, color: info.color, imageSrc: info.image } : null
+    }), [skillEffect, coinNo, render, get])
     return <div className="coin-container">
-        {getCoinEffects(skillEffect, coinNo).map((effect, i) => <Coin key={i} effect={effect} />)}
+        {coins.map((effect, i) => <Coin key={i} effect={effect} />)}
         {coinNo > MAX_DRAWN_COINS ? `x ${coinNo}` : ""}
     </div>
 })

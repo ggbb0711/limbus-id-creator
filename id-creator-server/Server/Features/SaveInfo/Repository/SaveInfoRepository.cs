@@ -27,12 +27,11 @@ namespace Server.Features.SaveInfo.Repository
         public Task MergeSavedInfo(TEntry tracked, TEntry incoming)
         {
             tracked.Name = incoming.Name;
-            tracked.SaveTime = incoming.SaveTime;
-            tracked.ImageAttach.Url = incoming.ImageAttach.Url;
-            tracked.ImageAttach.LastUpdated = DateTime.Now;
-            _ctx.Entry(tracked.Saved.SplashArt).CurrentValues.SetValues(incoming.Saved.SplashArt);
-            _ctx.Entry(tracked.Saved.SinnerIcon).CurrentValues.SetValues(incoming.Saved.SinnerIcon);
+            tracked.ImageAttach = incoming.ImageAttach;
+            tracked.ImageAttachId = incoming.ImageAttachId;
             _ctx.Entry(tracked.Saved).CurrentValues.SetValues(incoming.Saved);
+            tracked.Saved.SplashArt = incoming.Saved.SplashArt;
+            tracked.Saved.SinnerIcon = incoming.Saved.SinnerIcon;
             return Task.CompletedTask;
         }
     }

@@ -1,43 +1,110 @@
 import { RefObject } from "react"
+import { ImagePurpose, STATIC_IMAGE_PREFIX, maxStoredImageMB } from "config/imageUpload"
 import { CardInfo } from "features/cardCreator/types/CardInfo"
+import { ICardInfoBase } from "features/cardCreator/types/ICardInfoBase"
+import { readSkillImage, skillImagePurpose, writeSkillImage } from "features/cardCreator/skills/skillData"
+import checkBase64Image from "features/cardCreator/utils/image/checkBase64Image"
 import { ISaveFile } from "features/cardCreator/types/ISaveFile"
-import { compressImage, dataUrlToFile } from "features/cardCreator/utils/image/compressImage"
-import { UploadFile, buildSaveFormData, collectBase64Images, describeImageTarget } from "./cloudSaveForm"
+import { compressImage, dataUrlToFile, scaledMaxDimension } from "utils/image/compressImage"
+import { appConfig } from "config/env.client"
+import { CreateUploads, ImageToUpload, ImageUploadError, UploadedImage, uploadImages } from "utils/image/uploadImages"
 
 export const CARD_PREVIEW_LABEL = "Card preview"
 
-export class SaveImageError extends Error {
-    override name = "SaveImageError"
+interface CardImage {
+    url: string
+    purpose: ImagePurpose
+    label: string
+    write: <T extends ICardInfoBase>(info: T, url: string) => T
+}
 
-    constructor(public readonly assets: string[], public readonly causes: unknown[]) {
-        super(`Couldn't process: ${assets.join(", ")}`)
+const cacheKey = (image: CardImage) => `${image.purpose}:${image.url}`
+
+const isStaticImage = (url: string) => url === "" || url.startsWith(STATIC_IMAGE_PREFIX)
+
+function collectImages(info: ICardInfoBase): CardImage[] {
+    const images: CardImage[] = [
+        { url: info.sinnerIcon, purpose: ImagePurpose.SinnerIcon, label: "Sinner icon", write: (card, url) => ({ ...card, sinnerIcon: url }) },
+        { url: info.splashArt, purpose: ImagePurpose.SplashArt, label: "Splash art", write: (card, url) => ({ ...card, splashArt: url }) },
+    ]
+    info.skillDetails.forEach((skill, index) => {
+        const image = readSkillImage(skill)
+        const purpose = skillImagePurpose(skill)
+        if (image === undefined || !purpose) return
+        images.push({
+            url: image,
+            purpose,
+            label: `Skill ${index + 1} image`,
+            write: (card, url) => ({ ...card, skillDetails: card.skillDetails.map((s, i) => i === index ? writeSkillImage(s, url) : s) }),
+        })
+    })
+    return images.filter(image => !isStaticImage(image.url))
+}
+
+async function fileOf(url: string): Promise<File> {
+    if (checkBase64Image(url)) return dataUrlToFile(url)
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`Couldn't download ${url}: status ${response.status}`)
+    return new File([await response.blob()], "image")
+}
+
+export async function createThumbnail(domRef: RefObject<HTMLElement | null>): Promise<Blob> {
+    try {
+        const el = domRef.current
+        if (!el) throw new Error("The card preview is not on the page")
+        const { renderThumbnail } = await import("features/cardCreator/utils/image/TurnRefToImg")
+        const width = el.scrollWidth || 1
+        const blob = await renderThumbnail(el, { scale: Math.min(1, scaledMaxDimension(width) / width), quality: appConfig.image.webpQuality })
+        const maxSizeMB = maxStoredImageMB(ImagePurpose.Thumbnail)
+        if (blob.size <= maxSizeMB * 1024 * 1024) return blob
+        return await compressImage(new File([blob], "thumbnail.webp", { type: blob.type }), { webp: true, maxSizeMB })
+    } catch (error) {
+        throw new ImageUploadError([CARD_PREVIEW_LABEL], [error])
     }
 }
 
-async function createThumbnail(domRef: RefObject<HTMLElement | null>): Promise<Blob> {
-    const { default: TurnRefToImg } = await import("features/cardCreator/utils/image/TurnRefToImg")
-    return compressImage(await dataUrlToFile(await TurnRefToImg(domRef)), { webp: true, resize: true })
+export interface PrepareOptions {
+    uploadCache?: Record<string, UploadedImage>
+    onProgress?: (done: number, total: number) => void
 }
 
-export async function prepareCloudSaveForm(saveFile: ISaveFile<CardInfo>, domRef: RefObject<HTMLElement | null>): Promise<FormData> {
-    const saveData = { ...saveFile, saveTime: new Date().toISOString() }
-    const { images, stripped } = collectBase64Images(saveData.saveInfo)
+export async function prepareCloudSave(
+    saveFile: ISaveFile<CardInfo>,
+    thumbnail: Blob,
+    createUploads: CreateUploads,
+    { uploadCache: uploaded = {}, onProgress }: PrepareOptions = {},
+): Promise<ISaveFile<CardInfo>> {
+    const knownIds = saveFile.saveInfo.imageIds ?? {}
+    const images = collectImages(saveFile.saveInfo).filter(image => checkBase64Image(image.url) || !knownIds[image.url])
+    const pending = images.filter((image, i) => !uploaded[cacheKey(image)] && images.findIndex(other => cacheKey(other) === cacheKey(image)) === i)
+    const needsPreview = !uploaded[CARD_PREVIEW_LABEL]
 
-    const [thumbnail, ...compressed] = await Promise.allSettled([
-        createThumbnail(domRef),
-        ...images.map(async image => compressImage(await dataUrlToFile(image.dataUrl), { webp: true })),
-    ])
+    const compressed = await Promise.allSettled(
+        pending.map(async image => compressImage(await fileOf(image.url), { webp: true, maxSizeMB: maxStoredImageMB(image.purpose) })),
+    )
+    const failed = compressed.flatMap((result, i) => result.status === "rejected" ? [{ label: pending[i].label, reason: result.reason }] : [])
+    if (failed.length > 0) throw new ImageUploadError(failed.map(f => f.label), failed.map(f => f.reason))
 
-    const failed: { label: string, reason: unknown }[] = []
-    if (thumbnail.status === "rejected") failed.push({ label: CARD_PREVIEW_LABEL, reason: thumbnail.reason })
-    const files: UploadFile[] = []
-    compressed.forEach((result, i) => {
-        if (result.status === "fulfilled") files.push({ target: images[i].target, file: result.value })
-        else failed.push({ label: describeImageTarget(images[i].target), reason: result.reason })
+    const sources = [...(needsPreview ? [CARD_PREVIEW_LABEL] : []), ...pending.map(cacheKey)]
+    const uploads: ImageToUpload[] = [
+        ...(needsPreview ? [{ purpose: ImagePurpose.Thumbnail, blob: thumbnail, label: CARD_PREVIEW_LABEL }] : []),
+        ...pending.map((image, i) => ({ purpose: image.purpose, blob: (compressed[i] as PromiseFulfilledResult<Blob>).value, label: image.label })),
+    ]
+    let done = 0
+    onProgress?.(done, uploads.length)
+    await uploadImages(uploads, createUploads, {
+        onUploaded: (index, image) => {
+            uploaded[sources[index]] = image
+            onProgress?.(++done, uploads.length)
+        },
     })
 
-    if (failed.length > 0 || thumbnail.status === "rejected") {
-        throw new SaveImageError(failed.map(f => f.label), failed.map(f => f.reason))
-    }
-    return buildSaveFormData({ ...saveData, saveInfo: stripped }, thumbnail.value, files)
+    const preview = uploaded[CARD_PREVIEW_LABEL]
+    const card = images.reduce((info, image) => image.write(info, uploaded[cacheKey(image)].url), saveFile.saveInfo)
+    const idByUrl: Record<string, string> = { ...knownIds, ...Object.fromEntries(images.map(image => [uploaded[cacheKey(image)].url, uploaded[cacheKey(image)].fileId])) }
+    const imageIds = Object.fromEntries([
+        [preview.url, preview.fileId],
+        ...collectImages(card).map(image => [image.url, idByUrl[image.url]]),
+    ])
+    return { ...saveFile, previewImg: preview.url, saveInfo: { ...card, imageIds } }
 }

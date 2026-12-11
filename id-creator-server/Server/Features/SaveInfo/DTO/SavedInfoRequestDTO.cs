@@ -6,7 +6,7 @@ namespace Server.Features.SaveInfo.DTO
     {
         public Guid Id { get; set; }
         public string Name { get; set; } = "";
-        public DateTime SaveTime { get; set; }
+        public DateTime? ExpectedSaveTime { get; set; }
         [Required(ErrorMessage = "SaveInfo is required.")]
         public required SaveType SaveInfo { get; set; }
         public string PreviewImg { get; set; } = "";

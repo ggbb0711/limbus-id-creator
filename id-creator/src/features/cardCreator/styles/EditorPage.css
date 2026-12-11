@@ -1,9 +1,23 @@
+.site-layout:has(.editor-container){
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+.site-content:has(.editor-container){
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
 .editor-container{
     width: 100vw;
+    flex: 1;
+    min-height: 0;
     display: flex;
     position: relative;
     overflow: hidden;
-    height: var(--editor-container-height);
 }
 
 .preview-container{

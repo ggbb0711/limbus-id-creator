@@ -2,126 +2,75 @@ using Moq;
 using Server.Features.Images.Enum;
 using Server.Features.Images.Repository;
 using Server.Features.Images.Service;
+using Server.Shared.CloudStorage.Service;
 using Server.Shared.Model;
 
 namespace Server.Tests.Features.Images.Service
 {
     public class ImageObjServiceTest
     {
+        private readonly Mock<IImageObjRepository> _repository = new();
+        private readonly Mock<IDeleteService> _delete = new();
+
+        private ImageObjService Service => new(_repository.Object, _delete.Object);
+
+        private void Unreferenced(params ImageObj[] images) =>
+            _repository.Setup(r => r.FindUnreferenced(It.IsAny<DateTime>(), 500)).ReturnsAsync([.. images]);
+
+        private void DeleteRunsBeforeCommit() =>
+            _repository.Setup(r => r.DeleteIfUnreferenced(It.IsAny<ImageObj>(), It.IsAny<Func<Task>>()))
+                .Returns(async (ImageObj _, Func<Task> beforeCommit) => { await beforeCommit(); return true; });
+
         [Fact]
-        public async Task GetImagesByStatus_ReturnsRepositoryResult()
+        public async Task DeleteUnreferencedImages_DeletesTheStoredObjectBeforeCommittingTheRowDelete()
         {
-            var images = new List<ImageObj> { new() { Id = Guid.NewGuid() } };
-            var repository = new Mock<IImageObjRepository>();
-            repository.Setup(r => r.GetAllImagesByStatus(AssetStatus.Pending)).ReturnsAsync(images);
+            var image = new ImageObj { Id = Guid.NewGuid(), StorageKey = "img/a.webp" };
+            Unreferenced(image);
+            DeleteRunsBeforeCommit();
 
-            var service = new ImageObjService(repository.Object);
-            var result = await service.GetImagesByStatus(AssetStatus.Pending);
+            Assert.Equal(1, await Service.DeleteUnreferencedImages());
 
-            Assert.Same(images, result);
-            repository.Verify(r => r.GetAllImagesByStatus(AssetStatus.Pending), Times.Once);
+            _delete.Verify(d => d.Delete("img/a.webp"), Times.Once);
         }
 
         [Fact]
-        public async Task DeleteImage_RemovesAndReturnsImage_WhenFound()
+        public async Task DeleteUnreferencedImages_DropsAnExternalRowWithoutCallingStorage()
         {
-            var image = new ImageObj { Id = Guid.NewGuid() };
-            var repository = new Mock<IImageObjRepository>();
-            repository.Setup(r => r.GetByIdAsync(image.Id)).ReturnsAsync(image);
-            repository.Setup(r => r.RemoveAsync(image)).Returns(Task.CompletedTask);
+            Unreferenced(new ImageObj { Id = Guid.NewGuid(), SourceUrl = "/Images/a.webp" });
+            DeleteRunsBeforeCommit();
 
-            var service = new ImageObjService(repository.Object);
-            var result = await service.DeleteImage(image.Id);
+            Assert.Equal(1, await Service.DeleteUnreferencedImages());
 
-            Assert.Same(image, result);
-            repository.Verify(r => r.RemoveAsync(image), Times.Once);
-            repository.Verify(r => r.SaveChangeAsync(), Times.Once);
+            _delete.Verify(d => d.Delete(It.IsAny<string>()), Times.Never);
         }
 
         [Fact]
-        public async Task DeleteImage_ReturnsNull_WhenNotFound()
+        public async Task DeleteUnreferencedImages_KeepsGoing_WhenOneDeleteFails()
         {
-            var id = Guid.NewGuid();
-            var repository = new Mock<IImageObjRepository>();
-            repository.Setup(r => r.GetByIdAsync(id)).ReturnsAsync((ImageObj?)null);
+            var failing = new ImageObj { Id = Guid.NewGuid(), StorageKey = "img/fail.webp" };
+            var raced = new ImageObj { Id = Guid.NewGuid(), StorageKey = "img/raced.webp" };
+            var next = new ImageObj { Id = Guid.NewGuid(), StorageKey = "img/next.webp" };
+            Unreferenced(failing, raced, next);
+            DeleteRunsBeforeCommit();
+            _repository.Setup(r => r.DeleteIfUnreferenced(raced, It.IsAny<Func<Task>>())).ReturnsAsync(false);
+            _delete.Setup(d => d.Delete("img/fail.webp")).ThrowsAsync(new InvalidOperationException("S3 down"));
 
-            var service = new ImageObjService(repository.Object);
-            var result = await service.DeleteImage(id);
+            Assert.Equal(1, await Service.DeleteUnreferencedImages());
 
-            Assert.Null(result);
-            repository.Verify(r => r.RemoveAsync(It.IsAny<ImageObj>()), Times.Never);
+            _delete.Verify(d => d.Delete("img/next.webp"), Times.Once);
         }
 
         [Fact]
-        public async Task UpdateImage_ReturnsNull_WhenImageNotFound()
+        public async Task MarkUploaded_PointsTheRowAtItsKeyAndStoresIt()
         {
-            var updateImage = new ImageObj { Id = Guid.NewGuid(), LastUpdated = DateTime.UtcNow };
-            var repository = new Mock<IImageObjRepository>();
-            repository.Setup(r => r.GetByIdAsync(updateImage.Id)).ReturnsAsync((ImageObj?)null);
+            var image = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "data:image/png;base64,AAAA", Status = ImageStatus.Pending };
 
-            var service = new ImageObjService(repository.Object);
-            var result = await service.UpdateImage(updateImage);
+            await Service.MarkUploaded(image, image.Id.ToString());
 
-            Assert.Null(result);
-            repository.Verify(r => r.UpdateAsync(It.IsAny<ImageObj>()), Times.Never);
-            repository.Verify(r => r.SaveChangeAsync(), Times.Never);
-        }
-
-        [Fact]
-        public async Task UpdateImage_ReturnsNull_WhenLastUpdatedDoesNotMatch()
-        {
-            var id = Guid.NewGuid();
-            var foundImage = new ImageObj { Id = id, LastUpdated = new DateTime(2024, 1, 1) };
-            var updateImage = new ImageObj { Id = id, LastUpdated = new DateTime(2024, 2, 1), Url = "https://example.com/img.png" };
-            var repository = new Mock<IImageObjRepository>();
-            repository.Setup(r => r.GetByIdAsync(id)).ReturnsAsync(foundImage);
-
-            var service = new ImageObjService(repository.Object);
-            var result = await service.UpdateImage(updateImage);
-
-            Assert.Null(result);
-            repository.Verify(r => r.UpdateAsync(It.IsAny<ImageObj>()), Times.Never);
-            repository.Verify(r => r.SaveChangeAsync(), Times.Never);
-        }
-
-        [Fact]
-        public async Task UpdateImage_AppendsVersionWithQuestionMark_WhenUrlHasNoQueryString()
-        {
-            var id = Guid.NewGuid();
-            var lastUpdated = new DateTime(2024, 1, 1);
-            var foundImage = new ImageObj { Id = id, LastUpdated = lastUpdated, Url = "https://example.com/old.png" };
-            var updateImage = new ImageObj { Id = id, LastUpdated = lastUpdated, Url = "https://example.com/new.png" };
-            var repository = new Mock<IImageObjRepository>();
-            repository.Setup(r => r.GetByIdAsync(id)).ReturnsAsync(foundImage);
-            repository.Setup(r => r.UpdateAsync(foundImage)).ReturnsAsync(foundImage);
-            repository.Setup(r => r.SaveChangeAsync()).Returns(Task.CompletedTask);
-
-            var service = new ImageObjService(repository.Object);
-            var result = await service.UpdateImage(updateImage);
-
-            Assert.Same(foundImage, result);
-            Assert.Equal($"https://example.com/new.png?v={lastUpdated.Ticks}", foundImage.Url);
-            Assert.Equal(lastUpdated, foundImage.LastUpdated);
-            repository.Verify(r => r.UpdateAsync(foundImage), Times.Once);
-            repository.Verify(r => r.SaveChangeAsync(), Times.Once);
-        }
-
-        [Fact]
-        public async Task UpdateImage_AppendsVersionWithAmpersand_WhenUrlAlreadyHasQueryString()
-        {
-            var id = Guid.NewGuid();
-            var lastUpdated = new DateTime(2024, 1, 1);
-            var foundImage = new ImageObj { Id = id, LastUpdated = lastUpdated, Url = "https://example.com/old.png" };
-            var updateImage = new ImageObj { Id = id, LastUpdated = lastUpdated, Url = "https://example.com/new.png?size=large" };
-            var repository = new Mock<IImageObjRepository>();
-            repository.Setup(r => r.GetByIdAsync(id)).ReturnsAsync(foundImage);
-            repository.Setup(r => r.UpdateAsync(foundImage)).ReturnsAsync(foundImage);
-            repository.Setup(r => r.SaveChangeAsync()).Returns(Task.CompletedTask);
-
-            var service = new ImageObjService(repository.Object);
-            await service.UpdateImage(updateImage);
-
-            Assert.Equal($"https://example.com/new.png?size=large&v={lastUpdated.Ticks}", foundImage.Url);
+            Assert.Equal(image.Id.ToString(), image.StorageKey);
+            Assert.Null(image.SourceUrl);
+            Assert.Equal(ImageStatus.Stored, image.Status);
+            _repository.Verify(r => r.SaveOrDetach(image), Times.Once);
         }
     }
 }

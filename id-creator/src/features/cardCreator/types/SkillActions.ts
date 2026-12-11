@@ -12,4 +12,5 @@ export interface SkillActionsProps {
     onChangeType: (type: SkillType) => void
     onMove: (direction: MoveDirection) => void
     onDelete: () => void
+    getDeleteWarning?: () => readonly string[]
 }

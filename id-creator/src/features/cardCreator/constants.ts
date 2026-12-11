@@ -26,6 +26,13 @@ export type PassiveRequirement = typeof PASSIVE_REQUIREMENTS[number]
 
 export type SaveMode = "ID" | "EGO"
 
+export const SAVE_NAME_MAX_LENGTH = 65
+
+export enum SaveLocation {
+    Cloud = "Cloud",
+    Local = "Local",
+}
+
 export const CARD_LAYOUTS = ["Horizontal", "Vertical"] as const
 export type CardLayout = typeof CARD_LAYOUTS[number]
 

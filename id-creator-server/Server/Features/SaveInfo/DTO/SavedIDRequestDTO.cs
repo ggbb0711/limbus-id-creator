@@ -1,5 +1,4 @@
 using FluentValidation;
-using Server.Features.Images;
 using Server.Features.SaveInfo.DTO.Skills;
 using Server.Features.SaveInfo.Enum;
 
@@ -28,19 +27,13 @@ namespace Server.Features.SaveInfo.DTO
         public int CardWidth { get; set; } = 1440;
         public int CardHeight { get; set; } = 1000;
         public required List<SkillRequestBase> SkillDetails { get; set; }
+        public Dictionary<string, Guid> ImageIds { get; set; } = [];
     }
 
     public class SavedIDRequestDTOValidator : AbstractValidator<SavedIDRequestDTO>
     {
         public SavedIDRequestDTOValidator()
         {
-            RuleFor(s=>s.SplashArt)
-                .MustAsync(async (image,_)=>await FileHelper.CheckUrlSize(image, 4 * 1024 * 1024))
-                .WithMessage("Splash art url size must be <= 4mb");
-            
-            RuleFor(s=>s.SinnerIcon)
-                .MustAsync(async (image,_)=>await FileHelper.CheckUrlSize(image, 100 * 1024))
-                .WithMessage("Sinner icon url size <= 100kb");
 
             RuleFor(s => s.CardLayout).IsInEnum()
                 .WithMessage(CardStyleRules.LayoutMessage);
@@ -50,13 +43,6 @@ namespace Server.Features.SaveInfo.DTO
 
             RuleFor(s => s.CardHeight).InclusiveBetween(CardStyleRules.MinHeight, CardStyleRules.MaxHeight)
                 .WithMessage(CardStyleRules.HeightMessage);
-
-            RuleForEach(s => s.SkillDetails).SetInheritanceValidator(v =>
-            {
-                v.Add(new RequestOffenseSkillValidator());
-                v.Add(new RequestDefenseSkillValidator());
-                v.Add(new RequestCustomEffectValidator());
-            });
         }
     }
 }

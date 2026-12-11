@@ -4,12 +4,12 @@ import { StatusEffectPopupProvider, useStatusEffectPopup } from './StatusEffectP
 import { createCustomEffect } from 'features/cardCreator/types/skills/customEffect/ICustomEffect'
 import { customCoinEffectHtml, customEffectHtml } from 'features/cardCreator/utils/keywords/keywords'
 
-const fanatic = createCustomEffect({ name: 'Fanatic', effect: '<p>Skill Final Power +X</p>' })
+const fanatic = createCustomEffect({ inputId: 'fanatic-id', name: 'Fanatic', effect: '<p>Skill Final Power +X</p>' })
 
 const statusSpan = (inner: string) => `<span data-status-effect="x">${inner}</span>`
 
 function renderWith(html: string) {
-    const wrapper = ({ children }: { children: ReactNode }) => <StatusEffectPopupProvider skills={[fanatic]}>
+    const wrapper = ({ children }: { children: ReactNode }) => <StatusEffectPopupProvider customEffects={[fanatic]}>
         <div data-testid="text" dangerouslySetInnerHTML={{ __html: html }}/>
         {children}
     </StatusEffectPopupProvider>
@@ -53,6 +53,35 @@ describe('StatusEffectPopupContext', () => {
         act(() => { opened = result.current.openFromElement(text.querySelector('[data-status-effect]')) })
         expect(opened).toBe(false)
         expect(result.current.isOpen).toBe(false)
+    })
+
+    it('opens a custom effect from its ref even when the shown name is stale', () => {
+        const { result, text } = renderWith('<span data-status-effect="ce:fanatic-id"><span>Old Name</span></span>')
+
+        act(() => { result.current.openFromElement(text.querySelector('[data-status-effect] span')) })
+
+        expect(result.current.current?.name).toBe('Fanatic')
+    })
+
+    it('opens a base status effect from its ref', () => {
+        const { result, text } = renderWith('<span data-status-effect="base:slash_dmg_down"><span>Slash DMG Down</span></span>')
+
+        act(() => { result.current.openFromElement(text.querySelector('[data-status-effect]')) })
+
+        expect(result.current.current?.key).toBe('slash_dmg_down')
+    })
+
+    it('opens a custom effect whose description is only another status effect, with that effect filled in', () => {
+        const linked = createCustomEffect({ inputId: 'linked', name: 'Linked', effect: '<p><span data-status-effect="base:slash_dmg_down" data-name="Slash DMG Down"></span></p>' })
+        const wrapper = ({ children }: { children: ReactNode }) => <StatusEffectPopupProvider customEffects={[linked]}>
+            <div data-testid="text" dangerouslySetInnerHTML={{ __html: '<span data-status-effect="ce:linked"><span>Linked</span></span>' }}/>
+            {children}
+        </StatusEffectPopupProvider>
+        const { result } = renderHook(() => useStatusEffectPopup(), { wrapper })
+
+        act(() => { result.current.openFromElement(document.querySelector('[data-testid="text"] [data-status-effect]')) })
+
+        expect(result.current.current?.description).toContain('Slash DMG Down')
     })
 
     it('is a no-op outside a provider', () => {
