@@ -106,5 +106,6 @@ export async function prepareCloudSave(
         [preview.url, preview.fileId],
         ...collectImages(card).map(image => [image.url, idByUrl[image.url]]),
     ])
-    return { ...saveFile, previewImg: preview.url, saveInfo: { ...card, imageIds } }
+    const skillDetails = card.skillDetails.map((skill, index) => ({ ...skill, index }))
+    return { ...saveFile, previewImg: preview.url, saveInfo: { ...card, skillDetails, imageIds } }
 }

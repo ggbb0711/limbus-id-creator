@@ -66,6 +66,23 @@ namespace Server.Tests.Features.SaveInfo.DTO
         }
 
         [Fact]
+        public void ForwardMap_AssignsEachSkillItsListPosition_IgnoringClientIndex()
+        {
+            var order = new List<SkillRequestBase>
+            {
+                new RequestPassiveSkill { InputId = Guid.NewGuid(), Index = 0, Type = SkillType.PassiveSkill },
+                new RequestOffenseSkill { InputId = _offenseInputId, Index = 0, Type = SkillType.OffenseSkill, SkillImage = OffenseSkillImageUrl },
+                new RequestMentalEffect { InputId = Guid.NewGuid(), Index = 0, Type = SkillType.MentalEffect },
+            };
+            _request.SaveInfo.SkillDetails = order;
+
+            var response = _mapper.Map<SaveInfoResponseDTO<SavedEgoRequestDTO>>(_mapper.Map<SavedEGOInfo>(_request));
+
+            Assert.Equal(order.Select(s => s.InputId), response.SaveInfo.SkillDetails.Select(s => s.InputId));
+            Assert.Equal([0, 1, 2], response.SaveInfo.SkillDetails.Select(s => s.Index));
+        }
+
+        [Fact]
         public void ForwardMap_CopiesCardStyle()
         {
             Assert.Equal(CardLayoutValue, _entity.Saved.CardLayout);
