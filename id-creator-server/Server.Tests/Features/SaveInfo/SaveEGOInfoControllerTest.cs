@@ -447,10 +447,74 @@ namespace Server.Tests.Features.SaveInfo
 
             Assert.Equal(userId, mappedEntity.UserId);
             serviceMock.Verify(s => s.CreateSavedInfo(mappedEntity, It.IsAny<IReadOnlyDictionary<string, Guid>>()), Times.Once);
+            serviceMock.Verify(s => s.UpdateSavedInfo(It.IsAny<SavedEGOInfo>(), It.IsAny<IReadOnlyDictionary<string, Guid>>(), It.IsAny<DateTime?>()), Times.Never);
             var okResult = Assert.IsType<OkObjectResult>(result.Result);
             Assert.Equivalent(
                 ApiResponse<SaveInfoResponseDTO<SavedEgoRequestDTO>>.Ok(responseDto, "New save file created successfully"),
                 okResult.Value);
+        }
+
+        [Fact]
+        public async Task CreateNewEGOSave_UpdatesExistingSave_WhenCallerOwnsTheId()
+        {
+            var serviceMock = new Mock<ISavedInfoService<SavedEGOInfo, SavedEgo>>();
+            var authMock = new Mock<IAuthorizationService>();
+            var mapperMock = new Mock<IMapper>();
+
+            var userId = Guid.NewGuid();
+            var request = CreateRequestDto();
+            var fixture = new Fixture();
+            var mappedEntity = MockSaveData.CreateSavedEgoEntry(fixture, Guid.NewGuid(), "Effect");
+            mappedEntity.Id = request.Id;
+            var existingEntity = MockSaveData.CreateSavedEgoEntry(fixture, Guid.NewGuid(), "Existing");
+            var updatedEntity = MockSaveData.CreateSavedEgoEntry(fixture, Guid.NewGuid(), "Updated");
+            var responseDto = CreateResponseDto();
+
+            mapperMock.Setup(m => m.Map<SavedEGOInfo>(request)).Returns(mappedEntity);
+            serviceMock.Setup(s => s.FindSavedInfoById(mappedEntity.Id, false)).ReturnsAsync(existingEntity);
+            authMock.Setup(a => a.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), "SameUser"))
+                .ReturnsAsync(AuthorizationResult.Success());
+            serviceMock.Setup(s => s.UpdateSavedInfo(mappedEntity, It.IsAny<IReadOnlyDictionary<string, Guid>>(), null)).ReturnsAsync(updatedEntity);
+            mapperMock.Setup(m => m.Map<SaveInfoResponseDTO<SavedEgoRequestDTO>>(updatedEntity)).Returns(responseDto);
+
+            var controller = new SaveEGOInfoController(serviceMock.Object, _postServiceMock.Object, authMock.Object, mapperMock.Object);
+            controller.ControllerContext.HttpContext = new DefaultHttpContext { User = CreatePrincipal(userId.ToString()) };
+
+            var result = await controller.CreateNewEGOSave(request);
+
+            serviceMock.Verify(s => s.UpdateSavedInfo(mappedEntity, It.IsAny<IReadOnlyDictionary<string, Guid>>(), null), Times.Once);
+            serviceMock.Verify(s => s.CreateSavedInfo(It.IsAny<SavedEGOInfo>(), It.IsAny<IReadOnlyDictionary<string, Guid>>()), Times.Never);
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.Equivalent(
+                ApiResponse<SaveInfoResponseDTO<SavedEgoRequestDTO>>.Ok(responseDto, "Save has been updated"),
+                okResult.Value);
+        }
+
+        [Fact]
+        public async Task CreateNewEGOSave_ThrowsForbidden_WhenIdBelongsToAnotherUser()
+        {
+            var serviceMock = new Mock<ISavedInfoService<SavedEGOInfo, SavedEgo>>();
+            var authMock = new Mock<IAuthorizationService>();
+            var mapperMock = new Mock<IMapper>();
+
+            var request = CreateRequestDto();
+            var fixture = new Fixture();
+            var mappedEntity = MockSaveData.CreateSavedEgoEntry(fixture, Guid.NewGuid(), "Effect");
+            mappedEntity.Id = request.Id;
+            var existingEntity = MockSaveData.CreateSavedEgoEntry(fixture, Guid.NewGuid(), "Existing");
+
+            mapperMock.Setup(m => m.Map<SavedEGOInfo>(request)).Returns(mappedEntity);
+            serviceMock.Setup(s => s.FindSavedInfoById(mappedEntity.Id, false)).ReturnsAsync(existingEntity);
+            authMock.Setup(a => a.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), "SameUser"))
+                .ReturnsAsync(AuthorizationResult.Failed());
+
+            var controller = new SaveEGOInfoController(serviceMock.Object, _postServiceMock.Object, authMock.Object, mapperMock.Object);
+            controller.ControllerContext.HttpContext = new DefaultHttpContext { User = CreatePrincipal(Guid.NewGuid().ToString()) };
+
+            var ex = await Assert.ThrowsAsync<ForbiddenException>(() => controller.CreateNewEGOSave(request));
+            Assert.Equal(ApiErrors.ResourceNotOwned.Code, ex.ErrorCode);
+            serviceMock.Verify(s => s.CreateSavedInfo(It.IsAny<SavedEGOInfo>(), It.IsAny<IReadOnlyDictionary<string, Guid>>()), Times.Never);
+            serviceMock.Verify(s => s.UpdateSavedInfo(It.IsAny<SavedEGOInfo>(), It.IsAny<IReadOnlyDictionary<string, Guid>>(), It.IsAny<DateTime?>()), Times.Never);
         }
 
         [Fact]

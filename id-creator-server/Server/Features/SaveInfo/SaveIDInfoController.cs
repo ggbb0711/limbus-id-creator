@@ -103,6 +103,19 @@ namespace Server.Features.SaveInfo
             var saveIDInfo = _mapper.Map<SavedIDInfo>(SaveData);
             saveIDInfo.UserId = userId;
 
+            var existingSave = await _savedInfoService.FindSavedInfoById(saveIDInfo.Id);
+            if (existingSave is not null)
+            {
+                var authResult = await _authorizationService.AuthorizeAsync(User, new OwnedResource(existingSave.UserId), "SameUser");
+                if (!authResult.Succeeded) throw new ForbiddenException(ApiErrors.ResourceNotOwned);
+
+                var updatedSavedInfo = await _savedInfoService.UpdateSavedInfo(saveIDInfo, SaveData.SaveInfo.ImageIds, null)
+                    ?? throw new NotFoundException(ApiErrors.SaveUpdateFailed);
+
+                return Ok(ApiResponse<SaveInfoResponseDTO<SavedIDRequestDTO>>.Ok(
+                    _mapper.Map<SaveInfoResponseDTO<SavedIDRequestDTO>>(updatedSavedInfo), "Save has been updated"));
+            }
+
             var newSavedInfo = await _savedInfoService.CreateSavedInfo(saveIDInfo, SaveData.SaveInfo.ImageIds);
 
             return Ok(ApiResponse<SaveInfoResponseDTO<SavedIDRequestDTO>>.Ok(
