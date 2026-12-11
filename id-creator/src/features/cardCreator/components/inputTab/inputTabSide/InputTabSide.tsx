@@ -37,7 +37,7 @@ function SkillTab({skill, isActive, onSelect, onDropSkill}:{
         onClick={onSelect} style={{
             background:`var(--${isActiveSkill(skill)?skill.skillAffinity:"None"}-input-page)`
         }}>
-        <img src={skillData.tabIcon(skill)} alt={skillData.tabLabel} crossOrigin="anonymous" draggable={false}/>
+        <img src={skillData.tabIcon(skill)} alt={skillData.tabLabel} draggable={false}/>
     </li>
 }
 
@@ -68,7 +68,7 @@ export default function InputTabSide({sinnerIcon,
                 style={{
                     background:'var(--None-input-page)'
                 }}>
-                <img src={sinnerIcon} alt="Card info" crossOrigin="anonymous" />
+                <img src={sinnerIcon} alt="Card info" />
             </li>
             {skillDetails.map((skill,i)=>
                 <SkillTab key={skill.inputId} skill={skill} isActive={activeTab===i}

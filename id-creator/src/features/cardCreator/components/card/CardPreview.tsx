@@ -25,7 +25,7 @@ const CardPreview = forwardRef<HTMLDivElement, CardPreviewProps>(({ changeActive
     return (
         <CardZoomShell isDragging={isDragging}>
             <div className={`Card ${isVertical ? "vertical" : "horizontal"}`} style={sizeStyle} ref={ref}>
-                {!isVertical && info.sinnerIcon && <img className="sinner-icon-background" src={info.sinnerIcon} alt="" crossOrigin="anonymous" />}
+                {!isVertical && info.sinnerIcon && <img className="sinner-icon-background" src={info.sinnerIcon} alt="" />}
                 <div className="Card-container">
                     <PreviewBody info={info} skills={skills}/>
                 </div>

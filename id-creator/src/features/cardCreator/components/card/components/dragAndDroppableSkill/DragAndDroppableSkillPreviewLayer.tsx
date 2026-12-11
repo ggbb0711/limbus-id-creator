@@ -33,7 +33,7 @@ export default function DragAndDroppableSkillPreviewLayer(){
         return (
           <div style={layerStyles}>
             <div className="input-tab-side drag-preview" style={getTabStyles(currentFileOffset, item.skill)}>
-              <img src={skillData.tabIcon(item.skill)} alt={skillData.tabLabel} crossOrigin="anonymous"/>
+              <img src={skillData.tabIcon(item.skill)} alt={skillData.tabLabel} />
             </div>
           </div>
         );

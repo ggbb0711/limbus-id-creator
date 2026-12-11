@@ -5,6 +5,36 @@ const SINGLE_LINE_ATTRIBUTE = 'data-capture-single-line'
 const FIT_CONTENT_CLASSES = ['name-field', 'title-field']
 const WIDTH_PROPERTIES = ['width', 'inline-size']
 const MARGIN_BASELINE_CSS = ':where(*){margin:0}'
+const CAPTURE_CACHE_PARAM = 'capture=1'
+
+function isCrossOriginHttp(url: string): boolean {
+    try {
+        const parsed = new URL(url, window.location.href)
+        return parsed.protocol.startsWith('http') && parsed.origin !== window.location.origin
+    } catch {
+        return false
+    }
+}
+
+function readAsDataUrl(blob: Blob): Promise<string | false> {
+    return new Promise(resolve => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : false)
+        reader.onerror = () => resolve(false)
+        reader.readAsDataURL(blob)
+    })
+}
+
+export async function fetchCaptureImage(url: string): Promise<string | false> {
+    if (!isCrossOriginHttp(url)) return false
+    try {
+        const response = await fetch(`${url}${url.includes('?') ? '&' : '?'}${CAPTURE_CACHE_PARAM}`, { mode: 'cors' })
+        if (!response.ok) return false
+        return await readAsDataUrl(await response.blob())
+    } catch {
+        return false
+    }
+}
 
 function waitForImage(img: HTMLImageElement): Promise<void> {
     const loaded = img.complete ? Promise.resolve() : new Promise<void>(resolve => {
@@ -72,6 +102,7 @@ async function render<T>(el: HTMLElement, renderer: (el: HTMLElement, options: O
                 transform: 'none',
                 transformOrigin: 'top left',
             },
+            fetchFn: fetchCaptureImage,
             filter: (node) => !(node instanceof HTMLImageElement && node.complete && node.naturalWidth === 0),
             onCloneEachNode: adjustClone,
             onCreateForeignObjectSvg: addMarginBaseline,

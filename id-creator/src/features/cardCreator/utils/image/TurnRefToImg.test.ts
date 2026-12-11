@@ -1,5 +1,5 @@
 import { domToPng, type Options } from 'modern-screenshot'
-import TurnRefToImg from './TurnRefToImg'
+import TurnRefToImg, { fetchCaptureImage } from './TurnRefToImg'
 
 jest.mock('modern-screenshot', () => ({ domToPng: jest.fn() }))
 
@@ -193,5 +193,48 @@ describe('TurnRefToImg', () => {
         })
 
         await expect(TurnRefToImg({ current: el })).resolves.toBe(DATA_URL)
+    })
+})
+
+describe('fetchCaptureImage', () => {
+    const S3_URL = 'https://bucket.s3.us-east-1.amazonaws.com/img/a.webp'
+    const mockedFetch = jest.fn()
+
+    beforeEach(() => {
+        mockedFetch.mockReset()
+        global.fetch = mockedFetch
+    })
+
+    it('fetches a cross origin image from a separate capture url and returns a data url', async () => {
+        mockedFetch.mockResolvedValue({ ok: true, blob: async () => new Blob(['img'], { type: 'image/webp' }) })
+
+        const result = await fetchCaptureImage(S3_URL)
+
+        expect(mockedFetch).toHaveBeenCalledWith(`${S3_URL}?capture=1`, { mode: 'cors' })
+        expect(result).toMatch(/^data:image\/webp;base64,/)
+    })
+
+    it('appends the capture param to an existing query string', async () => {
+        mockedFetch.mockResolvedValue({ ok: true, blob: async () => new Blob(['img'], { type: 'image/webp' }) })
+
+        await fetchCaptureImage(`${S3_URL}?v=2`)
+
+        expect(mockedFetch).toHaveBeenCalledWith(`${S3_URL}?v=2&capture=1`, { mode: 'cors' })
+    })
+
+    it.each([
+        ['a same origin path', '/images/coin.webp'],
+        ['a data url', 'data:image/png;base64,AAAA'],
+    ])('leaves %s to the default loader', async (_, url) => {
+        await expect(fetchCaptureImage(url)).resolves.toBe(false)
+        expect(mockedFetch).not.toHaveBeenCalled()
+    })
+
+    it('falls back to the default loader when the capture request fails', async () => {
+        mockedFetch.mockResolvedValueOnce({ ok: false })
+        mockedFetch.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+        await expect(fetchCaptureImage(S3_URL)).resolves.toBe(false)
+        await expect(fetchCaptureImage(S3_URL)).resolves.toBe(false)
     })
 })

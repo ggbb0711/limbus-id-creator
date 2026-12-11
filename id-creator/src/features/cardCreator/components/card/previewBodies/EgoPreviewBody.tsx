@@ -12,7 +12,7 @@ export default function EgoPreviewBody({ info, skills }: PreviewBodyProps<IEgoIn
 
     if (info.cardLayout === "Vertical") {
         const verticalHeader = <div className="vertical-header-block">
-            {info.sinnerIcon && <img className="vertical-sinner-icon" src={info.sinnerIcon} alt="" crossOrigin="anonymous"/>}
+            {info.sinnerIcon && <img className="vertical-sinner-icon" src={info.sinnerIcon} alt="" />}
             {header}
         </div>
         return <>
