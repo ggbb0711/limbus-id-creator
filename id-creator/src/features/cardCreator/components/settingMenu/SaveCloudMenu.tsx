@@ -32,7 +32,8 @@ import { useDebouncedValue } from "hooks/useDebouncedValue";
 import { appConfig } from "config/env.client";
 import SaveNameDialog from "./SaveNameDialog";
 import LinkedPosts from "./LinkedPosts";
-import { PaginationNav, pageCountOf } from "components/ui/pagination/Pagination";
+import { pageCountOf } from "components/ui/pagination/Pagination";
+import ArrowDownIcon from "assets/icons/ArrowDownIcon";
 
 function SaveCloudTab({saveName,saveDate,previewUrl,linkedPosts,busy,deleteSave,loadSave,overwriteSave,renameSave}:{saveName:string,saveDate:string,previewUrl:string,linkedPosts:ILinkedPost[],busy:boolean,deleteSave:()=>void,loadSave:()=>void,overwriteSave:()=>void,renameSave:()=>void}):ReactElement{
     return <div className="save-cloud-tab">
@@ -59,6 +60,17 @@ function SaveCloudTab({saveName,saveDate,previewUrl,linkedPosts,busy,deleteSave,
             </button>
         </div>
     </div>
+}
+
+function CloudSavePager({page,pageCount,total,onChange}:{page:number,pageCount:number,total:number,onChange:(page:number)=>void}):ReactElement{
+    return <nav aria-label="Cloud save pages" className="save-cloud-pager">
+        <div className="save-cloud-pager-row">
+            <IconButton label="Previous page" className="save-cloud-pager-prev" disabled={page<=0} onClick={()=>onChange(page-1)}><ArrowDownIcon/></IconButton>
+            <p>Page {page+1} / {Math.max(1,pageCount)}</p>
+            <IconButton label="Next page" className="save-cloud-pager-next" disabled={page>=pageCount-1} onClick={()=>onChange(page+1)}><ArrowDownIcon/></IconButton>
+        </div>
+        <p className="save-cloud-pager-total">{total} {total===1?"save":"saves"}</p>
+    </nav>
 }
 
 function deleteMessage(save: Pick<ISaveFile<CardInfo>, "name" | "linkedPosts">): string {
@@ -194,7 +206,7 @@ export default function SaveCloudMenu():ReactElement{
                 }
             </div>
         </div>
-        {loginUser && pageCount > 1 && <PaginationNav compact className="save-cloud-pagination" page={page} pageCount={pageCount} onChange={changePage}/>}
+        {loginUser && <CloudSavePager page={page} pageCount={pageCount} total={knownTotal} onChange={changePage}/>}
         {loadCreateNewSaveButton()}
         {pendingAction && <ConfirmDialog
             message={pendingAction.type === PendingActionType.Delete
