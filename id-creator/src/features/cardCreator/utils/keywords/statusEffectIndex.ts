@@ -2,6 +2,7 @@ import { CardHtmlAttribute } from "config/cardHtml"
 import { StatusEffectInfo, fromCustomEffect } from "features/cardCreator/types/StatusEffectInfo"
 import { ICustomEffect } from "features/cardCreator/types/skills/customEffect/ICustomEffect"
 import { baseStatusEffect, baseStatusEffectInfoOf } from "./BaseStatusEffect"
+import { escapeHtml, unescapeHtml } from "./escapeHtml"
 import { CUSTOM_COIN_EFFECT_COUNT, customCoinEffectHtml, customEffectHtml, toKeywordKey } from "./keywords"
 import { COIN_PREFIX, StatusEffectIdType, baseStatusEffectId, customEffectId, isStatusEffectId, parseStatusEffectId } from "./statusEffectIds"
 
@@ -61,10 +62,10 @@ export function buildStatusEffectIndex(customEffects: readonly ICustomEffect[]):
 
 const EMPTY_SPAN_PATTERN = /<span\b((?:[^>"']|"[^"]*"|'[^']*')*)>\s*<\/span>/g
 
-const attributeOf = (attributes: string, name: string): string | undefined =>
-    attributes.match(new RegExp(`\\s${name}=(?:"([^"]*)"|'([^']*)')`))?.slice(1).find(value => value !== undefined)
-
-const escapeTags = (value: string) => value.replace(/</g, "&lt;").replace(/>/g, "&gt;")
+function attributeOf(attributes: string, name: string): string | undefined {
+    const value = attributes.match(new RegExp(`\\s${name}=(?:"([^"]*)"|'([^']*)')`))?.slice(1).find(value => value !== undefined)
+    return value === undefined ? undefined : unescapeHtml(value)
+}
 
 export function renderStatusEffects(html: string, index: StatusEffectIndex): string {
     if (!html.includes(CardHtmlAttribute.StatusEffect)) return html
@@ -72,7 +73,7 @@ export function renderStatusEffects(html: string, index: StatusEffectIndex): str
         const id = attributeOf(attributes, CardHtmlAttribute.StatusEffect) ?? null
         if (!isStatusEffectId(id)) return span
         const entry = index.byId.get(id)
-        if (entry) return `<span ${CardHtmlAttribute.StatusEffect}="${id}">${entry.html}</span>`
-        return `[${escapeTags(attributeOf(attributes, CardHtmlAttribute.StatusEffectName) || id)}]`
+        if (entry) return `<span ${CardHtmlAttribute.StatusEffect}="${escapeHtml(id)}">${entry.html}</span>`
+        return `[${escapeHtml(attributeOf(attributes, CardHtmlAttribute.StatusEffectName) || id)}]`
     })
 }

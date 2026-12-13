@@ -1,7 +1,7 @@
 import { createCustomEffect } from 'features/cardCreator/types/skills/customEffect/ICustomEffect'
 import { baseStatusEffect } from './BaseStatusEffect'
 import { customCoinEffectHtml, customEffectHtml, replaceKeywordsAsNodes, toKeywordKey } from './keywords'
-import { statusEffectIdSpan } from './statusEffectIds'
+import { baseStatusEffectId, statusEffectIdSpan } from './statusEffectIds'
 import { buildStatusEffectIndex, renderStatusEffects } from './statusEffectIndex'
 
 const cradle = createCustomEffect({ inputId: 'effect-1', name: 'Crimson Cradle', customImg: '/cradle.webp', effectColor: '#9F6A3A', isCoinType: true, effect: '<p>Heal</p>' })
@@ -47,6 +47,10 @@ describe('renderStatusEffects', () => {
         ['an id without a name', '<span data-status-effect="ce:gone"></span>', '[ce:gone]'],
     ])('shows a label for %s', (_, html, expected) => {
         expect(renderStatusEffects(html, buildStatusEffectIndex([]))).toBe(expected)
+    })
+
+    it.each(['le_noir:_worsted_overcoat', 'the_living_&_the_departed'])('fills in the base effect %s whose key has special characters', key => {
+        expect(renderStatusEffects(statusEffectIdSpan(baseStatusEffectId(key), key), index)).toContain(baseStatusEffect[key])
     })
 
     it('reads ids written with other quotes, attribute order or whitespace', () => {
