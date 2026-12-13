@@ -145,6 +145,15 @@ describe('TurnRefToImg', () => {
         expect(lastClone!.querySelector<HTMLElement>('.inline')!.style.whiteSpace).toBe('')
     })
 
+    it('stops a single line paragraph made only of formatted text from wrapping', async () => {
+        const el = mount('<p class="single" style="line-height: 20px"><strong style="display: inline">On Use</strong></p>')
+        setReadOnly(el.querySelector('.single')!, 'scrollHeight', 20)
+
+        await TurnRefToImg({ current: el })
+
+        expect(lastClone!.querySelector<HTMLElement>('.single')!.style.whiteSpace).toBe('nowrap')
+    })
+
     it('leaves no capture markers on the page or in the capture', async () => {
         const el = mount('<p style="line-height: 20px">Name</p>')
         setReadOnly(el.querySelector('p')!, 'scrollHeight', 20)

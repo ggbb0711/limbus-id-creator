@@ -56,7 +56,11 @@ async function waitForAssets(el: HTMLElement): Promise<void> {
 }
 
 function hasOwnText(el: Element): boolean {
-    return Array.from(el.childNodes).some(child => child.nodeType === Node.TEXT_NODE && !!child.textContent?.trim())
+    return Array.from(el.childNodes).some(child => {
+        if (!child.textContent?.trim()) return false
+        if (child.nodeType === Node.TEXT_NODE) return true
+        return child instanceof HTMLElement && getComputedStyle(child).display === 'inline'
+    })
 }
 
 function isSingleLine(el: HTMLElement): boolean {
