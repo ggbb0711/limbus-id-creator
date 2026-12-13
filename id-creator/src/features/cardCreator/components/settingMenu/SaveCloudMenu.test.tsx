@@ -127,10 +127,11 @@ describe('SaveCloudMenu', () => {
         }))
         const lastQueryArgs = () => mockListQuery.mock.calls.at(-1)![0] as ListArgs & { searchName: string }
 
-        it('hides the page nav when everything fits on one page', () => {
+        it('disables both arrows when everything fits on one page', () => {
             mockSaves = makeSaves(pageSize)
             setup()
-            expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+            expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
+            expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
         })
 
         it('requests one page at a time and moves to the next page', () => {
@@ -138,12 +139,18 @@ describe('SaveCloudMenu', () => {
             setup()
             expect(lastQueryArgs()).toMatchObject({ page: 0, limit: pageSize })
             expect(screen.getAllByRole('button', { name: 'Load' })).toHaveLength(pageSize)
+            expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
 
-            fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+            fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
 
             expect(lastQueryArgs()).toMatchObject({ page: 1, limit: pageSize })
             expect(screen.getAllByRole('button', { name: 'Load' })).toHaveLength(2)
             expect(screen.getByText(`Save ${pageSize}`)).toBeInTheDocument()
+            expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
+
+            fireEvent.click(screen.getByRole('button', { name: 'Previous page' }))
+
+            expect(lastQueryArgs()).toMatchObject({ page: 0, limit: pageSize })
         })
 
         it('goes back to the first page when the search changes', () => {
@@ -151,7 +158,7 @@ describe('SaveCloudMenu', () => {
             try {
                 mockSaves = makeSaves(pageSize * 2)
                 setup()
-                fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+                fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
                 expect(lastQueryArgs().page).toBe(1)
 
                 fireEvent.change(screen.getByLabelText('Search:'), { target: { value: 'Save' } })
@@ -166,14 +173,14 @@ describe('SaveCloudMenu', () => {
         it('steps back a page when the last page becomes empty', () => {
             mockSaves = makeSaves(pageSize + 1)
             const { rerender } = render(<Provider store={makeStore()}><CardEditorContext.Provider value={idEditor}><SaveCloudMenu/></CardEditorContext.Provider></Provider>)
-            fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+            fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
             expect(lastQueryArgs().page).toBe(1)
 
             mockSaves = makeSaves(pageSize)
             rerender(<Provider store={makeStore()}><CardEditorContext.Provider value={idEditor}><SaveCloudMenu/></CardEditorContext.Provider></Provider>)
 
             expect(lastQueryArgs().page).toBe(0)
-            expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+            expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
         })
     })
 
