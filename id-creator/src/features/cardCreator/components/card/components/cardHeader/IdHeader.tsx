@@ -1,6 +1,7 @@
 import React, { ReactElement } from "react";
 import "./CardHeader.css"
 import { TraitTagValue } from "features/cardCreator/types/IIdInfo";
+import { CardLayout } from "features/cardCreator/constants";
 
 interface IdHeaderProps {
     title: string
@@ -8,6 +9,7 @@ interface IdHeaderProps {
     sinnerColor: string
     rarity: string
     traits: TraitTagValue[]
+    cardLayout?: CardLayout
 }
 
 const rarityAlt = (src: string) => {
@@ -15,14 +17,14 @@ const rarityAlt = (src: string) => {
     return rank ? `Rarity ${rank}` : "Rarity"
 }
 
-export default function IdHeader({title, name, sinnerColor, rarity, traits}: IdHeaderProps):ReactElement{
+export default function IdHeader({title, name, sinnerColor, rarity, traits, cardLayout = "Horizontal"}: IdHeaderProps):ReactElement{
     return(
         <div className="header-container">
             <div className="title-traits-row">
                 <div className="title-field" style={{background:sinnerColor}}>
                     <p>{title}</p>
                 </div>
-                {traits.length > 0 && (
+                {traits.length > 0 && cardLayout === "Horizontal" && (
                     <div className="traits-container">
                         {traits.map((trait, i) => (
                             <span key={i} className={`trait-badge ${trait.crossed?"crossed":""}`}>{trait.value}</span>
@@ -31,10 +33,20 @@ export default function IdHeader({title, name, sinnerColor, rarity, traits}: IdH
                 )}
             </div>
             <div className="center-element">
+                {cardLayout === "Vertical" && <img className="sinner-rarity-icon" src={rarity} alt={rarityAlt(rarity)} />}
                 <div className="name-field" style={{background:sinnerColor}}>
                     <p>{name}</p>
                 </div>
-                <img className="sinner-rarity-icon" src={rarity} alt={rarityAlt(rarity)} />
+                {cardLayout === "Horizontal" && <img className="sinner-rarity-icon" src={rarity} alt={rarityAlt(rarity)} />}
+            </div>
+            <div className="center-element">
+                {traits.length > 0 && cardLayout === "Vertical" && (
+                    <div className="traits-container">
+                        {traits.map((trait, i) => (
+                            <span key={i} className={`trait-badge ${trait.crossed?"crossed":""}`}>{trait.value}</span>
+                        ))}
+                    </div>
+                )}
             </div>
 
         </div>

@@ -6,7 +6,7 @@ import { IIdInfo } from "features/cardCreator/types/IIdInfo";
 import { PreviewBodyProps } from "features/cardCreator/editors/CardEditorDefinition";
 
 export default function IdPreviewBody({ info, skills }: PreviewBodyProps<IIdInfo>): ReactElement {
-    const header = <IdHeader title={info.title} name={info.name} sinnerColor={info.sinnerColor} rarity={info.rarity} traits={info.traits ?? []}/>
+    const header = <IdHeader title={info.title} name={info.name} sinnerColor={info.sinnerColor} rarity={info.rarity} traits={info.traits ?? []} cardLayout={info.cardLayout}/>
     const splashArt = <div className="splashArt-container">
         <SplashArt variant="id" splashArt={info.splashArt} splashArtScale={info.splashArtScale} splashArtTranslation={info.splashArtTranslation}/>
     </div>
