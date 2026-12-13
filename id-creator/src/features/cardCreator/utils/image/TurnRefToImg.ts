@@ -61,6 +61,7 @@ function hasOwnText(el: Element): boolean {
 
 function isSingleLine(el: HTMLElement): boolean {
     const style = getComputedStyle(el)
+    if (style.display === 'inline') return false
     const lineHeight = parseFloat(style.lineHeight) || (parseFloat(style.fontSize) || 16) * 1.2
     const contentHeight = el.scrollHeight - (parseFloat(style.paddingTop) || 0) - (parseFloat(style.paddingBottom) || 0)
     return contentHeight < lineHeight * 1.5

@@ -136,6 +136,15 @@ describe('TurnRefToImg', () => {
         expect(lastClone!.querySelector<HTMLElement>('.multi')!.style.whiteSpace).toBe('')
     })
 
+    it.each(['strong', 'em'])('keeps inline %s text inside a multi line paragraph able to wrap', async (tag) => {
+        const el = mount(`<p class="multi" style="line-height: 20px">Long <${tag} class="inline" style="display: inline">formatted description</${tag}> text</p>`)
+        setReadOnly(el.querySelector('.multi')!, 'scrollHeight', 60)
+
+        await TurnRefToImg({ current: el })
+
+        expect(lastClone!.querySelector<HTMLElement>('.inline')!.style.whiteSpace).toBe('')
+    })
+
     it('leaves no capture markers on the page or in the capture', async () => {
         const el = mount('<p style="line-height: 20px">Name</p>')
         setReadOnly(el.querySelector('p')!, 'scrollHeight', 20)
