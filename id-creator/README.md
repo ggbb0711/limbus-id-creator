@@ -24,7 +24,3 @@ Next.js 16 (App Router) + React 19. See `NEXTJS_MIGRATION.md` for how the app is
 | `SENTRY_ORG`, `SENTRY_PROJECT` | Optional, build time: source map upload |
 
 `NEXT_PUBLIC_*` values are inlined at build time, so changing them needs a rebuild.
-
-## Deploying
-
-Netlify detects Next.js and runs it with its Next.js runtime (`netlify.toml` only keeps the domain redirect and the `/API` proxy).

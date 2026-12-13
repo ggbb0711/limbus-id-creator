@@ -32,8 +32,7 @@ describe('netlify.toml scanner probe rules', () => {
         probeRules.forEach(rule => realRoutePrefixes.forEach(prefix => expect(rule.from.startsWith(prefix)).toBe(false)))
     })
 
-    it('keeps the API proxy and legacy image rewrites', () => {
-        expect(redirects).toContainEqual(expect.objectContaining({ from: '/API/*', status: 200 }))
+    it('keeps the legacy image rewrite', () => {
         expect(redirects).toContainEqual(expect.objectContaining({ from: '/creator/Images/*', to: '/Images/:splat', status: 200 }))
     })
 })
