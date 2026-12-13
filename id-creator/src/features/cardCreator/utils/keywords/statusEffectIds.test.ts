@@ -8,11 +8,15 @@ describe('parseStatusEffectId', () => {
         ['base:slash_dmg_down', { type: StatusEffectIdType.Base, key: 'slash_dmg_down' }],
         ['ce:effect-1', { type: StatusEffectIdType.Custom, key: 'effect-1' }],
         ['ce:effect-1:coin_4', { type: StatusEffectIdType.Custom, key: 'effect-1', coinNo: 4 }],
+        ['base:le_noir:_worsted_overcoat', { type: StatusEffectIdType.Base, key: 'le_noir:_worsted_overcoat' }],
+        ['base:armure_éveillée', { type: StatusEffectIdType.Base, key: 'armure_éveillée' }],
+        ["base:the_knight's_loyal_protection", { type: StatusEffectIdType.Base, key: "the_knight's_loyal_protection" }],
+        ['base:assist_[援]', { type: StatusEffectIdType.Base, key: 'assist_[援]' }],
     ])('parses %s', (id, expected) => {
         expect(parseStatusEffectId(id)).toEqual(expected)
     })
 
-    it.each(['', 'burn', '<span>Bleed</span>', 'kw:1', 'ce:', 'base:burn:coin_2', 'ce:a"b'])('rejects %p', value => {
+    it.each(['', 'burn', '<span>Bleed</span>', 'kw:1', 'ce:', 'base:burn:coin_2', 'ce:a"b', 'base:a"b', 'base:a b'])('rejects %p', value => {
         expect(parseStatusEffectId(value)).toBeNull()
     })
 })

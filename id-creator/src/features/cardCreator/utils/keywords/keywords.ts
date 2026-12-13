@@ -3,7 +3,7 @@ import { ICustomKeyword } from "features/cardCreator/types/ICustomKeyword"
 import type { StatusEffectInfo } from "features/cardCreator/types/StatusEffectInfo"
 import { SkillDetail, isSkillType } from "features/cardCreator/types/SkillDetail"
 import { ICustomEffect } from "features/cardCreator/types/skills/customEffect/ICustomEffect"
-import { escapeHtml, isSafeCssColor, isSafeImageUrl } from "features/cardCreator/utils/keywords/escapeHtml"
+import { escapeHtml, isSafeCssColor, isSafeImageUrl, unescapeHtml } from "features/cardCreator/utils/keywords/escapeHtml"
 import { sanitizeCardHtml } from "utils/htmlUtils"
 
 export type KeywordMap = Readonly<Record<string, string>>
@@ -22,7 +22,7 @@ export const toKeywordKey = (name: string) => name.replace(/\s/g, "_").toLowerCa
 export function replaceKeywordsAsNodes(html: string, keywords: KeywordMap, nodeFor?: (keyword: string, keywordHtml: string) => string | undefined): string {
     return html.replace(STATUS_NODE_PATTERN, (match, bracket, key) => {
         if (!bracket) return match
-        const name = key.replace(/&amp;/g, "&")
+        const name = unescapeHtml(key)
         const keyword = Object.hasOwn(keywords, name.toLowerCase()) ? name.toLowerCase() : name
         const selected = keywords[keyword]
         if (!selected) return match

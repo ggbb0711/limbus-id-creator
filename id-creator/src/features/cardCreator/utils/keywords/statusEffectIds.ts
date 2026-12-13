@@ -22,13 +22,17 @@ export interface StatusEffectUsage {
     count: number
 }
 
-const ID_PATTERN = new RegExp(`^(${Object.values(StatusEffectIdType).join("|")}):([\\w-]+)(?::${COIN_PREFIX}(\\d+))?$`)
+const idPattern = (type: StatusEffectIdType, key: string) => new RegExp(`^${type}:(${key})(?::${COIN_PREFIX}(\\d+))?$`)
+
+const BASE_ID_PATTERN = idPattern(StatusEffectIdType.Base, `[^\\s"<>]+?`)
+const CUSTOM_ID_PATTERN = idPattern(StatusEffectIdType.Custom, `[\\w-]+`)
 
 export function parseStatusEffectId(value: string): StatusEffectId | null {
-    const match = value.match(ID_PATTERN)
-    if (!match) return null
-    const [, type, key, coin] = match
-    if (type === StatusEffectIdType.Base) return coin ? null : { type: StatusEffectIdType.Base, key }
+    const base = value.match(BASE_ID_PATTERN)
+    if (base) return base[2] ? null : { type: StatusEffectIdType.Base, key: base[1] }
+    const custom = value.match(CUSTOM_ID_PATTERN)
+    if (!custom) return null
+    const [, key, coin] = custom
     return coin ? { type: StatusEffectIdType.Custom, key, coinNo: Number(coin) } : { type: StatusEffectIdType.Custom, key }
 }
 
@@ -40,7 +44,7 @@ export const customEffectId = (inputId: string, coinNo?: number): string =>
     `${StatusEffectIdType.Custom}:${inputId}${coinNo ? `:${COIN_PREFIX}${coinNo}` : ""}`
 
 export const statusEffectIdSpan = (id: string, name: string): string =>
-    `<span ${CardHtmlAttribute.StatusEffect}="${id}" ${CardHtmlAttribute.StatusEffectName}="${escapeHtml(name)}"></span>`
+    `<span ${CardHtmlAttribute.StatusEffect}="${escapeHtml(id)}" ${CardHtmlAttribute.StatusEffectName}="${escapeHtml(name)}"></span>`
 
 export const effectHtmlOf = (skill: SkillDetail): string =>
     "skillEffect" in skill ? skill.skillEffect : "effect" in skill ? skill.effect : ""
