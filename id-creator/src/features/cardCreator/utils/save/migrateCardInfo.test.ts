@@ -42,6 +42,35 @@ describe('migrateSkills', () => {
     it('returns an empty list for non-arrays', () => {
         expect(migrateSkills(undefined)).toEqual([])
     })
+
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    const VALID_ID = '1b4e28ba-2fa1-41d2-883f-0016d3cca427'
+
+    it.each([
+        ['missing', undefined],
+        ['a number', 7],
+        ['not a UUID', 'effect-1'],
+        ['empty', ''],
+    ])('gives a new UUID when the inputId is %s', (_, inputId) => {
+        const [skill] = migrateSkills([{ type: 'PassiveSkill', inputId }])
+        expect(skill.inputId).toMatch(UUID)
+    })
+
+    it('keeps the first of two skills sharing an inputId and renews the second', () => {
+        const [first, second] = migrateSkills([
+            { type: 'CustomEffect', inputId: VALID_ID },
+            { type: 'PassiveSkill', inputId: VALID_ID },
+        ])
+        expect(first.inputId).toBe(VALID_ID)
+        expect(second.inputId).toMatch(UUID)
+        expect(second.inputId).not.toBe(VALID_ID)
+    })
+
+    it('keeps valid unique inputIds', () => {
+        const other = '6f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6'
+        const skills = migrateSkills([{ type: 'CustomEffect', inputId: VALID_ID }, { type: 'PassiveSkill', inputId: other }])
+        expect(skills.map(skill => skill.inputId)).toEqual([VALID_ID, other])
+    })
 })
 
 describe('migrateIdInfo', () => {

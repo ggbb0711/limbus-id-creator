@@ -28,6 +28,8 @@ export type SaveMode = "ID" | "EGO"
 
 export const SAVE_NAME_MAX_LENGTH = 65
 
+export const SPLASH_ART_SCALE = { min: 0.05, max: 3 } as const
+
 export const CARD_FILE_FORMAT = "limbus-id-creator-card"
 export const CARD_FILE_EXTENSION = ".json"
 
