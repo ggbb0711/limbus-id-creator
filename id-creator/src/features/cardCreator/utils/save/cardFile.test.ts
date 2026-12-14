@@ -3,6 +3,8 @@ import { CardKind } from 'features/cardCreator/editors/CardEditorDefinition'
 import { CardInfo } from 'features/cardCreator/types/CardInfo'
 import { createEgoInfo } from 'features/cardCreator/types/IEgoInfo'
 import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
+import { createPassiveSkill } from 'features/cardCreator/types/skills/passiveSkill/IPassiveSkill'
+import { idEditor } from 'features/cardCreator/editors/idEditor'
 import { CardFileError, cardFileName, parseCardFile, serializeCardFile } from './cardFile'
 
 describe('serializeCardFile and parseCardFile', () => {
@@ -31,6 +33,18 @@ describe('serializeCardFile and parseCardFile', () => {
     ])('rejects %s', (_, text, error) => {
         expect(parseCardFile(text, 'id')).toEqual({ ok: false, error })
     })
+})
+
+it('gives an imported card with a shared skill id unique ids once migrated', () => {
+    const shared = createPassiveSkill()
+    const text = serializeCardFile({ ...createIdInfo(), skillDetails: [shared, { ...shared, name: 'Copy' }] }, 'id')
+    const result = parseCardFile(text, 'id')
+    if (!result.ok) throw new Error(result.error)
+
+    const ids = idEditor.migrate(result.card).skillDetails.map(skill => skill.inputId)
+
+    expect(ids[0]).toBe(shared.inputId)
+    expect(new Set(ids).size).toBe(2)
 })
 
 describe('cardFileName', () => {

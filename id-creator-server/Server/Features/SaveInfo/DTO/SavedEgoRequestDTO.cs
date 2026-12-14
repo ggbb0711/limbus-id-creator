@@ -60,6 +60,9 @@ namespace Server.Features.SaveInfo.DTO
 
             RuleFor(s => s.CardHeight).InclusiveBetween(CardStyleRules.MinHeight, CardStyleRules.MaxHeight)
                 .WithMessage(CardStyleRules.HeightMessage);
+
+            RuleFor(s => s.SkillDetails).Must(SkillRules.HaveUniqueInputIds)
+                .WithMessage(SkillRules.DuplicateInputIdMessage);
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Server.Features.SaveInfo.DTO.Skills;
 
 namespace Server.Features.SaveInfo.DTO
 {
@@ -21,6 +22,14 @@ namespace Server.Features.SaveInfo.DTO
         public const string LayoutMessage = "Card layout must be Horizontal or Vertical";
         public static readonly string WidthMessage = $"Card width must be between {MinWidth} and {MaxWidth}";
         public static readonly string HeightMessage = $"Card height must be between {MinHeight} and {MaxHeight}";
+    }
+
+    public static class SkillRules
+    {
+        public const string DuplicateInputIdMessage = "Every skill must have a different input id";
+
+        public static bool HaveUniqueInputIds(List<SkillRequestBase> skills) =>
+            skills.Select(skill => skill.InputId).Distinct().Count() == skills.Count;
     }
 
     public class SplashArtTranslationObj

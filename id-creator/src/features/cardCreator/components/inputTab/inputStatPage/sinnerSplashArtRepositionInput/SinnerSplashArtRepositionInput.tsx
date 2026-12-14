@@ -1,8 +1,9 @@
 import React, { ReactElement, useEffect, useRef } from "react";
 import { ReactZoomPanPinchRef, TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import "./SinnerSplashArtRepositionInput.css"
+import { SPLASH_ART_SCALE } from "features/cardCreator/constants";
 
-type SplashTransform = { scale: number, translation: { x: number, y: number } }
+export type SplashTransform = { scale: number, translation: { x: number, y: number } }
 
 // Drag/scroll surface that edits the splash art's scale and translation. Uses the same
 // translate(x,y) scale(s) model (origin 0 0) as the card, so values are interchangeable.
@@ -28,8 +29,8 @@ export default function SinnerSplashArtRepositionInput({scale,translation,onChan
                 initialScale={scale}
                 initialPositionX={translation.x}
                 initialPositionY={translation.y}
-                minScale={0.05}
-                maxScale={3}
+                minScale={SPLASH_ART_SCALE.min}
+                maxScale={SPLASH_ART_SCALE.max}
                 limitToBounds={false}
                 doubleClick={{ disabled: true }}
                 onTransformed={(_, state)=>{

@@ -1,3 +1,4 @@
+import uuid from "react-uuid"
 import { z } from "zod"
 import { CARD_LAYOUTS, CARD_SIZE, EGO_LEVELS, SinRecord, createSinRecord, SIN_KEYS } from "features/cardCreator/constants"
 import { ICardInfoBase } from "features/cardCreator/types/ICardInfoBase"
@@ -34,11 +35,20 @@ export function migrateTraits(raw: unknown): TraitTagValue[] {
     })
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export function migrateSkills(raw: unknown): SkillDetail[] {
     if (!Array.isArray(raw)) return []
+    const usedIds = new Set<string>()
     return raw
         .filter((skill): skill is Raw & { type: SkillDetail["type"] } => isRecord(skill) && isKnownSkillType(skill.type))
-        .map(skill => getSkillData(skill.type).migrate(withoutIndex(skill) as Partial<SkillDetail>))
+        .map(skill => {
+            const migrated = getSkillData(skill.type).migrate(withoutIndex(skill) as Partial<SkillDetail>)
+            const inputId: unknown = migrated.inputId
+            const keptId = typeof inputId === "string" && UUID_PATTERN.test(inputId) && !usedIds.has(inputId) ? inputId : uuid()
+            usedIds.add(keptId)
+            return { ...migrated, inputId: keptId }
+        })
 }
 
 function imageIdsOf(raw: Record<string, unknown> | undefined): Record<string, string> | undefined {
