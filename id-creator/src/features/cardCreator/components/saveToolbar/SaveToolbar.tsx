@@ -1,5 +1,6 @@
 'use client'
-import { KeyboardEvent, ReactElement, useEffect, useId, useState } from "react"
+import { ChangeEvent, KeyboardEvent, ReactElement, useEffect, useId, useRef, useState } from "react"
+import { useStore } from "react-redux"
 import uuid from "react-uuid"
 import { z } from "zod"
 import ArrowDownIcon from "assets/icons/ArrowDownIcon"
@@ -10,10 +11,14 @@ import DownloadIcon from "assets/icons/DownloadIcon"
 import EditIcon from "assets/icons/EditIcon"
 import SaveIcon from "assets/icons/SaveIcon"
 import SettingIcon from "assets/icons/SettingIcon"
-import { SAVE_NAME_MAX_LENGTH, SaveLocation } from "features/cardCreator/constants"
+import UploadFileIcon from "assets/icons/UploadFileIcon"
+import ConfirmDialog from "components/ui/confirmDialog/ConfirmDialog"
+import { appConfig } from "config/env.client"
+import { CARD_FILE_EXTENSION, SAVE_NAME_MAX_LENGTH, SaveLocation } from "features/cardCreator/constants"
 import { useCardDomRef } from "features/cardCreator/contexts/CardDomRefContext"
 import { useCardEditor } from "features/cardCreator/editors/CardEditorContext"
 import { SettingMenuTab, openSettingMenu } from "features/cardCreator/stores/SettingMenuSlice"
+import { CardFileError, cardFileName, parseCardFile, serializeCardFile } from "features/cardCreator/utils/save/cardFile"
 import { requestRename, requestSave, waitForCapture } from "features/cardCreator/utils/save/runCloudSave"
 import SaveNameDialog from "features/cardCreator/components/settingMenu/SaveNameDialog"
 import DownloadImg from "features/cardCreator/utils/image/DownloadImg"
@@ -21,7 +26,7 @@ import { useAddAlert } from "hooks/useAddAlert"
 import { useAuth } from "hooks/useAuth"
 import { useHydrated } from "hooks/useHydrated"
 import { useLoginMenu } from "hooks/useLoginMenu"
-import { useAppDispatch, useAppSelector } from "stores/AppStore"
+import { RootState, useAppDispatch, useAppSelector } from "stores/AppStore"
 import { reportError } from "utils/reportError"
 import { readJSON, writeJSON } from "utils/storage"
 import "./SaveToolbar.css"
@@ -36,6 +41,16 @@ const LocationIcon = ({ location }: { location: SaveLocation }) => location === 
 const locationKey = (cardType: string) => `saveLocation.${cardType}`
 const MOBILE_QUERY = "(max-width: 900px)"
 const LOCATION_LABELS: Record<SaveLocation, string> = { [SaveLocation.Cloud]: "CLOUD", [SaveLocation.Local]: "LOCAL" }
+const CARD_FILE_ERRORS: Record<CardFileError, string> = {
+    [CardFileError.InvalidJson]: "This file is not a card file.",
+    [CardFileError.NotACardFile]: "This file is not a card exported from this site.",
+    [CardFileError.WrongCardType]: "This file holds a different card type. Open it in the other creator.",
+}
+
+interface PendingImport {
+    card: Record<string, unknown>
+    fileName: string
+}
 
 function RenameInput({ initialName, onDone }: { initialName: string, onDone: (name: string | null) => void }): ReactElement {
     const [name, setName] = useState(initialName)
@@ -54,6 +69,9 @@ export default function SaveToolbar(): ReactElement {
     const addAlert = useAddAlert()
     const domRef = useCardDomRef()
     const menuId = useId()
+    const fileMenuId = useId()
+    const store = useStore<RootState>()
+    const fileInputRef = useRef<HTMLInputElement>(null)
     const { user } = useAuth()
     const { openLoginMenu } = useLoginMenu()
     const location = useAppSelector(editor.selectSaveLocation)
@@ -66,6 +84,8 @@ export default function SaveToolbar(): ReactElement {
     const [renaming, setRenaming] = useState(false)
     const [nameDialogOpen, setNameDialogOpen] = useState(false)
     const [downloading, setDownloading] = useState(false)
+    const [fileMenuOpen, setFileMenuOpen] = useState(false)
+    const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
 
     useEffect(() => {
         const stored = readJSON(locationKey(editor.kind), z.enum(SaveLocation).nullable(), null)
@@ -125,6 +145,50 @@ export default function SaveToolbar(): ReactElement {
         }
     }
 
+    function exportCard() {
+        setFileMenuOpen(false)
+        const blob = new Blob([serializeCardFile(editor.selectInfo(store.getState()), editor.kind)], { type: "application/json" })
+        const url = URL.createObjectURL(blob)
+        DownloadImg(url, cardFileName(activeSave?.name, editor.kind))
+        setTimeout(() => URL.revokeObjectURL(url))
+        addAlert("Success", "Card exported")
+    }
+
+    function chooseImportFile() {
+        setFileMenuOpen(false)
+        fileInputRef.current?.click()
+    }
+
+    async function importFile(event: ChangeEvent<HTMLInputElement>) {
+        const input = event.currentTarget
+        const file = input.files?.[0]
+        input.value = ""
+        if (!file) return
+        if (file.size > appConfig.limits.card.importMaxBytes) {
+            addAlert("Failure", "This file is too large to be a card file.")
+            return
+        }
+        try {
+            const result = parseCardFile(await file.text(), editor.kind)
+            if (!result.ok) {
+                addAlert("Failure", CARD_FILE_ERRORS[result.error])
+                return
+            }
+            setPendingImport({ card: result.card, fileName: file.name })
+        } catch (error) {
+            reportError(error, { context: "importCard" })
+            addAlert("Failure", "Could not read the file")
+        }
+    }
+
+    function confirmImport() {
+        if (!pendingImport) return
+        dispatch(editor.reset())
+        dispatch(editor.load(pendingImport.card))
+        setPendingImport(null)
+        addAlert("Success", "Card imported")
+    }
+
     useEffect(() => {
         function onKeyDown(event: globalThis.KeyboardEvent) {
             if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return
@@ -142,9 +206,16 @@ export default function SaveToolbar(): ReactElement {
         initialName={activeSave ? `${activeSave.name} (copy)` : "New save file"}
         onSubmit={name => dispatch(requestSave({ editor, location, saveId: uuid(), name, isNew: true }))}
         onClose={() => setNameDialogOpen(false)}/>
+    const importDialog = pendingImport && <ConfirmDialog message={`Replace the current card with "${pendingImport.fileName}"?`}
+        details={["Unsaved changes to the current card will be lost."]}
+        onConfirm={confirmImport} onCancel={() => setPendingImport(null)}/>
+    const fileInput = <input ref={fileInputRef} type="file" accept={`${CARD_FILE_EXTENSION},application/json`} hidden
+        aria-label="Import card file" onChange={importFile}/>
 
     if (collapsed) return <>
         {nameDialog}
+        {importDialog}
+        {fileInput}
         <div className="save-toolbar-collapsed">
             <button type="button" className="save-toolbar-tab" aria-label={`Show toolbar, ${LOCATION_LABELS[location]}, ${displayName}${isUnsaved ? ", unsaved" : ""}`} onClick={() => changeCollapsed(false)}>
                 <LocationIcon location={location}/>
@@ -157,6 +228,8 @@ export default function SaveToolbar(): ReactElement {
 
     return <>
         {nameDialog}
+        {importDialog}
+        {fileInput}
         <div className="save-toolbar" role="toolbar" aria-label="Save">
             <div className="save-toolbar-left">
                 <div className="save-toolbar-switch" role="radiogroup" aria-label="Save to">
@@ -199,6 +272,16 @@ export default function SaveToolbar(): ReactElement {
                 <button type="button" aria-label="Settings" onClick={openSaves}>
                     <SettingIcon width="15px" height="15px"/><span className="save-toolbar-label">Settings</span>
                 </button>
+                <div className="save-toolbar-split">
+                    <button type="button" aria-label="Card file" aria-haspopup="menu" aria-expanded={fileMenuOpen} aria-controls={fileMenuId}
+                        onClick={() => setFileMenuOpen(open => !open)}>
+                        <UploadFileIcon width="15" height="15"/><span className="save-toolbar-label">File</span><ArrowDownIcon/>
+                    </button>
+                    {fileMenuOpen && <div className="save-toolbar-menu" id={fileMenuId} role="menu">
+                        <button type="button" role="menuitem" onClick={exportCard}>Export card <kbd>{CARD_FILE_EXTENSION}</kbd></button>
+                        <button type="button" role="menuitem" onClick={chooseImportFile}>Import card <kbd>{CARD_FILE_EXTENSION}</kbd></button>
+                    </div>}
+                </div>
                 <button type="button" aria-label="Download" aria-busy={downloading} disabled={downloading} onClick={download}>
                     <DownloadIcon width="15px" height="15px"/><span className="save-toolbar-label">{downloading ? "Downloading..." : "Download"}</span>
                 </button>
