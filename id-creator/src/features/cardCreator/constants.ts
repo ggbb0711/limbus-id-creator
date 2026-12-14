@@ -28,6 +28,9 @@ export type SaveMode = "ID" | "EGO"
 
 export const SAVE_NAME_MAX_LENGTH = 65
 
+export const CARD_FILE_FORMAT = "limbus-id-creator-card"
+export const CARD_FILE_EXTENSION = ".json"
+
 export enum SaveLocation {
     Cloud = "Cloud",
     Local = "Local",

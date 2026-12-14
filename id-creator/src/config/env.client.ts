@@ -16,6 +16,7 @@ export const appConfig = Object.freeze({
             maxTraits: readInt(process.env.NEXT_PUBLIC_MAX_TRAITS, "NEXT_PUBLIC_MAX_TRAITS", 10, { min: 0 }),
             maxCustomKeywords: readInt(process.env.NEXT_PUBLIC_MAX_CUSTOM_KEYWORDS, "NEXT_PUBLIC_MAX_CUSTOM_KEYWORDS", 20, { min: 0 }),
             localSaveMaxLen: readInt(process.env.NEXT_PUBLIC_LOCAL_SAVE_MAX_LEN, "NEXT_PUBLIC_LOCAL_SAVE_MAX_LEN", 10, { min: 1 }),
+            importMaxBytes: readInt(process.env.NEXT_PUBLIC_CARD_IMPORT_MAX_BYTES, "NEXT_PUBLIC_CARD_IMPORT_MAX_BYTES", 20_000_000, { min: 1 }),
         }),
         post: Object.freeze({
             maxUserTags: readInt(process.env.NEXT_PUBLIC_MAX_POST_USER_TAGS, "NEXT_PUBLIC_MAX_POST_USER_TAGS", 20, { min: 0 }),

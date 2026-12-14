@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { SaveLocation } from 'features/cardCreator/constants'
 import CardEditorContext from 'features/cardCreator/editors/CardEditorContext'
@@ -6,6 +6,8 @@ import { CardEditorDefinition } from 'features/cardCreator/editors/CardEditorDef
 import { egoEditor } from 'features/cardCreator/editors/egoEditor'
 import { idEditor } from 'features/cardCreator/editors/idEditor'
 import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
+import { serializeCardFile } from 'features/cardCreator/utils/save/cardFile'
+import { appConfig } from 'config/env.client'
 import { AppStore, makeStore } from 'stores/AppStore'
 import { setCredentials } from 'stores/slices/AuthSlice'
 import SaveToolbar from './SaveToolbar'
@@ -185,5 +187,66 @@ describe('SaveToolbar', () => {
         fireEvent.change(input, { target: { value: 'New name' } })
         fireEvent.keyDown(input, { key: 'Enter' })
         expect(mockRequestRename).toHaveBeenCalledWith({ editor: idEditor, location: SaveLocation.Cloud, saveId: 's1', name: 'New name' })
+    })
+
+    describe('importing a card file', () => {
+        const importedCard = { ...createIdInfo(), name: 'Imported' }
+
+        function pickFile(text: string, size = text.length) {
+            const read = jest.fn(() => Promise.resolve(text))
+            const file = Object.assign(new File([text], 'card.id.json'), { text: read })
+            Object.defineProperty(file, 'size', { value: size })
+            fireEvent.change(screen.getByLabelText('Import card file'), { target: { files: [file] } })
+            return read
+        }
+
+        function setupWithActiveSave() {
+            const view = setup()
+            act(() => { view.store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+            return view
+        }
+
+        const alerts = (store: AppStore) => store.getState().alert.value.map(alert => alert.status)
+
+        it('replaces the card and clears the active save after confirming', async () => {
+            const { store } = setupWithActiveSave()
+            pickFile(serializeCardFile(importedCard, 'id'))
+            fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }))
+
+            expect(idEditor.selectInfo(store.getState())).toMatchObject({ name: 'Imported' })
+            expect(idEditor.selectActiveSave(store.getState(), SaveLocation.Cloud)).toBeNull()
+            expect(idEditor.selectActiveSave(store.getState(), SaveLocation.Local)).toBeNull()
+        })
+
+        it('keeps the card when the import is cancelled', async () => {
+            const { store } = setupWithActiveSave()
+            const card = idEditor.selectInfo(store.getState())
+            pickFile(serializeCardFile(importedCard, 'id'))
+            fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+
+            expect(idEditor.selectInfo(store.getState())).toBe(card)
+            expect(idEditor.selectActiveSave(store.getState(), SaveLocation.Cloud)).toMatchObject({ id: 's1' })
+        })
+
+        it.each([
+            ['not JSON', 'not json'],
+            ['for another card type', serializeCardFile(importedCard, 'ego')],
+        ])('shows a failure and keeps the card for a file %s', async (_, text) => {
+            const { store } = setup()
+            const card = idEditor.selectInfo(store.getState())
+            pickFile(text)
+
+            await waitFor(() => expect(alerts(store)).toEqual(['Failure']))
+            expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+            expect(idEditor.selectInfo(store.getState())).toBe(card)
+        })
+
+        it('rejects a file over the size limit without reading it', async () => {
+            const { store } = setup()
+            const read = pickFile(serializeCardFile(importedCard, 'id'), appConfig.limits.card.importMaxBytes + 1)
+
+            await waitFor(() => expect(alerts(store)).toEqual(['Failure']))
+            expect(read).not.toHaveBeenCalled()
+        })
     })
 })
