@@ -1,5 +1,3 @@
-jest.mock('@sentry/nextjs/config', () => ({ withSentryConfig: (config: object) => config }))
-
 import nextConfig from '../../next.config'
 
 describe('next.config images', () => {

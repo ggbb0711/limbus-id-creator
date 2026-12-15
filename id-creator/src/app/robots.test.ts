@@ -1,7 +1,7 @@
 import { siteUrl } from 'config/siteMetadata'
 import robots from './robots'
 
-const blockedBots = ['Bytespider', 'PetalBot', 'MJ12bot', 'GPTBot', 'CCBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended']
+const blockedBots = ['Bytespider', 'PetalBot', 'MJ12bot', 'GPTBot', 'CCBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'ExaSearchBot', 'KeenableBot', 'ShapBot', 'YouBot', 'meta-webindexer', 'meta-externalagent']
 
 describe('robots', () => {
     const result = robots()

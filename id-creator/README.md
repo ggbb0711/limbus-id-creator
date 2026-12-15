@@ -20,7 +20,5 @@ Next.js 16 (App Router) + React 19. See `NEXTJS_MIGRATION.md` for how the app is
 | `NEXT_PUBLIC_SERVER_URL` | Browser — RTK Query base URL (`/API` is proxied by Netlify in production) |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google login |
 | `NEXT_PUBLIC_LOCAL_SAVE_MAX_LEN` | Max local saves in the creator |
-| `NEXT_PUBLIC_SENTRY_DSN` | Sentry (client and server) |
-| `SENTRY_ORG`, `SENTRY_PROJECT` | Optional, build time: source map upload |
 
 `NEXT_PUBLIC_*` values are inlined at build time, so changing them needs a rebuild.

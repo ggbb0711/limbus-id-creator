@@ -1,6 +1,6 @@
 'use client'
 import React, { useEffect } from "react";
-import * as Sentry from "@sentry/nextjs";
+import { reportError } from "utils/reportError";
 import ErrorFallback from "./ErrorFallback";
 
 export interface RouteErrorProps {
@@ -10,7 +10,7 @@ export interface RouteErrorProps {
 
 export default function RouteError({ error, retry }: RouteErrorProps) {
     useEffect(() => {
-        Sentry.captureException(error)
+        reportError(error, { context: "route" })
     }, [error])
 
     return <ErrorFallback onRetry={retry} />

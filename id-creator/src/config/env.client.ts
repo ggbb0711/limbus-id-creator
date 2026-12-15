@@ -3,7 +3,6 @@ import { readInt, readNumber, readRequiredString, readString } from "./readEnv"
 export const clientEnv = {
     serverUrl: readRequiredString(process.env.NEXT_PUBLIC_SERVER_URL, "NEXT_PUBLIC_SERVER_URL"),
     googleClientId: readRequiredString(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID, "NEXT_PUBLIC_GOOGLE_CLIENT_ID"),
-    sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
     siteUrl: readString(process.env.NEXT_PUBLIC_SITE_URL, "https://limbus-company-id-creator.com"),
     gaId: readString(process.env.NEXT_PUBLIC_GA_ID, "G-DRPHJ20BKN"),
     googleSiteVerification: readString(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION, "EOMmuwe09B4xyHvvl87ibojAIuf1snvLw9eP5Gt-Cm4"),

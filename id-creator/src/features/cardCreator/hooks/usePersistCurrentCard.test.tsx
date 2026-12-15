@@ -11,7 +11,6 @@ import { usePersistCurrentCard } from './usePersistCurrentCard'
 import { CARD_EDITORS } from 'features/cardCreator/editors/cardEditors'
 import { CardKind } from 'features/cardCreator/editors/CardEditorDefinition'
 
-jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }))
 jest.mock('config/env.client', () => {
     const actual = jest.requireActual('config/env.client')
     return { ...actual, appConfig: { ...actual.appConfig, timing: { ...actual.appConfig.timing, autosaveDebounceMs: 20 } } }

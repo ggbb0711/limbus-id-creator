@@ -1,6 +1,5 @@
 import type { NextConfig } from 'next'
 import path from 'path'
-import { withSentryConfig } from '@sentry/nextjs/config'
 
 const nextConfig: NextConfig = {
   turbopack: {
@@ -23,12 +22,14 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
+      {
+        source: '/:file(icon.png|favicon.ico|manifest.webmanifest)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      },
     ]
   },
 }
 
-export default withSentryConfig(nextConfig, {
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT,
-  silent: !process.env.CI,
-})
+export default nextConfig

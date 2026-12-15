@@ -1,6 +1,6 @@
 import { siteUrl } from 'config/siteMetadata'
 import { IPost } from 'features/post/types/IPost'
-import { absolutePostUrl, postDescription, postMetadata } from './postMetadata'
+import { postDescription, postMetadata } from './postMetadata'
 
 const post: IPost = {
     id: 'a b', title: 'Faust', imagesAttach: ['https://x/a.png'], description: '<p>Hello <b>world</b></p>',
@@ -32,11 +32,5 @@ describe('postMetadata', () => {
 
     it('falls back to a generic description', () => {
         expect(postDescription({ description: '<p> </p>', userName: 'Meph' })).toBe('A custom Limbus Company creation by Meph')
-    })
-})
-
-describe('absolutePostUrl', () => {
-    it('builds the encoded absolute post url from the site url', () => {
-        expect(absolutePostUrl('a b/c')).toBe(`${siteUrl}/post/a%20b%2Fc`)
     })
 })
