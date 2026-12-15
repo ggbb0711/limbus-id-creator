@@ -77,6 +77,12 @@ describe('TipTapEditor paste', () => {
         expect(html).toBe('<p>Inflict <span data-status-effect="base:burn" data-name="Burn"></span></p>')
     })
 
+    it('restores a status effect copied from another editor as its saved id span', async () => {
+        const html = await pasteInto({ 'text/html': '<p>Inflict <span data-status-effect="base:burn" data-name="Burn"></span></p>', 'text/plain': 'Inflict Burn' })
+
+        expect(html).toBe('<p>Inflict <span data-status-effect="base:burn" data-name="Burn"></span></p>')
+    })
+
     it('keeps a custom keyword named like a status effect as its own inline chip', async () => {
         const keywordChip = '<span class="center-element" contenteditable="false" style="color:red">Burn</span>'
         const html = await pasteInto({ 'text/plain': 'Inflict [burn]' }, { ...baseStatusEffect, burn: keywordChip })
@@ -96,5 +102,26 @@ describe('TipTapEditor paste', () => {
         const html = await pasteInto({ 'text/html': '<p><b>Bold</b> text</p>', 'text/plain': 'Bold text' })
 
         expect(html).toBe('<p>Bold text</p>')
+    })
+})
+
+describe('TipTapEditor copy', () => {
+    it('copies status effects with their chip html and name', async () => {
+        render(<><span id="effect-label">Effect</span><TipTapEditor inputId="effect" content='<p>Inflict <span data-status-effect="base:burn" data-name="Burn"></span></p>' changeHandler={jest.fn()} matchList={baseStatusEffect}/></>)
+        const editable = await screen.findByRole('textbox', { name: 'Effect' })
+        await within(editable).findByText('Burn')
+        editable.focus()
+        window.getSelection()!.selectAllChildren(editable)
+        document.dispatchEvent(new Event('selectionchange'))
+        const data: Record<string, string> = {}
+
+        fireEvent.copy(editable, { clipboardData: { clearData: jest.fn(), setData: (type: string, value: string) => { data[type] = value } } })
+
+        expect(data['text/plain']).toBe('Inflict Burn')
+        const copied = document.createElement('template')
+        copied.innerHTML = data['text/html']
+        const chip = copied.content.querySelector('[data-status-effect="base:burn"]')
+        expect(chip?.textContent).toBe('Burn')
+        expect(chip?.querySelector('[contenteditable="false"]')).not.toBeNull()
     })
 })

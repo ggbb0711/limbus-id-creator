@@ -116,6 +116,15 @@ describe('htmlToKeywordText', () => {
         expect(htmlToKeywordText(asNodes('<p>Inflict [burn]</p>'), baseStatusEffect)).toBe('Inflict [burn]')
     })
 
+    it.each([
+        ['a base effect', '<span data-status-effect="base:burn" data-name="Burn"></span>', 'Inflict [burn]'],
+        ['a custom effect', '<span data-status-effect="ce:abc" data-name="Fanatic Rage"></span>', 'Inflict [fanatic_rage]'],
+        ['an unknown effect', '<span data-status-effect="ce:zzz" data-name="Other Card Effect"></span>', 'Inflict Other Card Effect'],
+    ])('turns a saved id span of %s back into its keyword', (_, span, expected) => {
+        const matchList = { ...baseStatusEffect, fanatic_rage: customEffectHtml(createCustomEffect({ name: 'Fanatic Rage' })) }
+        expect(htmlToKeywordText(`<p>Inflict ${span}</p>`, matchList)).toBe(expected)
+    })
+
     it('writes unknown status effects as their name', () => {
         const other = customEffectHtml(createCustomEffect({ name: 'Other Card Effect' }))
         expect(htmlToKeywordText(`<p>Gain ${other}</p>`, baseStatusEffect)).toBe('Gain Other Card Effect')
