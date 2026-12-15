@@ -77,7 +77,7 @@ const SuggestionDropdown = forwardRef<SuggestionDropdownRef, SuggestionDropdownP
                         onClick={() => command(item)}
                         ref={addToRefs}
                     >
-                        <div dangerouslySetInnerHTML={{ __html: sanitizeCardHtml(item.html) }} />
+                        <div dangerouslySetInnerHTML={{ __html: sanitizeCardHtml(item.html).replaceAll("<img ", '<img loading="lazy" ') }} />
                     </div>
                 ))}
             </div>

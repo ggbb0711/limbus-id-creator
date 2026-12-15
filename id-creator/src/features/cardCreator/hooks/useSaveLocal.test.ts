@@ -7,7 +7,6 @@ import { idEditor } from 'features/cardCreator/editors/idEditor'
 
 const addAlert = jest.fn()
 jest.mock('hooks/useAddAlert', () => ({ useAddAlert: () => addAlert }))
-jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }))
 
 const makeSave = (id: string, name = id): LocalSave => ({
     id, name, saveTime: '2024-01-01', updateTime: '2024-01-01', previewImg: '', saveInfo: createIdInfo({ title: id }),

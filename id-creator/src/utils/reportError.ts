@@ -1,5 +1,3 @@
-import * as Sentry from "@sentry/nextjs"
-
 export interface ErrorContext {
     context: string
     extra?: Record<string, unknown>
@@ -20,6 +18,5 @@ export function toError(error: unknown): Error {
 }
 
 export function reportError(error: unknown, { context, extra }: ErrorContext): void {
-    Sentry.captureException(toError(error), { tags: { context }, extra })
-    if (process.env.NODE_ENV !== "production") console.error(`[${context}]`, error)
+    console.error(`[${context}]`, toError(error), extra)
 }

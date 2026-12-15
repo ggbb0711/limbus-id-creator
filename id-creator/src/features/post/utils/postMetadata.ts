@@ -4,10 +4,7 @@ import { IPost } from "features/post/types/IPost"
 import { getTag } from "features/post/utils/TagList"
 import { parseServerDate } from "utils/formatDisplayDate"
 import { stripHtml } from "utils/htmlUtils"
-
-export const postPath = (postId: string) => `/post/${encodeURIComponent(postId)}`
-
-export const absolutePostUrl = (postId: string) => `${siteUrl}${postPath(postId)}`
+import { postPath } from "features/post/utils/postUrl"
 
 export function postDescription(post: Pick<IPost, "description" | "userName">): string {
     return stripHtml(post.description).replace(/\s+/g, " ").trim().slice(0, 160) || `A custom Limbus Company creation by ${post.userName}`

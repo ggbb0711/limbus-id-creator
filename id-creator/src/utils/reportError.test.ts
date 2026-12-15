@@ -1,7 +1,4 @@
-import * as Sentry from '@sentry/nextjs'
 import { reportError, toError } from './reportError'
-
-jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }))
 
 describe('toError', () => {
     it('keeps Error instances', () => {
@@ -30,12 +27,10 @@ describe('toError', () => {
 })
 
 describe('reportError', () => {
-    it('sends the error to Sentry with its context', () => {
-        jest.spyOn(console, 'error').mockImplementation(() => {})
+    it('logs the error with its context in production', () => {
+        jest.replaceProperty(process.env, 'NODE_ENV', 'production')
+        const log = jest.spyOn(console, 'error').mockImplementation(() => {})
         reportError('boom', { context: 'test', extra: { id: 1 } })
-        expect(Sentry.captureException).toHaveBeenCalledWith(expect.objectContaining({ message: 'boom' }), {
-            tags: { context: 'test' },
-            extra: { id: 1 },
-        })
+        expect(log).toHaveBeenCalledWith('[test]', expect.objectContaining({ message: 'boom' }), { id: 1 })
     })
 })
