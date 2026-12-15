@@ -15,7 +15,7 @@ const config: Config = {
   modulePathIgnorePatterns: ['<rootDir>/StatusEffectScrapping/'],
 }
 
-const ESM_PACKAGES = ['github-slugger']
+const ESM_PACKAGES = ['github-slugger', 'file-type', 'strtok3', 'token-types', '@tokenizer/inflate', 'uint8array-extras', '@borewit/text-codec']
 
 const jestConfig = async (): Promise<Config> => {
   const base = await createJestConfig(config)()

@@ -1,4 +1,5 @@
 import imageCompression from 'browser-image-compression'
+import encodeWebp from '@jsquash/webp/encode'
 import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
 import { createOffenseSkill } from 'features/cardCreator/types/skills/offenseSkill/IOffenseSkill'
 import { CARD_PREVIEW_LABEL, createThumbnail, prepareCloudSave } from './prepareCloudSave'
@@ -11,8 +12,21 @@ jest.mock('browser-image-compression', () => Object.assign(jest.fn(), {
     getFilefromDataUrl: jest.fn(async (data: string) => new File([data], 'f')),
     getDataUrlFromFile: jest.fn(),
 }))
-jest.mock('features/cardCreator/utils/image/TurnRefToImg', () => ({ __esModule: true, default: jest.fn(), renderThumbnail: jest.fn(async () => new Blob(['thumb'], { type: 'image/webp' })) }))
+jest.mock('features/cardCreator/utils/image/TurnRefToImg', () => ({ __esModule: true, default: jest.fn(), renderThumbnail: jest.fn(async () => new Blob(['RIFF\0\0\0\0WEBP'], { type: 'image/webp' })) }))
 jest.mock('utils/image/getImageDimensions', () => ({ __esModule: true, default: jest.fn(async () => ({ width: 900, height: 600 })) }))
+jest.mock('@jsquash/webp/encode', () => ({ __esModule: true, default: jest.fn(async () => Uint8Array.from('RIFF\0\0\0\0WEBPencoded', c => c.charCodeAt(0)).buffer) }))
+
+const encode = jest.mocked(encodeWebp)
+const WEBP_HEADER = 'RIFF\0\0\0\0WEBP'
+const textOf = async (blob: Blob) => String.fromCharCode(...new Uint8Array(await blob.arrayBuffer()))
+
+beforeAll(() => {
+    globalThis.createImageBitmap = jest.fn(async () => ({ width: 1, height: 1, close: () => {} }) as unknown as ImageBitmap)
+    HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
+        drawImage: () => {},
+        getImageData: () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }),
+    })) as unknown as HTMLCanvasElement['getContext']
+})
 
 const png = (data: string) => `data:image/png;base64,${data}`
 
@@ -169,19 +183,31 @@ describe('prepareCloudSave', () => {
 
     it('returns a thumbnail under the size limit without compressing it again', async () => {
         compress.mockClear()
+        encode.mockClear()
         const blob = await createThumbnail(ref)
-        expect(blob.size).toBe(5)
+        expect(await textOf(blob)).toBe(WEBP_HEADER)
+        expect(compress).not.toHaveBeenCalled()
+        expect(encode).not.toHaveBeenCalled()
+    })
+
+    it('encodes the thumbnail as webp when the browser rendered another format', async () => {
+        const renderThumbnail = jest.mocked((await import('features/cardCreator/utils/image/TurnRefToImg')).renderThumbnail)
+        renderThumbnail.mockResolvedValueOnce(new Blob(['\x89PNG\r\n\x1a\n0000'], { type: 'image/png' }))
+        compress.mockClear()
+        const blob = await createThumbnail(ref)
+        expect(blob.type).toBe('image/webp')
+        expect(await textOf(blob)).toBe(`${WEBP_HEADER}encoded`)
         expect(compress).not.toHaveBeenCalled()
     })
 
     it('compresses a thumbnail over the size limit', async () => {
         const renderThumbnail = jest.mocked((await import('features/cardCreator/utils/image/TurnRefToImg')).renderThumbnail)
-        renderThumbnail.mockResolvedValueOnce(new Blob([new Uint8Array(20 * 1024 * 1024)], { type: 'image/webp' }))
+        renderThumbnail.mockResolvedValueOnce(new Blob([WEBP_HEADER, new Uint8Array(20 * 1024 * 1024)], { type: 'image/webp' }))
         compress.mockClear()
-        compress.mockImplementationOnce(async () => new File(['small'], 'c.webp'))
+        compress.mockImplementationOnce(async () => new File([`${WEBP_HEADER}small`], 'c.webp'))
         const blob = await createThumbnail(ref)
         expect(compress).toHaveBeenCalledTimes(1)
-        expect(blob.size).toBe(5)
+        expect(await textOf(blob)).toBe(`${WEBP_HEADER}small`)
     })
 
     it('reports a failed card preview', async () => {

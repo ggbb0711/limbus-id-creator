@@ -5,7 +5,7 @@ import { ICardInfoBase } from "features/cardCreator/types/ICardInfoBase"
 import { readSkillImage, skillImagePurpose, writeSkillImage } from "features/cardCreator/skills/skillData"
 import checkBase64Image from "features/cardCreator/utils/image/checkBase64Image"
 import { ISaveFile } from "features/cardCreator/types/ISaveFile"
-import { compressImage, dataUrlToFile, scaledMaxDimension } from "utils/image/compressImage"
+import { compressImage, dataUrlToFile, ensureWebp, scaledMaxDimension } from "utils/image/compressImage"
 import { appConfig } from "config/env.client"
 import { CreateUploads, ImageToUpload, ImageUploadError, UploadedImage, uploadImages } from "utils/image/uploadImages"
 
@@ -54,7 +54,7 @@ export async function createThumbnail(domRef: RefObject<HTMLElement | null>): Pr
         if (!el) throw new Error("The card preview is not on the page")
         const { renderThumbnail } = await import("features/cardCreator/utils/image/TurnRefToImg")
         const width = el.scrollWidth || 1
-        const blob = await renderThumbnail(el, { scale: Math.min(1, scaledMaxDimension(width) / width), quality: appConfig.image.webpQuality })
+        const blob = await ensureWebp(await renderThumbnail(el, { scale: Math.min(1, scaledMaxDimension(width) / width), quality: appConfig.image.webpQuality }))
         const maxSizeMB = maxStoredImageMB(ImagePurpose.Thumbnail)
         if (blob.size <= maxSizeMB * 1024 * 1024) return blob
         return await compressImage(new File([blob], "thumbnail.webp", { type: blob.type }), { webp: true, maxSizeMB })
