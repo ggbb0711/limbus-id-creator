@@ -66,18 +66,6 @@
     "test:coverage": "jest --coverage",
     "assets:sync": "aws s3 sync public/Images s3://limbus-id-creator/static/Images --content-type image/webp --cache-control \"public, max-age=31536000, immutable\""
   },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
-  },
   "devDependencies": {
     "@eslint/js": "^9.39.2",
     "@netlify/plugin-nextjs": "^5.16.0",
