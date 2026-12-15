@@ -8,9 +8,11 @@ import { Underline } from "@tiptap/extension-underline"
 import { TextStyle, FontSize } from "@tiptap/extension-text-style"
 import { Color } from "@tiptap/extension-color"
 import { Image } from "@tiptap/extension-image"
+import { DOMSerializer, Node as ProseMirrorNode } from "@tiptap/pm/model"
+import { Plugin } from "@tiptap/pm/state"
 import tippy, { Instance as TippyInstance } from "tippy.js"
 import KeywordSuggestion from "./extensions/KeywordSuggestion"
-import StatusEffectNode from "./extensions/StatusEffectNode"
+import StatusEffectNode, { StatusEffectNodeAttrs } from "./extensions/StatusEffectNode"
 import StatusEffectChipView from "./extensions/StatusEffectChipView"
 import SuggestionDropdown, { SuggestionDropdownRef } from "./suggestionDropdown/SuggestionDropdown"
 import Toolbar from "./toolbar/Toolbar"
@@ -18,7 +20,10 @@ import "./TipTapEditor.css"
 import { filterKeywordSuggestions, replaceKeywordsAsNodes } from "features/cardCreator/utils/keywords/keywords"
 import { useStatusEffectPopup } from "features/cardCreator/contexts/StatusEffectPopupContext"
 import { StatusEffectData, useStatusEffectData } from "features/cardCreator/contexts/StatusEffectContext"
-import { statusEffectIdSpan } from "features/cardCreator/utils/keywords/statusEffectIds"
+import { isStatusEffectId, statusEffectIdSpan } from "features/cardCreator/utils/keywords/statusEffectIds"
+import { escapeHtml } from "features/cardCreator/utils/keywords/escapeHtml"
+import { sanitizeCardHtml } from "utils/htmlUtils"
+import { CardHtmlAttribute } from "config/cardHtml"
 import { containsStatusEffect, htmlToKeywordText } from "features/cardCreator/utils/keywords/statusEffectClipboard"
 
 function pastedText(clipboard: DataTransfer | null, matchList: { [key: string]: string }): string {
@@ -38,9 +43,32 @@ interface TipTapEditorProps {
     matchList: { [key: string]: string }
 }
 
-const StatusEffectNodeWithChip = StatusEffectNode.extend({
+interface StatusEffectChipOptions {
+    chipHtmlFor: (id: string) => string | undefined
+}
+
+const StatusEffectNodeWithChip = StatusEffectNode.extend<StatusEffectChipOptions>({
+    addOptions() {
+        return { chipHtmlFor: () => undefined }
+    },
+
     addNodeView() {
         return ReactNodeViewRenderer(StatusEffectChipView)
+    },
+
+    addProseMirrorPlugins() {
+        const { nodes, marks } = DOMSerializer.fromSchema(this.editor.schema)
+        const chipHtmlFor = this.options.chipHtmlFor
+        const copiedChip = (node: ProseMirrorNode) => {
+            const { id, name } = node.attrs as StatusEffectNodeAttrs
+            if (!isStatusEffectId(id)) return nodes.statusEffect(node)
+            const element = document.createElement("span")
+            element.setAttribute(CardHtmlAttribute.StatusEffect, id)
+            element.setAttribute(CardHtmlAttribute.StatusEffectName, name ?? "")
+            element.innerHTML = sanitizeCardHtml(chipHtmlFor(id) ?? escapeHtml(name ?? ""))
+            return element
+        }
+        return [new Plugin({ props: { clipboardSerializer: new DOMSerializer({ ...nodes, statusEffect: copiedChip }, marks) } })]
     },
 })
 
@@ -81,7 +109,7 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
             Color,
             Image.configure({ inline: true, allowBase64: true }),
             FontSize,
-            StatusEffectNodeWithChip,
+            StatusEffectNodeWithChip.configure({ chipHtmlFor: id => statusEffectsRef.current.get(id)?.html }),
             KeywordSuggestion.configure({
                 suggestion: {
                     char: "[",
