@@ -8,6 +8,7 @@ import { SkillDetail, isActiveSkill } from "features/cardCreator/types/SkillDeta
 import { SKILL_TYPES } from "features/cardCreator/types/SkillTypes";
 import { SKILL_DATA, getSkillData } from "features/cardCreator/skills/skillData";
 import { DndItemType } from "features/cardCreator/constants";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 interface SkillTabDragItem {
     skill: SkillDetail
@@ -37,7 +38,7 @@ function SkillTab({skill, isActive, onSelect, onDropSkill}:{
         onClick={onSelect} style={{
             background:`var(--${isActiveSkill(skill)?skill.skillAffinity:"None"}-input-page)`
         }}>
-        <img src={skillData.tabIcon(skill)} alt={skillData.tabLabel} draggable={false}/>
+        <img src={staticImageUrl(skillData.tabIcon(skill))} alt={skillData.tabLabel} draggable={false}/>
     </li>
 }
 
@@ -68,7 +69,7 @@ export default function InputTabSide({sinnerIcon,
                 style={{
                     background:'var(--None-input-page)'
                 }}>
-                <img src={sinnerIcon} alt="Card info" />
+                <img src={staticImageUrl(sinnerIcon)} alt="Card info" />
             </li>
             {skillDetails.map((skill,i)=>
                 <SkillTab key={skill.inputId} skill={skill} isActive={activeTab===i}
@@ -89,7 +90,7 @@ export default function InputTabSide({sinnerIcon,
                         addTab(data.create())
                         setIsAdding(false)
                     }}>
-                    {data.addLabel} <img src={data.icon} alt="" />
+                    {data.addLabel} <img src={staticImageUrl(data.icon)} alt="" />
                 </li>
             })}
         </ul>:<></>}

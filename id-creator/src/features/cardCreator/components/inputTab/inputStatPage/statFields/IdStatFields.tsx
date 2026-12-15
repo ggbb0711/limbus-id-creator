@@ -11,11 +11,12 @@ import { DAMAGE_TYPES, DamageType } from "features/cardCreator/constants";
 import { getResistTier } from "features/cardCreator/utils/card/getResistTier";
 import { IIdInfo } from "features/cardCreator/types/IIdInfo";
 import { StatFieldsProps } from "features/cardCreator/editors/CardEditorDefinition";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 const resistField = (damageType: DamageType) => `${damageType.toLowerCase()}Resistant` as "slashResistant" | "pierceResistant" | "bluntResistant"
 
 const StatLabel = ({ icon, text }: { icon: string, text: string }) =>
-    <><img className="stat-icon" src={icon} alt="" /> <span>{text}</span></>
+    <><img className="stat-icon" src={staticImageUrl(icon)} alt="" /> <span>{text}</span></>
 
 export function IdGeneralFields({ form }: StatFieldsProps<IIdInfo>): ReactElement {
     const { setValue, watch } = form
@@ -78,7 +79,7 @@ export function IdStatsSection({ form, registerNumber }: StatFieldsProps<IIdInfo
             return <div className="input-group-container" key={damageType}>
                 <NumberField<IIdInfo> name={field} registerNumber={registerNumber} inputClassName="stat-page-input-border" style={{ color: tier.color }}
                     label={<>
-                        <img className="stat-icon" src={`/Images/attack/attackt_${damageType}.webp`} alt="" />
+                        <img className="stat-icon" src={staticImageUrl(`/Images/attack/attackt_${damageType}.webp`)} alt="" />
                         <span>{damageType} resist (<span style={{ color: tier.color }}>{tier.label}</span>):</span>
                     </>}/>
             </div>

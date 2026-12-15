@@ -155,7 +155,7 @@ Importing one name from a barrel can pull every module it re-exports into the cl
 |---|---|
 | `api/` | `BaseApi.ts` (RTK Query base), `UploadApi.ts` (`POST /Uploads`), `errorCodes.ts` (mirrors backend `ApiErrors`), `errorMiddleware.ts`, `getApiErrorMessage.ts`, `server/serverFetch.ts` |
 | `config/imageUpload.ts` | `ImagePurpose` and `MAX_STORED_IMAGE_BYTES`: the size an image is compressed to before upload, per purpose. Mirrors the backend `ImageUploadRules.MaxBytes`, so it is fixed and not read from env. The sizes a user may pick before compression stay in `appConfig.limits.upload` |
-| `utils/image/` | `uploadImages.ts` (hash, request upload slots, send to S3 with retries, returns each image's url and file id, `ImageUploadError`), `compressImage.ts`, `getImageDimensions.ts`; used by cloud saves and the profile picture |
+| `utils/image/` | `uploadImages.ts` (hash, request upload slots, send to S3 with retries, returns each image's url and file id, `ImageUploadError`), `compressImage.ts`, `getImageDimensions.ts`; used by cloud saves and the profile picture. `staticImageUrl.ts`: `staticImageUrl` and `staticImageHtml` point `/Images/...` at `NEXT_PUBLIC_ASSET_URL` where an image or card html is shown, `storedStaticImagePath` turns it back (used by `sanitizeCardHtml`). Card data always stores `/Images/...` |
 | `config/env.client.ts` | `clientEnv` and `appConfig`: all app constants (limits, paging, timings, largest image a user may pick per field) read from `NEXT_PUBLIC_*` with defaults |
 | `config/sinners.ts` | `SINNER_DEFINITIONS`, `SinnerKey`, `sinnerIconSrc`: sinner keys, labels, tag names and colors shared by the card creator and post tags |
 | `config/env.server.ts` | `serverEnv`, `serverConfig` (server-only: API URL, revalidate, timeouts) |
@@ -168,7 +168,7 @@ Importing one name from a barrel can pull every module it re-exports into the cl
 | `hooks/`, `utils/`, `types/` | Shared hooks (e.g. `hooks/useCarouselIndex.ts`, used by the post carousel and the image viewer), helpers, types |
 | `styles/`, `assets/` | Global CSS, fonts, bundled icons/images |
 
-Env values live in `id-creator/.env` and are documented in `id-creator/.env.example`. Static public files (`ads.txt`, `Images/`) live in `id-creator/public/`.
+Env values live in `id-creator/.env` and are documented in `id-creator/.env.example`. Static public files (`ads.txt`, `Images/`) live in `id-creator/public/`. In production `public/Images` is served from S3 (`s3://limbus-id-creator/static/Images`) through CloudFront at `NEXT_PUBLIC_ASSET_URL`, and `netlify.toml` redirects `/Images/*` and `/creator/Images/*` there. After adding or changing images (for example after running `StatusEffectScrapping`), upload them with `npm run frontend:assets:sync` from the repo root (needs the AWS CLI with the sync user's credentials).
 Frontend root config: `next.config.ts`, `netlify.toml`, `jest.config.ts`, `eslint.config.mjs`.
 
 ### Frontend tests

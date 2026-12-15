@@ -5,6 +5,7 @@ import CardZoomShell from "./components/cardZoomShell/CardZoomShell";
 import { useAppSelector } from "stores/AppStore";
 import { useSkillActions } from "features/cardCreator/hooks/useSkillActions";
 import { useCardEditor } from "features/cardCreator/editors/CardEditorContext";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 interface CardPreviewProps {
     changeActiveTab: Dispatch<SetStateAction<number>>
@@ -25,7 +26,7 @@ const CardPreview = forwardRef<HTMLDivElement, CardPreviewProps>(({ changeActive
     return (
         <CardZoomShell isDragging={isDragging}>
             <div className={`Card ${isVertical ? "vertical" : "horizontal"}`} style={sizeStyle} ref={ref}>
-                {!isVertical && info.sinnerIcon && <img className="sinner-icon-background" src={info.sinnerIcon} alt="" />}
+                {!isVertical && info.sinnerIcon && <img className="sinner-icon-background" src={staticImageUrl(info.sinnerIcon)} alt="" />}
                 <div className="Card-container">
                     <PreviewBody info={info} skills={skills}/>
                 </div>

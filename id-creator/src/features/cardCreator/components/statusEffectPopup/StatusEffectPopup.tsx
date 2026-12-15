@@ -4,6 +4,7 @@ import { FloatingPortal, autoUpdate, flip, offset, shift, useDismiss, useFloatin
 import { useStatusEffectPopup } from "features/cardCreator/contexts/StatusEffectPopupContext";
 import { sanitizeCardHtml } from "utils/htmlUtils";
 import "./StatusEffectPopup.css";
+import { staticImageHtml, staticImageUrl } from "utils/image/staticImageUrl";
 
 export default function StatusEffectPopup(): ReactElement | null {
     const { current, anchor, isOpen, close } = useStatusEffectPopup()
@@ -25,10 +26,10 @@ export default function StatusEffectPopup(): ReactElement | null {
     return <FloatingPortal>
         <div ref={setFloating} style={floatingStyles} className="status-effect-popup" aria-label={current.name} {...getFloatingProps()}>
             <div className="status-effect-popup-header" style={{ color: current.color }}>
-                {current.image && <img className="status-effect-popup-icon" src={current.image} alt="" />}
+                {current.image && <img className="status-effect-popup-icon" src={staticImageUrl(current.image)} alt="" />}
                 <p className="status-effect-popup-name">{current.name}</p>
             </div>
-            <div className="status-effect-popup-description" dangerouslySetInnerHTML={{ __html: sanitizeCardHtml(current.description) }}/>
+            <div className="status-effect-popup-description" dangerouslySetInnerHTML={{ __html: staticImageHtml(sanitizeCardHtml(current.description)) }}/>
         </div>
     </FloatingPortal>
 }

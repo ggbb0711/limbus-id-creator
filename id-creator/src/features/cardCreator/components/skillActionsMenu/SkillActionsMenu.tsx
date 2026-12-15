@@ -16,6 +16,7 @@ import SwapIcon from "assets/icons/SwapIcon"
 import { SKILL_TYPES } from "features/cardCreator/types/SkillTypes"
 import { SKILL_DATA } from "features/cardCreator/skills/skillData"
 import { MoveDirection, SkillActionsProps } from "features/cardCreator/types/SkillActions"
+import { staticImageUrl } from "utils/image/staticImageUrl"
 
 function SkillActionItems({ parts: Menu, actions, onRequestDelete }: { parts: MenuParts, actions: SkillActionsProps, onRequestDelete: () => void }): ReactElement {
     return <>
@@ -24,7 +25,7 @@ function SkillActionItems({ parts: Menu, actions, onRequestDelete }: { parts: Me
             <Menu.SubContent>
                 {SKILL_TYPES.map(type => <Menu.Item key={type} disabled={type === actions.type} onSelect={() => actions.onChangeType(type)}>
                     <span className="menu-item-check">{type === actions.type && <CheckIcon width="16px" height="16px"/>}</span>
-                    <img className="menu-item-icon" src={SKILL_DATA[type].icon} alt="" />
+                    <img className="menu-item-icon" src={staticImageUrl(SKILL_DATA[type].icon)} alt="" />
                     {SKILL_DATA[type].label}
                 </Menu.Item>)}
             </Menu.SubContent>

@@ -1,6 +1,7 @@
 import React, { forwardRef, ReactElement, useEffect, useImperativeHandle, useRef, useState } from "react"
 import "./SuggestionDropdown.css"
 import { sanitizeCardHtml } from "utils/htmlUtils"
+import { staticImageHtml } from "utils/image/staticImageUrl"
 
 export interface SuggestionItem {
     keyword: string
@@ -77,7 +78,7 @@ const SuggestionDropdown = forwardRef<SuggestionDropdownRef, SuggestionDropdownP
                         onClick={() => command(item)}
                         ref={addToRefs}
                     >
-                        <div dangerouslySetInnerHTML={{ __html: sanitizeCardHtml(item.html).replaceAll("<img ", '<img loading="lazy" ') }} />
+                        <div dangerouslySetInnerHTML={{ __html: staticImageHtml(sanitizeCardHtml(item.html)).replaceAll("<img ", '<img loading="lazy" ') }} />
                     </div>
                 ))}
             </div>

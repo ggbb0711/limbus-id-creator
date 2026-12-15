@@ -3,6 +3,7 @@ import React, { forwardRef } from "react";
 import "../SinnerSkill.css"
 import "./CustomSinnerEffect.css"
 import SkillEffect from "../../components/skillEffect/SkillEffect";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 const CustomSinnerEffect = forwardRef<HTMLDivElement, { customEffect: ICustomEffect }>(({ customEffect }, ref) => {
     const {
@@ -17,7 +18,7 @@ const CustomSinnerEffect = forwardRef<HTMLDivElement, { customEffect: ICustomEff
             <div className="skill-section">
                 <div>
                     <div style={{ color: effectColor }} className="cutom-effect-header">
-                        {customImg && <img className={`custom-img`} src={customImg} alt="" />}
+                        {customImg && <img className={`custom-img`} src={staticImageUrl(customImg)} alt="" />}
                         <p className="custom-effect-title">{name}</p>
                     </div>
                     <div>
