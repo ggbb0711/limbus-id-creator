@@ -30,3 +30,7 @@ if (typeof Blob.prototype.arrayBuffer !== 'function') {
         })
     }
 }
+if (typeof globalThis.TextEncoder !== 'function') {
+    const { TextEncoder, TextDecoder } = jest.requireActual<typeof import('util')>('util')
+    Object.assign(globalThis, { TextEncoder, TextDecoder })
+}
