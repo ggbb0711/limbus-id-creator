@@ -5,6 +5,7 @@ import SkillCardSection from "../skillCardSection/SkillCardSection";
 import { DndItemType } from "features/cardCreator/constants";
 import { getSkillData } from "features/cardCreator/skills/skillData";
 import { SkillDetail, isActiveSkill } from "features/cardCreator/types/SkillDetail";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 
 export default function DragAndDroppableSkillPreviewLayer(){
@@ -33,7 +34,7 @@ export default function DragAndDroppableSkillPreviewLayer(){
         return (
           <div style={layerStyles}>
             <div className="input-tab-side drag-preview" style={getTabStyles(currentFileOffset, item.skill)}>
-              <img src={skillData.tabIcon(item.skill)} alt={skillData.tabLabel} />
+              <img src={staticImageUrl(skillData.tabIcon(item.skill))} alt={skillData.tabLabel} />
             </div>
           </div>
         );

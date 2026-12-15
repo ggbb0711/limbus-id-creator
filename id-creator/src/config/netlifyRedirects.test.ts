@@ -32,7 +32,7 @@ describe('netlify.toml scanner probe rules', () => {
         probeRules.forEach(rule => realRoutePrefixes.forEach(prefix => expect(rule.from.startsWith(prefix)).toBe(false)))
     })
 
-    it('keeps the legacy image rewrite', () => {
-        expect(redirects).toContainEqual(expect.objectContaining({ from: '/creator/Images/*', to: '/Images/:splat', status: 200 }))
+    it.each(['/Images/*', '/creator/Images/*'])('sends %s to the asset host, even though the files are also deployed', from => {
+        expect(redirects).toContainEqual({ from, to: 'https://assets.limbus-company-id-creator.com/Images/:splat', status: 301, force: true })
     })
 })

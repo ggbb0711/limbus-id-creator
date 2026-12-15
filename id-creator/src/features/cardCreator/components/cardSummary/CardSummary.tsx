@@ -16,6 +16,7 @@ import Tabs, { Tab } from "components/ui/tabs/Tabs";
 import { StatusEffectPopupProvider } from "features/cardCreator/contexts/StatusEffectPopupContext";
 import SummarySplashArt from "./SummarySplashArt";
 import "./CardSummary.css";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 function renderSkill(skill: SkillDetail): ReactElement {
     switch (skill.type) {
@@ -36,7 +37,7 @@ const TAB_GROUPS: { id: string, label: string, types: SkillDetail["type"][] }[] 
 function SummaryHeader({ name, sinnerColor, sinnerIcon, children }: { name: string, sinnerColor: string, sinnerIcon: string, children: ReactNode }): ReactElement {
     return <div className="card-summary-header" style={{ borderColor: sinnerColor }}>
         {children}
-        {sinnerIcon && <img className="card-summary-sinner-icon" src={sinnerIcon} alt={`${name} sinner icon`} />}
+        {sinnerIcon && <img className="card-summary-sinner-icon" src={staticImageUrl(sinnerIcon)} alt={`${name} sinner icon`} />}
     </div>
 }
 

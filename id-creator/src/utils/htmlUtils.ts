@@ -1,6 +1,7 @@
 import sanitizeHtml, { type IOptions, type Transformer } from "sanitize-html"
 import { convert } from "html-to-text"
 import { CardHtmlAttribute } from "config/cardHtml"
+import { storedStaticImagePath } from "utils/image/staticImageUrl"
 
 const RICH_TEXT_TAGS = [
     "p", "div", "br", "span", "b", "strong", "i", "em", "u", "s", "strike",
@@ -38,6 +39,7 @@ const statusIconAlt = (src = ""): string => {
 
 const secureCardAttributes: Transformer = (tagName, attribs) => {
     const secured = secureAttributes(tagName, attribs)
+    if (tagName === "img" && secured.attribs.src) secured.attribs.src = storedStaticImagePath(secured.attribs.src)
     const classes = secured.attribs.class?.split(/\s+/) ?? []
     if (tagName !== "img" || !classes.includes("status-icon")) return secured
     return { tagName, attribs: { ...secured.attribs, alt: statusIconAlt(secured.attribs.src) } }

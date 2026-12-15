@@ -1,3 +1,5 @@
+jest.mock('config/env.client', () => ({ clientEnv: { assetUrl: 'https://assets.test' } }))
+
 import { sanitizeCardHtml, sanitizePostHtml, stripHtml } from './htmlUtils'
 
 const parse = (html: string) => {
@@ -125,6 +127,11 @@ describe('sanitizePostHtml', () => {
 })
 
 describe('sanitizeCardHtml', () => {
+    it('stores static image sources as site paths, not asset host urls', () => {
+        const html = '<img class="status-icon" src="https://assets.test/Images/status-effect/Burn.webp" alt="">'
+        expect(parse(sanitizeCardHtml(html)).querySelector('img')?.getAttribute('src')).toBe('/Images/status-effect/Burn.webp')
+    })
+
     it('keeps the attributes status-effect markup needs', () => {
         const html = '<span class="center-element" contenteditable="false" data-custom-coin-effect="coin-effect-1-custom-burn" style="color:red;"><img class="status-icon" src="/Images/status-effect/Burn.webp" alt="">Burn</span>'
         expect(normalize(sanitizeCardHtml(html))).toBe(normalize(html))

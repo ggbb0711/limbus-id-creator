@@ -4,19 +4,20 @@ import { CoinEffect, MAX_DRAWN_COINS, getCoinEffects } from "features/cardCreato
 import { assetPaths } from "features/cardCreator/utils/card/assetPaths";
 import { useStatusEffectData } from "features/cardCreator/contexts/StatusEffectContext";
 import { customCoinIdAt } from "features/cardCreator/utils/keywords/statusEffectIds";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 function Coin({ effect }: { effect: CoinEffect }): ReactElement {
     switch (effect.type) {
         case "unbreakable":
-            return <img src={assetPaths.coin.unbreakable} alt="Unbreakable coin" />
+            return <img src={staticImageUrl(assetPaths.coin.unbreakable)} alt="Unbreakable coin" />
         case "excision":
-            return <img src={assetPaths.coin.excision} alt="Excision coin" />
+            return <img src={staticImageUrl(assetPaths.coin.excision)} alt="Excision coin" />
         case "custom":
             return effect.imageSrc
-                ? <img className="custom-coin-icon" src={effect.imageSrc} alt={`${effect.name} coin`} />
+                ? <img className="custom-coin-icon" src={staticImageUrl(effect.imageSrc)} alt={`${effect.name} coin`} />
                 : <span className="custom-coin-fallback" style={{ color: effect.color }} title={effect.name}>{effect.name[0] ?? "?"}</span>
         default:
-            return <img src={assetPaths.coin.normal} alt="Coin" />
+            return <img src={staticImageUrl(assetPaths.coin.normal)} alt="Coin" />
     }
 }
 

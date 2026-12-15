@@ -3,6 +3,7 @@ import { FieldValues, Path } from "react-hook-form"
 import { SIN_AFFINITIES, Sin, SinKey, SinRecord, toSinKey } from "features/cardCreator/constants"
 import { RegisterNumber } from "features/cardCreator/hooks/useNumberRegister"
 import { assetPaths } from "features/cardCreator/utils/card/assetPaths"
+import { staticImageUrl } from "utils/image/staticImageUrl"
 
 export type SinRecordField<T> = { [K in keyof T]: T[K] extends SinRecord ? K : never }[keyof T] & string
 
@@ -20,7 +21,7 @@ export default function SinNumberInputs<T extends FieldValues>({ field, register
             const key = toSinKey(sin)
             const id = `${key}_${idSuffix}`
             return <div key={key} className={`input-container ${containerClassName}`}>
-                <label htmlFor={id}><img className="stat-icon" src={assetPaths.affinityBig(sin)} alt={sin} /></label>
+                <label htmlFor={id}><img className="stat-icon" src={staticImageUrl(assetPaths.affinityBig(sin))} alt={sin} /></label>
                 <div className="resistant-content">
                     <input type="number" id={id} className="input stat-page-input-border input-number"
                         style={colorFor ? { color: colorFor(key) } : undefined}

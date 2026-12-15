@@ -61,7 +61,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "assets:sync": "aws s3 sync public/Images s3://limbus-id-creator/static/Images --content-type image/webp --cache-control \"public, max-age=31536000, immutable\""
   },
   "browserslist": {
     "production": [

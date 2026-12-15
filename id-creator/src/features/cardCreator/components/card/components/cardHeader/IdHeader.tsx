@@ -2,6 +2,7 @@ import React, { ReactElement } from "react";
 import "./CardHeader.css"
 import { TraitTagValue } from "features/cardCreator/types/IIdInfo";
 import { CardLayout } from "features/cardCreator/constants";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 interface IdHeaderProps {
     title: string
@@ -33,11 +34,11 @@ export default function IdHeader({title, name, sinnerColor, rarity, traits, card
                 )}
             </div>
             <div className="center-element">
-                {cardLayout === "Vertical" && <img className="sinner-rarity-icon" src={rarity} alt={rarityAlt(rarity)} />}
+                {cardLayout === "Vertical" && <img className="sinner-rarity-icon" src={staticImageUrl(rarity)} alt={rarityAlt(rarity)} />}
                 <div className="name-field" style={{background:sinnerColor}}>
                     <p>{name}</p>
                 </div>
-                {cardLayout === "Horizontal" && <img className="sinner-rarity-icon" src={rarity} alt={rarityAlt(rarity)} />}
+                {cardLayout === "Horizontal" && <img className="sinner-rarity-icon" src={staticImageUrl(rarity)} alt={rarityAlt(rarity)} />}
             </div>
             <div className="center-element">
                 {traits.length > 0 && cardLayout === "Vertical" && (

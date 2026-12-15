@@ -4,6 +4,7 @@ import SplashArt from "../components/sinnerSplashArt/SplashArt";
 import SinnerStats from "../components/sinnerStats/SinnerStats";
 import { IIdInfo } from "features/cardCreator/types/IIdInfo";
 import { PreviewBodyProps } from "features/cardCreator/editors/CardEditorDefinition";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 export default function IdPreviewBody({ info, skills }: PreviewBodyProps<IIdInfo>): ReactElement {
     const header = <IdHeader title={info.title} name={info.name} sinnerColor={info.sinnerColor} rarity={info.rarity} traits={info.traits ?? []} cardLayout={info.cardLayout}/>
@@ -14,7 +15,7 @@ export default function IdPreviewBody({ info, skills }: PreviewBodyProps<IIdInfo
 
     if (info.cardLayout === "Vertical") {
         const verticalHeader = <div className="vertical-header-block">
-            {info.sinnerIcon && <img className="vertical-sinner-icon" src={info.sinnerIcon} alt="" />}
+            {info.sinnerIcon && <img className="vertical-sinner-icon" src={staticImageUrl(info.sinnerIcon)} alt="" />}
             {header}
         </div>
         return <>
