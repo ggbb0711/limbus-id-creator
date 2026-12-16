@@ -2,6 +2,8 @@ import React from "react";
 import type { Metadata, Viewport } from "next";
 import "styles/reset.css";
 import "styles/style.css";
+import "components/notFoundPage/NotFoundPage.css";
+import "components/errorBoundary/ErrorBoundary.css";
 import { mikodacs, rubik } from "styles/fonts";
 import { THEME_COLOR, siteMetadata } from "config/siteMetadata";
 import { GoogleAnalytics } from '@next/third-parties/google'
