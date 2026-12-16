@@ -1,6 +1,5 @@
 import { isThinPost } from "features/post/utils/isThinPost";
 import AdsenseScript from "components/ads/AdsenseScript";
-import PurifyDigitalAd from "components/ads/PurifyDigitalAd";
 import React from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -48,10 +47,7 @@ export default async function Page({ params }: PageProps<"/post/[postId]">) {
     const latestPosts = latest.ok ? latest.data.list.filter(p => !authorPostIds.has(p.id)).slice(0, POSTS_PER_SIDEBAR_SECTION) : []
 
     return <>
-        {!isThinPost(post) && <>
-            <AdsenseScript/>
-            <PurifyDigitalAd/>
-        </>}
+        {!isThinPost(post) && <AdsenseScript/>}
         <PostPage
             initialPost={post}
             initialComments={initialComments}

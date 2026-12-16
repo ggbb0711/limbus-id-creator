@@ -1,6 +1,9 @@
 import { cleanup, render } from '@testing-library/react'
 import PurifyDigitalAd from './PurifyDigitalAd'
 
+let mockPathname = '/'
+jest.mock('next/navigation', () => ({ usePathname: () => mockPathname }))
+
 const AD_UNIT_PATH = '/23368375120/1044__limbus-company-id-creator.com__default__InFold'
 const AD_DIV_ID = 'div-gpt-ad-limbus-company-id-creatorcomInFold'
 
@@ -11,11 +14,12 @@ function runQueuedCommands() {
 function fakeGoogletag() {
     const slot = { addService: jest.fn() }
     slot.addService.mockReturnValue(slot)
-    const pubads = { collapseEmptyDivs: jest.fn() }
+    const pubads = {}
     const tag = {
         cmd: [] as Array<() => void>,
         defineSlot: jest.fn().mockReturnValue(slot),
         pubads: jest.fn().mockReturnValue(pubads),
+        setConfig: jest.fn(),
         enableServices: jest.fn(),
         display: jest.fn(),
         destroySlots: jest.fn(),
@@ -26,6 +30,7 @@ function fakeGoogletag() {
 describe('PurifyDigitalAd', () => {
     afterEach(() => {
         cleanup()
+        mockPathname = '/'
         Reflect.deleteProperty(window, 'googletag')
     })
 
@@ -52,7 +57,7 @@ describe('PurifyDigitalAd', () => {
         runQueuedCommands()
         expect(tag.defineSlot).toHaveBeenCalledWith(AD_UNIT_PATH, [1, 1], AD_DIV_ID)
         expect(slot.addService).toHaveBeenCalledWith(pubads)
-        expect(pubads.collapseEmptyDivs).toHaveBeenCalled()
+        expect(tag.setConfig).toHaveBeenCalledWith({ collapseDiv: 'ON_NO_FILL' })
         expect(tag.enableServices).toHaveBeenCalled()
         expect(tag.display).toHaveBeenCalledWith(AD_DIV_ID)
     })
@@ -74,5 +79,18 @@ describe('PurifyDigitalAd', () => {
         unmount()
         runQueuedCommands()
         expect(tag.destroySlots).toHaveBeenCalledWith([slot])
+    })
+
+    it('replaces the slot when the route changes', () => {
+        const { tag, slot } = fakeGoogletag()
+        window.googletag = tag
+        const { rerender } = render(<PurifyDigitalAd/>)
+        runQueuedCommands()
+        tag.cmd = { push: (command: () => void) => { command(); return 0 } } as unknown as Array<() => void>
+        mockPathname = '/forum'
+        rerender(<PurifyDigitalAd/>)
+        expect(tag.destroySlots).toHaveBeenCalledWith([slot])
+        expect(tag.defineSlot).toHaveBeenCalledTimes(2)
+        expect(tag.display).toHaveBeenCalledTimes(2)
     })
 })
