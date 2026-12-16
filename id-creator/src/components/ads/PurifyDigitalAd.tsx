@@ -55,6 +55,6 @@ export default function PurifyDigitalAd(): ReactElement {
 
     return <>
         <Script src={GPT_SRC} strategy="afterInteractive"/>
-        <div id={AD_DIV_ID} style={{ width: AD_SIZE[0], height: AD_SIZE[1] }}/>
+        <div id={AD_DIV_ID} style={{ position: "fixed", left: 0, bottom: 0, width: AD_SIZE[0], height: AD_SIZE[1] }}/>
     </>
 }
