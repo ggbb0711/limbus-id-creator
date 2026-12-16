@@ -1,5 +1,4 @@
 import AdsenseScript from "components/ads/AdsenseScript";
-import PurifyDigitalAd from "components/ads/PurifyDigitalAd";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import BlogPostPage from "features/blog/BlogPostPage";
@@ -30,7 +29,6 @@ export default async function Page({ params }: PageProps<"/blog/[slug]">) {
     const otherPosts = getAllPosts().filter((p) => p.slug !== slug)
     return <>
         <AdsenseScript/>
-        <PurifyDigitalAd/>
         <BlogPostPage post={post} headings={getHeadings(post.content)} otherPosts={otherPosts} />
     </>
 }
