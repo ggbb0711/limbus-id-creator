@@ -58,6 +58,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "deploy": "sst deploy --stage production",
+    "deploy:preview": "sst deploy --stage preview",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "next typegen && tsc --noEmit",
@@ -87,6 +89,7 @@
     "globals": "^17.2.0",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
+    "sst": "4.17.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.54.0"
   }

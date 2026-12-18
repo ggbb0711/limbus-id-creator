@@ -73,6 +73,8 @@ AWS_ACCESS_KEY=<your-aws-access-key>
 AWS_SECRET_KEY=<your-aws-secret-key>
 ```
 
+`FrontendUri` accepts several addresses separated by commas.
+
 Both `.env` files are gitignored — never commit real secrets to them.
 
 ### 3. Start infrastructure and run migrations

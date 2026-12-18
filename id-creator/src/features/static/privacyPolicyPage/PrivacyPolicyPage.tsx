@@ -95,7 +95,7 @@ export default function PrivacyPolicyPage() {
                     <p className="legal-text">We share information only with the providers that help us run the site:</p>
                     <ul className="legal-list">
                         <li>Netlify: website hosting</li>
-                        <li>Amazon Web Services: storage of uploaded images</li>
+                        <li>Amazon Web Services: website hosting and storage of uploaded images</li>
                         <li>Google: sign-in, analytics and advertising</li>
                         <li>Monumetric and its advertising partners: advertising</li>
                         <li>Purify Digital and its advertising partners: advertising</li>

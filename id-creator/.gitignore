@@ -1,4 +1,3 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
 .claude
@@ -28,6 +27,11 @@ yarn-error.log*
 plan.md
 
 .next/
+.open-next/
+.sst/
+sst-env.d.ts
+.env.production
+.env.preview
 tsconfig.tsbuildinfo
 next-env.d.ts
 # Local Netlify folder
