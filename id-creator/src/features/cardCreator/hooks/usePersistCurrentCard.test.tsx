@@ -9,6 +9,9 @@ import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
 import { indexDB } from 'features/cardCreator/utils/save/indexDB'
 import { usePersistCurrentCard } from './usePersistCurrentCard'
 import { CARD_EDITORS } from 'features/cardCreator/editors/cardEditors'
+import { setCredentials } from 'stores/slices/AuthSlice'
+import { SaveLocation } from 'features/cardCreator/constants'
+import { idEditor } from 'features/cardCreator/editors/idEditor'
 import { CardKind } from 'features/cardCreator/editors/CardEditorDefinition'
 
 jest.mock('config/env.client', () => {
@@ -16,8 +19,7 @@ jest.mock('config/env.client', () => {
     return { ...actual, appConfig: { ...actual.appConfig, timing: { ...actual.appConfig.timing, autosaveDebounceMs: 20 } } }
 })
 
-const setup = (kind: CardKind) => {
-    const store = makeStore()
+const setup = (kind: CardKind, store = makeStore()) => {
     const wrapper = ({ children }: { children: React.ReactNode }) => <Provider store={store}>{children}</Provider>
     const hook = renderHook(() => usePersistCurrentCard(CARD_EDITORS[kind]), { wrapper })
     return { store, ...hook }
@@ -69,5 +71,57 @@ describe('usePersistCurrentCard', () => {
         await waitFor(async () => expect((await indexDB.currIdSave.get(1))?.title).toBe('three'))
         expect(put).toHaveBeenCalledTimes(1)
         expect(put).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'three', localSaveId: 1 }))
+    })
+
+    describe('the open save', () => {
+        const save = { id: 's1', name: 'My save', saveTime: 'T1', userId: 'me' }
+        const logIn = (store: ReturnType<typeof makeStore>) =>
+            store.dispatch(setCredentials({ accessToken: 't', user: { id: 'me', userEmail: '', userName: '', userIcon: '' } }))
+        const stored = () => indexDB.currIdSave.get(1)
+
+        async function openSaveThenRefresh({ edit }: { edit: boolean }) {
+            const before = setup('id')
+            await waitFor(() => expect(before.result.current).toBe(true))
+            act(() => {
+                before.store.dispatch(idEditor.loadSave(createIdInfo({ title: 'Loaded' }), SaveLocation.Cloud, save))
+                if (edit) before.store.dispatch(idEditor.updateBaseField('title', 'Edited'))
+            })
+            await waitFor(async () => expect((await stored())?.activeSaves?.Cloud?.id).toBe('s1'))
+            before.unmount()
+            const after = setup('id')
+            await waitFor(() => expect(after.result.current).toBe(true))
+            return after
+        }
+
+        it.each([
+            ['unedited', false, 'Loaded'],
+            ['edited', true, 'Edited'],
+        ])('comes back with an %s card after a refresh once logged in', async (_, edit, title) => {
+            const { store } = await openSaveThenRefresh({ edit })
+            expect(idEditor.selectActiveSave(store.getState(), SaveLocation.Cloud)).toBeNull()
+
+            act(() => { logIn(store) })
+
+            expect(idEditor.selectActiveSave(store.getState(), SaveLocation.Cloud)).toMatchObject(save)
+            expect(idEditor.selectInfo(store.getState()).title).toBe(title)
+            expect(idEditor.selectIsUnsaved(store.getState(), SaveLocation.Cloud)).toBe(edit)
+        })
+
+        it('is forgotten after the card is reset', async () => {
+            const { store } = await openSaveThenRefresh({ edit: false })
+            act(() => { store.dispatch(idEditor.reset()) })
+            await waitFor(async () => expect((await stored())?.activeSaves?.Cloud).toBeNull())
+        })
+
+        it('keeps a save finished while the editor was closed', async () => {
+            const { store, unmount } = await openSaveThenRefresh({ edit: false })
+            unmount()
+            store.dispatch(idEditor.markSaved({ location: SaveLocation.Cloud, save: { ...save, id: 's2' }, savedHash: '' }))
+
+            const { result } = setup('id', store)
+            await waitFor(() => expect(result.current).toBe(true))
+
+            expect(idEditor.selectActiveSaves(store.getState()).Cloud?.id).toBe('s2')
+        })
     })
 })

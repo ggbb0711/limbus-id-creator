@@ -8,6 +8,7 @@ import { savesTable } from 'features/cardCreator/utils/save/indexDB'
 import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
 import { PrepareOptions } from 'features/cardCreator/utils/save/prepareCloudSave'
 import { makeStore } from 'stores/AppStore'
+import { setCredentials } from 'stores/slices/AuthSlice'
 import { ImageUploadError } from 'utils/image/uploadImages'
 import { overwriteAnyway, registerCaptureTarget, requestRename, requestSave, retrySaveJob } from './runCloudSave'
 
@@ -40,6 +41,7 @@ const conflict = { status: 409, data: { errorCode: 'SAVE_CONFLICT' } }
 
 function setup() {
     const store = makeStore()
+    store.dispatch(setCredentials({ accessToken: 't', user: { id: 'me', userEmail: '', userName: '', userIcon: '' } }))
     store.dispatch(idEditor.setInfo({ ...idEditor.selectInfo(store.getState()), title: 'Original' }))
     return store
 }
@@ -142,7 +144,7 @@ describe('runCloudSave', () => {
 
     it('sends the last known save time, and on a conflict overwrites without it when asked', async () => {
         const store = setup()
-        store.dispatch(idEditor.markSaved({ location: SaveLocation.Cloud, save: { id: 's1', name: 'My save', saveTime: 'T0' }, savedHash: '' }))
+        store.dispatch(idEditor.markSaved({ location: SaveLocation.Cloud, save: { id: 's1', userId: 'me', name: 'My save', saveTime: 'T0' }, savedHash: '' }))
         mockUpdate.mockRejectedValueOnce(conflict)
 
         await store.dispatch(cloudSave())
@@ -207,7 +209,7 @@ describe('runCloudSave', () => {
 
         const saving = store.dispatch(cloudSave())
         await new Promise(resolve => setTimeout(resolve, 0))
-        store.dispatch(idEditor.loadSave(createIdInfo({ title: 'Other' }), SaveLocation.Cloud, { id: 's9', name: 'Other' }))
+        store.dispatch(idEditor.loadSave(createIdInfo({ title: 'Other' }), SaveLocation.Cloud, { id: 's9', userId: 'me', name: 'Other' }))
         upload.resolve()
         await saving
 
@@ -223,7 +225,7 @@ describe('runCloudSave', () => {
 
         const saving = store.dispatch(cloudSave())
         await new Promise(resolve => setTimeout(resolve, 0))
-        store.dispatch(idEditor.loadSave(createIdInfo({ title: 'Reloaded' }), SaveLocation.Cloud, { id: 's1', name: 'My save', saveTime: 'OLD' }))
+        store.dispatch(idEditor.loadSave(createIdInfo({ title: 'Reloaded' }), SaveLocation.Cloud, { id: 's1', userId: 'me', name: 'My save', saveTime: 'OLD' }))
         upload.resolve()
         await saving
 
@@ -239,7 +241,7 @@ describe('runCloudSave', () => {
         const first = store.dispatch(cloudSave({ saveId: 's0' }))
         await new Promise(resolve => setTimeout(resolve, 0))
         await store.dispatch(cloudSave())
-        store.dispatch(idEditor.loadSave(createIdInfo({ title: 'Other' }), SaveLocation.Cloud, { id: 's9', name: 'Other' }))
+        store.dispatch(idEditor.loadSave(createIdInfo({ title: 'Other' }), SaveLocation.Cloud, { id: 's9', userId: 'me', name: 'Other' }))
         upload.resolve()
         await first
 
@@ -249,7 +251,7 @@ describe('runCloudSave', () => {
 
     it('keeps a rename that finished before a queued overwrite', async () => {
         const store = setup()
-        store.dispatch(idEditor.markSaved({ location: SaveLocation.Cloud, save: { id: 's1', name: 'Old' }, savedHash: '' }))
+        store.dispatch(idEditor.markSaved({ location: SaveLocation.Cloud, save: { id: 's1', userId: 'me', name: 'Old' }, savedHash: '' }))
         const rename = deferred<void>()
         mockRename.mockImplementationOnce(() => rename.promise)
 

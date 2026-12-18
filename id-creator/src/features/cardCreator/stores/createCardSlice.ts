@@ -9,17 +9,25 @@ export interface SaveRef {
     id: string
     name: string
     saveTime?: string
+    userId?: string
 }
 
 export interface ActiveSave extends SaveRef {
     savedHash: string
 }
 
+export type ActiveSaves = Record<SaveLocation, ActiveSave | null>
+
 export interface CardState<T> {
     value: T
     loadId: number
-    activeSaves: Record<SaveLocation, ActiveSave | null>
+    activeSaves: ActiveSaves
     saveLocation: SaveLocation | null
+}
+
+export interface RestoreCardPayload<T> {
+    info: T
+    activeSaves: ActiveSaves
 }
 
 export interface LoadSavePayload<T> {
@@ -54,7 +62,7 @@ export interface FieldUpdate<T> {
     value: T[CardField<T>]
 }
 
-const noActiveSaves = (): Record<SaveLocation, ActiveSave | null> => ({ [SaveLocation.Cloud]: null, [SaveLocation.Local]: null })
+export const noActiveSaves = (): ActiveSaves => ({ [SaveLocation.Cloud]: null, [SaveLocation.Local]: null })
 
 export const createCardState = <T>(value: T): CardState<T> => ({ value, loadId: 0, activeSaves: noActiveSaves(), saveLocation: null })
 
@@ -67,6 +75,7 @@ export interface SkillActions {
 
 export interface CardSliceActions<T> extends SkillActions {
     loadInfo(info: T): UnknownAction
+    restoreCard(payload: RestoreCardPayload<T>): UnknownAction
     loadSave(payload: LoadSavePayload<T>): UnknownAction
     markSaved(payload: MarkSavedPayload): UnknownAction
     renameActiveSave(payload: RenameSavePayload): UnknownAction
@@ -82,6 +91,11 @@ export function createCardReducers<T extends ICardInfoBase>(createDefault: () =>
         loadInfo(state: CardState<T>, action: PayloadAction<T>) {
             state.value = action.payload
             state.loadId += 1
+        },
+        restoreCard(state: CardState<T>, action: PayloadAction<RestoreCardPayload<T>>) {
+            state.value = action.payload.info
+            state.loadId += 1
+            state.activeSaves = action.payload.activeSaves
         },
         loadSave(state: CardState<T>, action: PayloadAction<LoadSavePayload<T>>) {
             const { info, location, save } = action.payload
