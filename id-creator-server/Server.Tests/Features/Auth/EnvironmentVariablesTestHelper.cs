@@ -10,9 +10,11 @@ namespace Server.Tests.Features.Auth
             int sessionExpiredDay = 7,
             string googleClientId = "test-google-client-id",
             string googleClientSecret = "test-google-client-secret",
-            string googleRedirectUri = "https://example.com/oauth/callback") => new()
+            string googleRedirectUri = "https://example.com/oauth/callback",
+            string? frontendPreviewUri = null) => new()
         {
             FrontendUri = "https://example.com",
+            FrontendPreviewUri = frontendPreviewUri,
             Mode = "Test",
             DefaultConnection = "test-connection",
             RemoteConnection = null,
