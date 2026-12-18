@@ -56,6 +56,7 @@ SessionExpiredDay=14
 COOKIESESSION_DOMAIN=localhost
 DefaultConnection=Host=localhost;Port=9000;Database=LimbusCompanyIDMaker;Username=postgres;Password=password123
 FrontendUri=http://localhost:3000
+FrontendPreviewUri=<optional-second-allowed-origin>
 CookieSessionProtectorSecret=<random-secret-string>
 
 RABBITMQ_HOST=localhost

@@ -47,7 +47,7 @@ builder.Services.AddCors(options=>
     options.AddPolicy("AllowOrigin",
     policy=>
     {
-        policy.WithOrigins(env.FrontendUri)
+        policy.WithOrigins(env.AllowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
