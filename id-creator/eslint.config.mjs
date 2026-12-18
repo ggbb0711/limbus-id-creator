@@ -30,7 +30,7 @@ export default defineConfig([
   // Includes react, react-hooks, @next/next and typescript-eslint rules
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "build/**", "next-env.d.ts", "StatusEffectScrapping/**"]),
+  globalIgnores([".next/**", ".open-next/**", ".sst/**", "sst.config.ts", "build/**", "next-env.d.ts", "StatusEffectScrapping/**"]),
   {
     plugins: {
       "check-file": checkFile,

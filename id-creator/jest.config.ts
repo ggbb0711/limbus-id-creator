@@ -11,8 +11,8 @@ const config: Config = {
   moduleNameMapper: {
     ...Object.fromEntries(aliases.map(a => [`^${a}/(.*)$`, `<rootDir>/src/${a}/$1`])),
   },
-  testPathIgnorePatterns: ['/node_modules/', '/.next/', '/StatusEffectScrapping/'],
-  modulePathIgnorePatterns: ['<rootDir>/StatusEffectScrapping/'],
+  testPathIgnorePatterns: ['/node_modules/', '/.next/', '/.open-next/', '/.sst/', '/StatusEffectScrapping/'],
+  modulePathIgnorePatterns: ['<rootDir>/.next/', '<rootDir>/.open-next/', '<rootDir>/.sst/', '<rootDir>/StatusEffectScrapping/'],
 }
 
 const ESM_PACKAGES = ['github-slugger', 'file-type', 'strtok3', 'token-types', '@tokenizer/inflate', 'uint8array-extras', '@borewit/text-codec']

@@ -9,6 +9,9 @@
     "frontend:test": "npm test --prefix id-creator",
     "frontend:lint": "npm run lint --prefix id-creator",
     "frontend:lint:fix": "npm run lint:fix --prefix id-creator",
+    "frontend:deploy": "npm run deploy --prefix id-creator",
+    "frontend:deploy:preview": "npm run deploy:preview --prefix id-creator",
+    "frontend:deploy:preview:teardown": "npm run deploy:preview:teardown --prefix id-creator",
     "frontend:assets:sync": "npm run assets:sync --prefix id-creator",
 
     "backend:install": "cd id-creator-server/Server && dotnet restore",
