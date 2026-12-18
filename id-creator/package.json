@@ -60,6 +60,7 @@
     "start": "next start",
     "deploy": "sst deploy --stage production",
     "deploy:preview": "sst deploy --stage preview",
+    "deploy:preview:teardown": "npx sst remove --stage preview",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "next typegen && tsc --noEmit",
