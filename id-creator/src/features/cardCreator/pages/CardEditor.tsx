@@ -13,6 +13,8 @@ import { useCardDomRef } from 'features/cardCreator/contexts/CardDomRefContext';
 import CardEditorContext from 'features/cardCreator/editors/CardEditorContext';
 import { CardEditorDefinition } from 'features/cardCreator/editors/CardEditorDefinition';
 import { usePersistCurrentCard } from 'features/cardCreator/hooks/usePersistCurrentCard';
+import { useCheckRestoredSave } from 'features/cardCreator/hooks/useCheckRestoredSave';
+import ConfirmDialog from 'components/ui/confirmDialog/ConfirmDialog';
 import { useAppDispatch, useAppSelector } from 'stores/AppStore';
 import { StatusEffectPopupProvider } from 'features/cardCreator/contexts/StatusEffectPopupContext';
 import SectionErrorBoundary from "components/errorBoundary/SectionErrorBoundary";
@@ -28,7 +30,8 @@ export default function CardEditor({ editor }: { editor: CardEditorDefinition })
     const [isResetMenuActive, setResetMenuActive] = useState(false)
     const [activeTab, setActiveTab] = useState(-1)
 
-    usePersistCurrentCard(editor)
+    const isRestored = usePersistCurrentCard(editor)
+    const newerSave = useCheckRestoredSave(editor, isRestored)
     useBeforeUnloadWhileSaving()
     useEffect(() => registerCaptureTarget(editor.saveMode, domRef), [editor, domRef])
 
@@ -41,6 +44,11 @@ export default function CardEditor({ editor }: { editor: CardEditorDefinition })
         <SettingMenu/>
         <SaveToolbar/>
         <SaveStatusPill/>
+        {newerSave && <ConfirmDialog
+            message={`A newer version of "${newerSave.name}" is in the cloud. Update to it?`}
+            details={newerSave.isUnsaved ? ["Your unsaved changes to this card will be lost."] : []}
+            confirmLabel="Update" cancelLabel="Keep mine"
+            onConfirm={newerSave.update} onCancel={newerSave.keepMine}/>}
         <DragAndDroppableSkillPreviewLayer/>
         <StatusEffectPopupProvider customEffects={customEffects}>
             <div className={`editor-container`}>

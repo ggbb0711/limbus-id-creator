@@ -100,7 +100,7 @@ describe('SaveToolbar', () => {
         act(() => { store.dispatch(idEditor.updateBaseField('title', 'Edit')) })
         expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
-        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', userId: 'me', name: 'Loaded' })) })
         expect(screen.getByRole('button', { name: 'Rename save' })).toBeInTheDocument()
         expect(screen.queryByRole('status')).not.toBeInTheDocument()
         act(() => { store.dispatch(idEditor.updateBaseField('title', 'Edit')) })
@@ -109,7 +109,7 @@ describe('SaveToolbar', () => {
 
     it('overwrites the active cloud save on Ctrl+S without a dialog', () => {
         const { store } = setup()
-        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded', saveTime: 'T' })) })
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', userId: 'me', name: 'Loaded', saveTime: 'T' })) })
 
         const event = pressSave()
 
@@ -134,7 +134,7 @@ describe('SaveToolbar', () => {
 
     it('always asks for a new name on Ctrl+Shift+S', () => {
         const { store } = setup()
-        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', userId: 'me', name: 'Loaded' })) })
 
         const event = pressSave(true)
 
@@ -153,7 +153,7 @@ describe('SaveToolbar', () => {
 
     it('ignores Ctrl+S while another dialog is open', () => {
         const { store } = setup()
-        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', userId: 'me', name: 'Loaded' })) })
         const modal = document.createElement('div')
         modal.setAttribute('aria-modal', 'true')
         document.body.appendChild(modal)
@@ -167,7 +167,7 @@ describe('SaveToolbar', () => {
 
     it('still saves on Ctrl+S when the only dialog on the page is closed and inert', () => {
         const { store } = setup()
-        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', userId: 'me', name: 'Loaded' })) })
         const closedSidebar = document.createElement('div')
         closedSidebar.setAttribute('inert', '')
         closedSidebar.innerHTML = '<div role="dialog" aria-modal="true"></div>'
@@ -181,7 +181,7 @@ describe('SaveToolbar', () => {
 
     it('renames the active save inline', () => {
         const { store } = setup()
-        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', userId: 'me', name: 'Loaded' })) })
         fireEvent.click(screen.getByRole('button', { name: 'Rename save' }))
         const input = screen.getByLabelText('Save name')
         fireEvent.change(input, { target: { value: 'New name' } })
@@ -202,7 +202,7 @@ describe('SaveToolbar', () => {
 
         function setupWithActiveSave() {
             const view = setup()
-            act(() => { view.store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', name: 'Loaded' })) })
+            act(() => { view.store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', userId: 'me', name: 'Loaded' })) })
             return view
         }
 

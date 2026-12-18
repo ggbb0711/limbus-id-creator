@@ -95,6 +95,7 @@ async function runSaveJob(job: SaveJob, context: JobContext, dispatch: AppDispat
         { uploadCache: context.uploaded, onProgress: (done, total) => dispatch(uploadProgressed({ id: job.id, done, total })) },
     )
     dispatch(commitStarted(job.id))
+    const userId = getState().auth.user?.id
     const active = context.editor.selectActiveSave(getState(), SaveLocation.Cloud)
     const isActive = active?.id === job.saveId
     const name = isActive ? active.name : job.name
@@ -106,7 +107,7 @@ async function runSaveJob(job: SaveJob, context: JobContext, dispatch: AppDispat
     if (context.editor.selectLoadId(getState()) === job.loadId) {
         dispatch(context.editor.markSaved({
             location: SaveLocation.Cloud,
-            save: { id: job.saveId, name, saveTime: saved.saveTime },
+            save: { id: job.saveId, name, saveTime: saved.saveTime, userId },
             savedHash: hashCard(snapshot),
         }))
     } else if (current?.id === job.saveId) {

@@ -161,7 +161,7 @@ export default function SaveCloudMenu():ReactElement{
     async function loadSave(saveId: string) {
         try {
             const result = await triggerGetSave({ saveId, saveMode }).unwrap()
-            dispatch(editor.loadSave(result.saveInfo, SaveLocation.Cloud, { id: result.id, name: result.name, saveTime: result.saveTime }))
+            dispatch(editor.loadSave(result.saveInfo, SaveLocation.Cloud, { id: result.id, name: result.name, saveTime: result.saveTime, userId: loginUser?.id }))
             dispatch(closeSettingMenu())
         } catch (error) {
             addAlert("Failure", getApiErrorMessage(error, "Couldn't load the save"))

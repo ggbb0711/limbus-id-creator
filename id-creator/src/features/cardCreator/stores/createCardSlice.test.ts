@@ -7,6 +7,7 @@ import { SaveLocation } from 'features/cardCreator/constants'
 import { idEditor } from 'features/cardCreator/editors/idEditor'
 import { hashCard } from 'features/cardCreator/utils/save/hashCard'
 import { makeStore } from 'stores/AppStore'
+import { clearCredentials, setCredentials } from 'stores/slices/AuthSlice'
 
 const slice = createSlice({
     name: 'test',
@@ -90,16 +91,36 @@ describe('createCardReducers', () => {
 })
 
 describe('active save and unsaved state', () => {
-    const save = { id: 's1', name: 'Save', saveTime: 'T1' }
+    const save = { id: 's1', name: 'Save', saveTime: 'T1', userId: 'me' }
+    const logIn = (store: ReturnType<typeof makeStore>, id = 'me') =>
+        store.dispatch(setCredentials({ accessToken: 't', user: { id, userEmail: '', userName: '', userIcon: '' } }))
+    const makeLoggedInStore = () => {
+        const store = makeStore()
+        logIn(store)
+        return store
+    }
+
+    it('shows a cloud save only to the user it belongs to', () => {
+        const store = makeStore()
+        store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, save))
+        const activeId = () => idEditor.selectActiveSave(store.getState(), SaveLocation.Cloud)?.id
+        expect(activeId()).toBeUndefined()
+        logIn(store, 'other')
+        expect(activeId()).toBeUndefined()
+        logIn(store)
+        expect(activeId()).toBe('s1')
+        store.dispatch(clearCredentials())
+        expect(activeId()).toBeUndefined()
+    })
 
     it('is not unsaved without an active save, even after edits', () => {
-        const store = makeStore()
+        const store = makeLoggedInStore()
         store.dispatch(idEditor.updateBaseField('title', 'Edited'))
         expect(idEditor.selectIsUnsaved(store.getState(), SaveLocation.Cloud)).toBe(false)
     })
 
     it('becomes unsaved after an edit to a loaded save and clears after saving', () => {
-        const store = makeStore()
+        const store = makeLoggedInStore()
         store.dispatch(idEditor.loadSave(createIdInfo({ title: 'Loaded' }), SaveLocation.Cloud, save))
         expect(idEditor.selectIsUnsaved(store.getState(), SaveLocation.Cloud)).toBe(false)
         expect(idEditor.selectActiveSave(store.getState(), SaveLocation.Cloud)).toMatchObject(save)
@@ -112,7 +133,7 @@ describe('active save and unsaved state', () => {
     })
 
     it('keeps one active save per location and clears both on reset', () => {
-        const store = makeStore()
+        const store = makeLoggedInStore()
         store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Local, { id: 'l1', name: 'Local' }))
         store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, save))
         expect(idEditor.selectActiveSave(store.getState(), SaveLocation.Local)?.id).toBe('l1')
@@ -124,7 +145,7 @@ describe('active save and unsaved state', () => {
     })
 
     it('renames and forgets only the matching active save', () => {
-        const store = makeStore()
+        const store = makeLoggedInStore()
         store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, save))
         store.dispatch(idEditor.renameActiveSave({ location: SaveLocation.Cloud, id: 'other', name: 'X' }))
         store.dispatch(idEditor.forgetActiveSave({ location: SaveLocation.Cloud, id: 'other' }))
