@@ -9,7 +9,7 @@ import { THEME_COLOR, siteMetadata } from "config/siteMetadata";
 import { GoogleAnalytics } from '@next/third-parties/google'
 import Providers from "./providers";
 import { clientEnv } from "config/env.client";
-import PurifyDigitalAd from "components/ads/PurifyDigitalAd";
+import FooterAd from "components/ads/FooterAd";
 
 export const metadata: Metadata = siteMetadata
 
@@ -27,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </head>
         <body>
           <Providers>{children}</Providers>
-          <PurifyDigitalAd/>
+          <FooterAd/>
         </body>
         {clientEnv.gaId && <GoogleAnalytics gaId={clientEnv.gaId}/>}
       </html>

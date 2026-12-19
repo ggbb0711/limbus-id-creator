@@ -1,4 +1,6 @@
 import AdsenseScript from "components/ads/AdsenseScript";
+import MonumetricAd from "components/ads/MonumetricAd";
+import { MonumetricUnit } from "components/ads/monumetricUnits";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import BlogPostPage from "features/blog/BlogPostPage";
@@ -29,6 +31,7 @@ export default async function Page({ params }: PageProps<"/blog/[slug]">) {
     const otherPosts = getAllPosts().filter((p) => p.slug !== slug)
     return <>
         <AdsenseScript/>
+        <MonumetricAd unit={MonumetricUnit.PillarLeft} className="pillar-ad"/>
         <BlogPostPage post={post} headings={getHeadings(post.content)} otherPosts={otherPosts} />
     </>
 }
