@@ -23,6 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <head>
           {/* Google site verification */}
           {clientEnv.googleSiteVerification && <meta name="google-site-verification" content={clientEnv.googleSiteVerification} />}
+          <script type="text/javascript" src="//monu.delivery/site/0/f/fd18d4-be8d-4fee-b977-3be2cc7a59b9.js" data-cfasync="false"></script>
         </head>
         <body>
           <Providers>{children}</Providers>
