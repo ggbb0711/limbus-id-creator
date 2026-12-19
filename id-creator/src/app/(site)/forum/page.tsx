@@ -1,4 +1,6 @@
 import AdsenseScript from "components/ads/AdsenseScript";
+import MonumetricAd from "components/ads/MonumetricAd";
+import { MonumetricUnit } from "components/ads/monumetricUnits";
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import ForumPage from "features/forum/forumPage/ForumPage";
@@ -32,6 +34,7 @@ export default async function Page() {
 
     return <>
         <AdsenseScript/>
+        <MonumetricAd unit={MonumetricUnit.PillarLeft} className="pillar-ad"/>
         <ForumIntro />
         <Suspense fallback={initialPosts ? <ForumPostsFallback posts={initialPosts.data.list} /> : <ForumLoading />}>
             <ForumPage initialPosts={initialPosts} />

@@ -267,6 +267,7 @@ button{
     display: flex;
     flex-flow: column;
     min-height: 100vh;
+    padding-bottom: var(--footer-ad-height, 0px);
 }
 
 .site-content{

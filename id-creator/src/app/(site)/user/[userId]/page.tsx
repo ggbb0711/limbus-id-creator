@@ -1,3 +1,5 @@
+import MonumetricAd from "components/ads/MonumetricAd";
+import { MonumetricUnit } from "components/ads/monumetricUnits";
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -28,9 +30,10 @@ export default async function Page({ params }: PageProps<"/user/[userId]">) {
     const user = await getUser(userId)
     if (!user) notFound()
     if (isUnavailable(user)) return <UnavailablePage code={user.code}/>
-    return (
+    return <>
+        <MonumetricAd unit={MonumetricUnit.PillarLeft} className="pillar-ad"/>
         <Suspense fallback={<div className="page-container"><div className="page-content"><UserProfileLoading /></div></div>}>
             <UserPage initialUser={{ ...user, owned: false }} />
         </Suspense>
-    )
+    </>
 }

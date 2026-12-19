@@ -697,8 +697,3 @@ smartyads.com, 217, RESELLER, fd2bde0ff2e62c5d
 INVENTORYPARTNERDOMAIN=monumetric.com
 
 google.com, pub-2161757435040376, DIRECT, f08c47fec0942fa0
-purifydigital.com, 1044, DIRECT
-infolinks.com, 3437183, direct
-google.com, pub-4679359681480144, reseller, f08c47fec0942fa0
-tritondigital.com, 251385, reseller, 19b4454d0b87b58b
-google.com, pub-2776948722595256, reseller, f08c47fec0942fa0
