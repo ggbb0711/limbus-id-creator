@@ -1,5 +1,6 @@
 "use client"
 import React, { ReactElement, useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { reportError } from "utils/reportError";
 import { MONUMETRIC_UNIT_MEDIA, MonumetricUnit } from "./monumetricUnits";
 import "./MonumetricAd.css";
 
@@ -21,9 +22,13 @@ function announceNavigation() {
     setTimeout(() => window.dispatchEvent(new Event(NAVIGATED_EVENT)))
 }
 
-function watchNavigation(tag: MonumetricTag) {
+let watchedSpa: MonumetricTag["spa"]
+
+function watchNavigation({ spa }: MonumetricTag) {
+    if (!spa || spa === watchedSpa) return
+    watchedSpa = spa
     const pushState = window.history.pushState
-    tag.spa?.setCallback(announceNavigation)
+    spa.setCallback(announceNavigation)
     const adPushState = window.history.pushState
     if (adPushState === pushState) return
     window.history.pushState = function (...args) {
@@ -39,11 +44,15 @@ function requestAd(unit: MonumetricUnit) {
     const tag = window.$MMT = window.$MMT || {}
     const commands: Array<() => void> = []
     tag.cmd = tag.cmd || commands
-    tag.cmd.push(() => {
-        if (!window.$MMT) return
-        watchNavigation(window.$MMT)
-        window.$MMT.display?.slots.push([unit])
-    })
+    try {
+        tag.cmd.push(() => {
+            if (!window.$MMT) return
+            watchNavigation(window.$MMT)
+            window.$MMT.display?.slots.push([unit])
+        })
+    } catch (error) {
+        reportError(error, { context: "monumetric", extra: { unit } })
+    }
 }
 
 function keepRemovedSlotsParented(records: MutationRecord[]) {
