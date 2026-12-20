@@ -10,6 +10,7 @@ import { GoogleAnalytics } from '@next/third-parties/google'
 import Providers from "./providers";
 import { clientEnv } from "config/env.client";
 import FooterAd from "components/ads/FooterAd";
+import MonumetricScript from "components/ads/MonumetricScript";
 
 export const metadata: Metadata = siteMetadata
 
@@ -23,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <head>
           {/* Google site verification */}
           {clientEnv.googleSiteVerification && <meta name="google-site-verification" content={clientEnv.googleSiteVerification} />}
-          <script async type="text/javascript" src="//monu.delivery/site/0/f/fd18d4-be8d-4fee-b977-3be2cc7a59b9.js" data-cfasync="false"></script>
+          <MonumetricScript/>
         </head>
         <body>
           <Providers>{children}</Providers>
