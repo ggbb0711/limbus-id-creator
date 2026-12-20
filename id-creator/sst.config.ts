@@ -31,6 +31,7 @@ export default $config({
 
         const site: sst.aws.Nextjs = new sst.aws.Nextjs('Site', {
             environment,
+            openNextVersion: '3.9.16',
             domain: domain
                 ? { name: domain, redirects: [`www.${domain}`], dns: sst.aws.dns({ override: true }) }
                 : undefined,
