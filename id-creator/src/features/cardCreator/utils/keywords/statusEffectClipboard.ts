@@ -1,7 +1,9 @@
 import { KeywordMap, toKeywordKey } from "features/cardCreator/utils/keywords/keywords"
 import { sanitizeCardHtml } from "utils/htmlUtils"
+import { CardHtmlAttribute } from "config/cardHtml"
+import { StatusEffectIdType, isStatusEffectId, parseStatusEffectId } from "features/cardCreator/utils/keywords/statusEffectIds"
 
-export const STATUS_EFFECT_SELECTOR = "[data-status-effect], span[contenteditable='false']"
+export const STATUS_EFFECT_SELECTOR = `[${CardHtmlAttribute.StatusEffect}], span[contenteditable='false']`
 
 const BLOCK_TAGS = new Set(["P", "DIV", "LI", "H1", "H2", "H3", "H4", "H5", "H6"])
 
@@ -9,7 +11,10 @@ const isElement = (node: Node): node is Element => node.nodeType === Node.ELEMEN
 
 export const isStatusEffect = (node: Node): boolean => isElement(node) && node.matches(STATUS_EFFECT_SELECTOR)
 
-export const statusEffectName = (node: Node): string => (node.textContent ?? "").replace(/\s+/g, " ").trim()
+export function statusEffectName(node: Node): string {
+    const text = (node.textContent ?? "").replace(/\s+/g, " ").trim()
+    return text || (isElement(node) ? node.getAttribute(CardHtmlAttribute.StatusEffectName)?.trim() ?? "" : "")
+}
 
 export function statusEffectNameFromHtml(html: string): string {
     const template = document.createElement("template")
@@ -57,12 +62,18 @@ export function selectionClipboard(selection: Selection | null): StatusEffectCli
     return { text: toPlainText(container, statusEffectName), html: container.innerHTML }
 }
 
-const statusHtmlOf = (el: Element) => sanitizeCardHtml(el.getAttribute("data-status-effect") ?? el.outerHTML)
+function statusHtmlOf(el: Element): string {
+    const attribute = el.getAttribute(CardHtmlAttribute.StatusEffect)
+    if (attribute === null) return sanitizeCardHtml(el.outerHTML)
+    return sanitizeCardHtml(attribute && !isStatusEffectId(attribute) ? attribute : el.innerHTML)
+}
 
 const keysByHtml = (matchList: KeywordMap) =>
     new Map(Object.keys(matchList).map(key => [sanitizeCardHtml(matchList[key]), key]))
 
 function findKeywordKey(el: Element, matchList: KeywordMap, byHtml: Map<string, string>): string | null {
+    const id = parseStatusEffectId(el.getAttribute(CardHtmlAttribute.StatusEffect) ?? "")
+    if (id?.type === StatusEffectIdType.Base && Object.hasOwn(matchList, id.key)) return id.key
     const exact = byHtml.get(statusHtmlOf(el))
     if (exact) return exact
     const byName = toKeywordKey(statusEffectName(el))

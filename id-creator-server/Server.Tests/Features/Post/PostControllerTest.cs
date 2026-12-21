@@ -47,10 +47,12 @@ namespace Server.Tests.Features.Post
                 Title = "New Post",
                 Cards = [new PostCardRequestDTO { SaveId = Guid.NewGuid(), Kind = PostCardKind.Identity }, new PostCardRequestDTO { SaveId = Guid.NewGuid(), Kind = PostCardKind.Ego }],
             };
+            var idPreview = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "https://img/id.png" };
+            var egoPreview = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "https://img/ego.png" };
             var cards = new List<PostCard>
             {
-                new() { Position = 0, Kind = PostCardKind.Identity, ImageUrl = "https://img/id.png" },
-                new() { Position = 1, Kind = PostCardKind.Ego, ImageUrl = "https://img/ego.png" },
+                new() { Position = 0, Kind = PostCardKind.Identity, PreviewId = idPreview.Id, Preview = idPreview },
+                new() { Position = 1, Kind = PostCardKind.Ego, PreviewId = egoPreview.Id, Preview = egoPreview },
             };
             var mappedPost = new PostModel();
             var addedPost = new PostModel { Id = Guid.NewGuid() };
@@ -72,7 +74,7 @@ namespace Server.Tests.Features.Post
 
             Assert.Equal(userId, mappedPost.UserId);
             Assert.Same(cards, mappedPost.Cards);
-            Assert.Equal(["https://img/id.png", "https://img/ego.png"], mappedPost.ImageAttaches.Select(i => i.Url));
+            Assert.Equal([idPreview.Id, egoPreview.Id], mappedPost.Images.OrderBy(i => i.Position).Select(i => i.ImageObjId));
             var okResult = Assert.IsType<OkObjectResult>(result.Result);
             Assert.Equivalent(ApiResponse<PostResponseDTO>.Ok(responseDto, "Post created successfully"), okResult.Value);
             postService.Verify(s => s.CreatePost(mappedPost), Times.Once);
@@ -235,6 +237,8 @@ namespace Server.Tests.Features.Post
             postService.Setup(s => s.FindPosts(option)).ReturnsAsync([]);
             postService.Setup(s => s.GetPostCount(option)).Returns(5);
             postService.Setup(s => s.GetPostIdsWithCards(It.IsAny<IReadOnlyCollection<Guid>>())).ReturnsAsync([]);
+            postViewService.Setup(s => s.GetViewCounts(It.IsAny<IReadOnlyCollection<Guid>>())).ReturnsAsync([]);
+            commentService.Setup(s => s.GetCommentCounts(It.IsAny<IReadOnlyCollection<Guid>>())).ReturnsAsync([]);
 
             var controller = CreateController(postService, postViewService, commentService, mapper);
 
@@ -258,10 +262,10 @@ namespace Server.Tests.Features.Post
             var commentService = new Mock<ICommentService>();
             postService.Setup(s => s.FindPosts(option)).ReturnsAsync([post1, post2]);
             postService.Setup(s => s.GetPostCount(option)).Returns(2);
-            postViewService.Setup(s => s.GetViewCount(post1.Id)).Returns(10);
-            postViewService.Setup(s => s.GetViewCount(post2.Id)).Returns(20);
-            commentService.Setup(s => s.GetCommentCount(post1.Id)).Returns(3);
-            commentService.Setup(s => s.GetCommentCount(post2.Id)).Returns(4);
+            postViewService.Setup(s => s.GetViewCounts(It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { post1.Id, post2.Id }))))
+                .ReturnsAsync(new Dictionary<Guid, int> { [post1.Id] = 10, [post2.Id] = 20 });
+            commentService.Setup(s => s.GetCommentCounts(It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { post1.Id, post2.Id }))))
+                .ReturnsAsync(new Dictionary<Guid, int> { [post1.Id] = 3, [post2.Id] = 4 });
             postService.Setup(s => s.GetPostIdsWithCards(It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { post1.Id, post2.Id }))))
                 .ReturnsAsync([post2.Id]);
             var realMapper = new MapperConfiguration(cfg => cfg.AddProfile<PostProfile>()).CreateMapper();
@@ -284,6 +288,40 @@ namespace Server.Tests.Features.Post
             Assert.Equal(20, second.ViewCount);
             Assert.Equal(4, second.CommentCount);
             Assert.True(second.HasCards);
+            postViewService.Verify(s => s.GetViewCount(It.IsAny<Guid>()), Times.Never);
+            commentService.Verify(s => s.GetCommentCount(It.IsAny<Guid>()), Times.Never);
+            postViewService.Verify(s => s.GetViewCounts(It.IsAny<IReadOnlyCollection<Guid>>()), Times.Once);
+            commentService.Verify(s => s.GetCommentCounts(It.IsAny<IReadOnlyCollection<Guid>>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task GetPosts_DefaultsCountsToZero_WhenPostHasNoViewsOrComments()
+        {
+            var option = new SearchPostOption();
+            var post = new PostModel { Id = Guid.NewGuid() };
+
+            var postService = new Mock<IPostService>();
+            var postViewService = new Mock<IPostViewService>();
+            var commentService = new Mock<ICommentService>();
+            postService.Setup(s => s.FindPosts(option)).ReturnsAsync([post]);
+            postService.Setup(s => s.GetPostCount(option)).Returns(1);
+            postService.Setup(s => s.GetPostIdsWithCards(It.IsAny<IReadOnlyCollection<Guid>>())).ReturnsAsync([]);
+            postViewService.Setup(s => s.GetViewCounts(It.IsAny<IReadOnlyCollection<Guid>>())).ReturnsAsync([]);
+            commentService.Setup(s => s.GetCommentCounts(It.IsAny<IReadOnlyCollection<Guid>>())).ReturnsAsync([]);
+            var realMapper = new MapperConfiguration(cfg => cfg.AddProfile<PostProfile>()).CreateMapper();
+            var mapper = new Mock<IMapper>();
+            mapper.Setup(m => m.Map(It.IsAny<object>(), It.IsAny<Action<IMappingOperationOptions<object, PostListItemDTO>>>()))
+                .Returns((object source, Action<IMappingOperationOptions<object, PostListItemDTO>> opts) => realMapper.Map(source, opts));
+
+            var controller = CreateController(postService, postViewService, commentService, mapper);
+
+            var result = await controller.GetPosts(option);
+
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            var response = Assert.IsType<ApiResponse<PostListResponseDTO>>(okResult.Value);
+            var item = Assert.Single(response.Data!.List);
+            Assert.Equal(0, item.ViewCount);
+            Assert.Equal(0, item.CommentCount);
         }
 
         private static PostModel OwnedPost(Guid ownerId, params PostCard[] cards) =>
@@ -352,11 +390,11 @@ namespace Server.Tests.Features.Post
         public async Task UpdatePost_KeepsExistingCardsAndBuildsNewOnesInRequestOrder()
         {
             var userId = Guid.NewGuid();
-            var kept = new PostCard { Id = Guid.NewGuid(), Position = 0, ImageUrl = "kept" };
-            var dropped = new PostCard { Id = Guid.NewGuid(), Position = 1, ImageUrl = "dropped" };
+            var kept = new PostCard { Id = Guid.NewGuid(), Position = 0 };
+            var dropped = new PostCard { Id = Guid.NewGuid(), Position = 1 };
             var post = OwnedPost(userId, kept, dropped);
             var saveId = Guid.NewGuid();
-            var built = new PostCard { ImageUrl = "built" };
+            var built = new PostCard { Id = Guid.NewGuid() };
             var body = new PostUpdateRequestDTO
             {
                 Description = "New",

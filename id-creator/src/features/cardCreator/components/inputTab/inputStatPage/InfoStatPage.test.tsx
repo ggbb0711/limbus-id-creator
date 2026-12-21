@@ -14,8 +14,9 @@ beforeAll(() => {
     jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
 })
 
-function renderPage(editor: CardEditorDefinition) {
+function renderPage(editor: CardEditorDefinition, splashArt = '') {
     const store = makeStore()
+    store.dispatch(editor.updateBaseField('splashArt', splashArt))
     render(
         <Provider store={store}>
             <CardEditorContext.Provider value={editor}>
@@ -58,5 +59,12 @@ describe('InfoStatPage', () => {
         expect(editor.selectInfo(store.getState()).title).toBe('Blade Lineage')
         const other = editor === idEditor ? egoEditor : idEditor
         expect(other.selectInfo(store.getState()).title).toBe('')
+    })
+
+    it.each([idEditor, egoEditor])('writes typed splash art values to the card for %s.kind', (editor) => {
+        const store = renderPage(editor, 'data:image/webp;base64,AAAA')
+        fireEvent.change(screen.getByRole('textbox', { name: 'Splash art scale' }), { target: { value: '2' } })
+        fireEvent.change(screen.getByRole('textbox', { name: 'Splash art Y' }), { target: { value: '-35' } })
+        expect(editor.selectInfo(store.getState())).toMatchObject({ splashArtScale: 2, splashArtTranslation: { x: 0, y: -35 } })
     })
 })

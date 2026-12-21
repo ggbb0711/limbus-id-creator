@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { getPost } from 'features/post/api/server/posts'
+import { getLatestPostsExcluding, getPost, getPostsByUser } from 'features/post/api/server/posts'
 
 jest.mock('server-only', () => ({}))
 jest.mock('next/navigation', () => ({ notFound: jest.fn(() => { throw new Error('NEXT_NOT_FOUND') }) }))
@@ -12,7 +12,10 @@ jest.mock('features/post/api/server/comments', () => ({ getFirstComments: jest.f
 jest.mock('features/post/postPage/PostPage', () => () => null)
 jest.mock('features/post/components/postSidebar/PostSidebar', () => () => null)
 
+import { ReactElement } from 'react'
 import UnavailablePage from 'components/unavailablePage/UnavailablePage'
+import { getFirstComments } from 'features/post/api/server/comments'
+import PostPage from 'features/post/postPage/PostPage'
 import Page, { generateMetadata, generateStaticParams, revalidate } from './page'
 
 const params = (postId: string) => ({ params: Promise.resolve({ postId }) }) as never
@@ -63,5 +66,25 @@ describe('post page', () => {
     it('titles POST_AUTHOR_BANNED as Post unavailable and keeps it out of search', async () => {
         jest.mocked(getPost).mockResolvedValue({ unavailable: true, code: 'POST_AUTHOR_BANNED' })
         await expect(generateMetadata(params('gone'))).resolves.toEqual({ title: 'Post unavailable', robots: { index: false } })
+    })
+
+    it('fills the sidebar with the latest posts that are neither the author posts nor the current post, without waiting on the author posts', async () => {
+        const post = { id: 'p0', userId: 'u1', userName: 'A', description: '', hasCards: true }
+        const list = (ids: string[]) => ({ ok: true, data: { list: ids.map(id => ({ id })) } })
+        let resolveAuthor: (value: unknown) => void = () => {}
+        jest.mocked(getPost).mockResolvedValue(post as never)
+        jest.mocked(getFirstComments).mockResolvedValue({} as never)
+        jest.mocked(getPostsByUser).mockReturnValue(new Promise(resolve => { resolveAuthor = resolve }) as never)
+        jest.mocked(getLatestPostsExcluding).mockResolvedValue(list(['a1', 'l1', 'a2', 'l2', 'l3', 'l4', 'l5']) as never)
+
+        const pending = Page(params('p0'))
+        await new Promise(resolve => setTimeout(resolve, 0))
+        expect(getLatestPostsExcluding).toHaveBeenCalledWith(expect.any(Number), ['p0'], expect.anything())
+        resolveAuthor(list(['a1', 'a2']))
+
+        const element = await pending
+        const children = (element.props as { children: ReactElement[] }).children
+        const postPage = children.find(child => child?.type === PostPage) as ReactElement<{ sidebar: ReactElement<{ latestPosts: { id: string }[] }> }>
+        expect(postPage.props.sidebar.props.latestPosts.map(p => p.id)).toEqual(['l1', 'l2', 'l3', 'l4'])
     })
 })

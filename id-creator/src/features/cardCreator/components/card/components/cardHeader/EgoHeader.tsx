@@ -1,5 +1,6 @@
 import React, { ReactElement } from "react";
 import "./CardHeader.css"
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 interface EgoHeaderProps {
     title: string
@@ -27,7 +28,7 @@ export default function EgoHeader({title, name, egoLevel, sanityCost, sinnerColo
                 <div className="title-field" style={{background:sinnerColor}}>
                     <p>{title}</p>
                 </div>
-                <img className="ego-level-icon" src={egoLevelImg(egoLevel)} alt={`${egoLevel} E.G.O level`} />
+                <img className="ego-level-icon" src={staticImageUrl(egoLevelImg(egoLevel))} alt={`${egoLevel} E.G.O level`} />
 
             </div>
 
@@ -38,7 +39,7 @@ export default function EgoHeader({title, name, egoLevel, sanityCost, sinnerColo
             </div>
 
             <div className="center-element sanity-cost-container">
-                <img className="sanity-cost-img" src="/Images/Sanity.webp" alt="" />
+                <img className="sanity-cost-img" src={staticImageUrl("/Images/Sanity.webp")} alt="" />
                 <p>Sanity cost </p>
                 <p className="sanity-cost">{sanityCost}</p>
             </div>

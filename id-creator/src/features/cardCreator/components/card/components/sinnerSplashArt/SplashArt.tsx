@@ -3,6 +3,7 @@ import SplashArtTransform from "./SplashArtTransform"
 import "./SinnerSplashArt.css"
 import "./EgoSplashArt.css"
 import { ISplashArtTranslation } from "features/cardCreator/types/ICardInfoBase"
+import { staticImageUrl } from "utils/image/staticImageUrl"
 
 const VARIANTS = {
     id: { container: "sinner-splash-art-container", image: "splashArtImg", alt: "Splash art", blurEdges: true },
@@ -22,7 +23,7 @@ export default function SplashArt({ variant, alt, splashArt, splashArtScale, spl
     return (
         <div className={classes.container}>
             <SplashArtTransform scale={splashArtScale} translation={splashArtTranslation}>
-                {splashArt && <img className={classes.image} src={splashArt} alt={alt ?? classes.alt} crossOrigin="anonymous" />}
+                {splashArt && <img className={classes.image} src={staticImageUrl(splashArt)} alt={alt ?? classes.alt} />}
             </SplashArtTransform>
             {classes.blurEdges && <div className="splashArt-container-blur-edges"></div>}
         </div>

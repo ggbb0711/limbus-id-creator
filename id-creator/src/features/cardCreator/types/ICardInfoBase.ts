@@ -20,6 +20,7 @@ export interface ICardInfoBase {
     cardHeight: number
     localSaveId: 1
     schemaVersion?: number
+    imageIds?: Record<string, string>
 }
 
 export const createCardInfoBaseDefaults = (): Omit<ICardInfoBase, "skillDetails"> => ({

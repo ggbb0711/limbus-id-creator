@@ -3,7 +3,7 @@ import { readInt, readNumber, readRequiredString, readString } from "./readEnv"
 export const clientEnv = {
     serverUrl: readRequiredString(process.env.NEXT_PUBLIC_SERVER_URL, "NEXT_PUBLIC_SERVER_URL"),
     googleClientId: readRequiredString(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID, "NEXT_PUBLIC_GOOGLE_CLIENT_ID"),
-    sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+    assetUrl: readString(process.env.NEXT_PUBLIC_ASSET_URL, ""),
     siteUrl: readString(process.env.NEXT_PUBLIC_SITE_URL, "https://limbus-company-id-creator.com"),
     gaId: readString(process.env.NEXT_PUBLIC_GA_ID, "G-DRPHJ20BKN"),
     googleSiteVerification: readString(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION, "EOMmuwe09B4xyHvvl87ibojAIuf1snvLw9eP5Gt-Cm4"),
@@ -16,6 +16,7 @@ export const appConfig = Object.freeze({
             maxTraits: readInt(process.env.NEXT_PUBLIC_MAX_TRAITS, "NEXT_PUBLIC_MAX_TRAITS", 10, { min: 0 }),
             maxCustomKeywords: readInt(process.env.NEXT_PUBLIC_MAX_CUSTOM_KEYWORDS, "NEXT_PUBLIC_MAX_CUSTOM_KEYWORDS", 20, { min: 0 }),
             localSaveMaxLen: readInt(process.env.NEXT_PUBLIC_LOCAL_SAVE_MAX_LEN, "NEXT_PUBLIC_LOCAL_SAVE_MAX_LEN", 10, { min: 1 }),
+            importMaxBytes: readInt(process.env.NEXT_PUBLIC_CARD_IMPORT_MAX_BYTES, "NEXT_PUBLIC_CARD_IMPORT_MAX_BYTES", 20_000_000, { min: 1 }),
         }),
         post: Object.freeze({
             maxUserTags: readInt(process.env.NEXT_PUBLIC_MAX_POST_USER_TAGS, "NEXT_PUBLIC_MAX_POST_USER_TAGS", 20, { min: 0 }),

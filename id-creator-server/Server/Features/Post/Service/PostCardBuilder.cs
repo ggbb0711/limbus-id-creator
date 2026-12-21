@@ -1,6 +1,5 @@
 using System.Text.Json;
 using AutoMapper;
-using Server.Features.Images;
 using Server.Features.Images.Enum;
 using Server.Features.Post.DTO;
 using Server.Features.SaveInfo.DTO;
@@ -37,21 +36,8 @@ namespace Server.Features.Post.Service
         public PostCard FromEgo(SavedEGOInfo save, int position) =>
             Build(save, PostCardKind.Ego, mapper.Map<SaveInfoResponseDTO<SavedEgoRequestDTO>>(save), position);
 
-        public static bool HasPendingImages<TPayload>(ISavedEntry<TPayload> save) where TPayload : ISavedPayload
-        {
-            var skill = save.Saved.Skill;
-            IEnumerable<ImageObj?> images =
-            [
-                save.ImageAttach,
-                save.Saved.SplashArt,
-                save.Saved.SinnerIcon,
-                .. skill.OffenseSkills.Select(s => s.ImageAttach),
-                .. skill.DefenseSkills.Select(s => s.ImageAttach),
-                .. skill.CustomEffects.Select(s => s.ImageAttach),
-            ];
-            return images.Any(image => image != null
-                && (image.Status == AssetStatus.Pending || FileHelper.IsBase64String(image.Url.Replace("data:image/png;base64,", ""))));
-        }
+        public static bool HasPendingImages<TPayload>(ISavedEntry<TPayload> save) where TPayload : ISavedPayload =>
+            save.ImagesOf().Any(image => image.Image.Status == ImageStatus.Pending);
 
         private static async Task<TEntry> LoadOwned<TEntry, TPayload>(ISavedInfoService<TEntry, TPayload> saves, Guid saveId, Guid userId)
             where TEntry : ISavedEntry<TPayload>
@@ -71,9 +57,11 @@ namespace Server.Features.Post.Service
             {
                 Kind = kind,
                 SaveId = save.Id,
-                ImageUrl = mapped.PreviewImg,
+                PreviewId = save.ImageAttach.Id,
+                Preview = save.ImageAttach,
                 Position = position,
                 SaveInfo = JsonSerializer.Serialize(mapped.SaveInfo, PostCardJson.Options),
+                Images = [.. save.ImagesOf().Select(image => image.Image.Id).Distinct().Select(imageId => new PostCardImage { ImageObjId = imageId })],
             };
         }
     }

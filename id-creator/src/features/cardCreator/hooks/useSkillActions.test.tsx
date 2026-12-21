@@ -7,6 +7,8 @@ import { egoEditor } from 'features/cardCreator/editors/egoEditor'
 import { ActiveTabContext } from 'features/cardCreator/contexts/ActiveTabContext'
 import { MoveDirection } from 'features/cardCreator/types/SkillActions'
 import { useSkillActions } from './useSkillActions'
+import { createCustomEffect } from 'features/cardCreator/types/skills/customEffect/ICustomEffect'
+import { createOffenseSkill } from 'features/cardCreator/types/skills/offenseSkill/IOffenseSkill'
 
 function setup(activeTab = 0) {
     const store = makeStore()
@@ -23,7 +25,7 @@ function setup(activeTab = 0) {
     const { result } = renderHook(() => useSkillActions(), { wrapper })
     const skills = () => store.getState().egoInfo.value.skillDetails
     const ids = () => skills().map(skill => skill.inputId)
-    return { result, ids, skills, activeTab: () => tab, setActiveTab }
+    return { result, ids, skills, store, activeTab: () => tab, setActiveTab }
 }
 
 describe('useSkillActions', () => {
@@ -130,5 +132,18 @@ describe('useSkillActions', () => {
         const [a, b] = ids()
         act(() => first.onMove(MoveDirection.Down))
         expect(ids().slice(0, 2)).toEqual([b, a])
+    })
+
+    it('warns before deleting a custom effect that other skills still use', () => {
+        const { result, store, skills } = setup()
+        act(() => {
+            store.dispatch(egoEditor.skillActions.addSkill(createCustomEffect({ inputId: 'cradle', name: 'Cradle' })))
+            store.dispatch(egoEditor.skillActions.addSkill(createOffenseSkill({ inputId: 'slash', name: 'Slash', skillEffect: '<span data-status-effect="ce:cradle" data-name="Cradle"></span>' })))
+        })
+        const cradleIndex = skills().findIndex(skill => skill.inputId === 'cradle')
+        const slashIndex = skills().findIndex(skill => skill.inputId === 'slash')
+
+        expect(result.current.actionsFor(cradleIndex).getDeleteWarning?.().join(' ')).toContain('Slash')
+        expect(result.current.actionsFor(slashIndex).getDeleteWarning?.()).toEqual([])
     })
 })

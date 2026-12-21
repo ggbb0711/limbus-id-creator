@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react"
-import { useEditor, EditorContent, ReactRenderer } from "@tiptap/react"
+import { useEditor, EditorContent, ReactNodeViewRenderer, ReactRenderer } from "@tiptap/react"
 import StarterKit from "@tiptap/starter-kit"
 import Paragraph from "@tiptap/extension-paragraph"
 
@@ -8,14 +8,22 @@ import { Underline } from "@tiptap/extension-underline"
 import { TextStyle, FontSize } from "@tiptap/extension-text-style"
 import { Color } from "@tiptap/extension-color"
 import { Image } from "@tiptap/extension-image"
+import { DOMSerializer, Node as ProseMirrorNode } from "@tiptap/pm/model"
+import { Plugin } from "@tiptap/pm/state"
 import tippy, { Instance as TippyInstance } from "tippy.js"
 import KeywordSuggestion from "./extensions/KeywordSuggestion"
-import StatusEffectNode from "./extensions/StatusEffectNode"
+import StatusEffectNode, { StatusEffectNodeAttrs } from "./extensions/StatusEffectNode"
+import StatusEffectChipView from "./extensions/StatusEffectChipView"
 import SuggestionDropdown, { SuggestionDropdownRef } from "./suggestionDropdown/SuggestionDropdown"
 import Toolbar from "./toolbar/Toolbar"
 import "./TipTapEditor.css"
 import { filterKeywordSuggestions, replaceKeywordsAsNodes } from "features/cardCreator/utils/keywords/keywords"
 import { useStatusEffectPopup } from "features/cardCreator/contexts/StatusEffectPopupContext"
+import { StatusEffectData, useStatusEffectData } from "features/cardCreator/contexts/StatusEffectContext"
+import { isStatusEffectId, statusEffectIdSpan } from "features/cardCreator/utils/keywords/statusEffectIds"
+import { escapeHtml } from "features/cardCreator/utils/keywords/escapeHtml"
+import { sanitizeCardHtml } from "utils/htmlUtils"
+import { CardHtmlAttribute } from "config/cardHtml"
 import { containsStatusEffect, htmlToKeywordText } from "features/cardCreator/utils/keywords/statusEffectClipboard"
 
 function pastedText(clipboard: DataTransfer | null, matchList: { [key: string]: string }): string {
@@ -35,9 +43,47 @@ interface TipTapEditorProps {
     matchList: { [key: string]: string }
 }
 
+interface StatusEffectChipOptions {
+    chipHtmlFor: (id: string) => string | undefined
+}
+
+const StatusEffectNodeWithChip = StatusEffectNode.extend<StatusEffectChipOptions>({
+    addOptions() {
+        return { chipHtmlFor: () => undefined }
+    },
+
+    addNodeView() {
+        return ReactNodeViewRenderer(StatusEffectChipView)
+    },
+
+    addProseMirrorPlugins() {
+        const { nodes, marks } = DOMSerializer.fromSchema(this.editor.schema)
+        const chipHtmlFor = this.options.chipHtmlFor
+        const copiedChip = (node: ProseMirrorNode) => {
+            const { id, name } = node.attrs as StatusEffectNodeAttrs
+            if (!isStatusEffectId(id)) return nodes.statusEffect(node)
+            const element = document.createElement("span")
+            element.setAttribute(CardHtmlAttribute.StatusEffect, id)
+            element.setAttribute(CardHtmlAttribute.StatusEffectName, name ?? "")
+            element.innerHTML = sanitizeCardHtml(chipHtmlFor(id) ?? escapeHtml(name ?? ""))
+            return element
+        }
+        return [new Plugin({ props: { clipboardSerializer: new DOMSerializer({ ...nodes, statusEffect: copiedChip }, marks) } })]
+    },
+})
+
+function keywordNodeAttrs(statusEffects: StatusEffectData, keyword: string, keywordHtml: string) {
+    const entry = statusEffects.nodeFor(keyword, keywordHtml)
+    return entry ? { id: entry.id, name: entry.name } : { html: keywordHtml }
+}
+
 export default function TipTapEditor({ inputId, content, changeHandler, matchList }: TipTapEditorProps) {
     const matchListRef = useRef(matchList)
     matchListRef.current = matchList
+
+    const statusEffects = useStatusEffectData()
+    const statusEffectsRef = useRef(statusEffects)
+    useEffect(() => { statusEffectsRef.current = statusEffects }, [statusEffects])
 
     const changeHandlerRef = useRef(changeHandler)
     changeHandlerRef.current = changeHandler
@@ -63,7 +109,7 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
             Color,
             Image.configure({ inline: true, allowBase64: true }),
             FontSize,
-            StatusEffectNode,
+            StatusEffectNodeWithChip.configure({ chipHtmlFor: id => statusEffectsRef.current.get(id)?.html }),
             KeywordSuggestion.configure({
                 suggestion: {
                     char: "[",
@@ -75,7 +121,7 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
                             .focus()
                             .deleteRange(range)
                             .insertContent([
-                                { type: "statusEffect", attrs: { html: itemProps.html } },
+                                { type: "statusEffect", attrs: keywordNodeAttrs(statusEffectsRef.current, itemProps.keyword, itemProps.html) },
                                 { type: "text", text: " " },
                             ])
                             .run()
@@ -144,7 +190,7 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
         ],
         content,
         editorProps: {
-            attributes: () => ({ id: inputIdRef.current }),
+            attributes: () => ({ id: inputIdRef.current, role: "textbox", "aria-multiline": "true", "aria-labelledby": `${inputIdRef.current}-label` }),
             handlePaste: (view, event) => {
                 event.preventDefault()
                 view.dispatch(view.state.tr.insertText(pastedText(event.clipboardData, matchListRef.current)))
@@ -153,7 +199,10 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
         },
         onUpdate: ({ editor }) => {
             let html = editor.getHTML()
-            const processedForEditor = replaceKeywordsAsNodes(html, matchListRef.current)
+            const processedForEditor = replaceKeywordsAsNodes(html, matchListRef.current, (keyword, keywordHtml) => {
+                const entry = statusEffectsRef.current.nodeFor(keyword, keywordHtml)
+                return entry && statusEffectIdSpan(entry.id, entry.name)
+            })
             if (processedForEditor !== html) {
                 const { from } = editor.state.selection
                 editor.commands.setContent(processedForEditor, { emitUpdate: false })
@@ -185,8 +234,9 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
     return (
         <div className="tiptap-editor-wrapper">
             <Toolbar editor={editor} />
-            <EditorContent editor={editor} className="tiptap-editor-content"
-                onClick={e => openFromElement(e.target)} onKeyDown={closeStatusEffectPopup} />
+            <div onClick={e => openFromElement(e.target)}>
+                <EditorContent editor={editor} className="tiptap-editor-content" onKeyDown={closeStatusEffectPopup} />
+            </div>
         </div>
     )
 }

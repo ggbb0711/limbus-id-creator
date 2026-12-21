@@ -21,6 +21,20 @@ namespace Server.Tests.Features.Post.Service
         }
 
         [Fact]
+        public async Task GetViewCounts_ReturnsRepositoryResult()
+        {
+            IReadOnlyCollection<Guid> postIds = [Guid.NewGuid(), Guid.NewGuid()];
+            var counts = new Dictionary<Guid, int> { [postIds.First()] = 5 };
+            var repository = new Mock<IPostViewRepository>();
+            repository.Setup(r => r.GetViewCounts(postIds)).ReturnsAsync(counts);
+
+            var service = new PostViewService(repository.Object);
+            var result = await service.GetViewCounts(postIds);
+
+            Assert.Same(counts, result);
+        }
+
+        [Fact]
         public async Task LogView_PersistsView_AndReturnsUpdatedViewCount()
         {
             var view = new PostView { Id = Guid.NewGuid(), PostId = Guid.NewGuid(), UserId = Guid.NewGuid() };

@@ -5,6 +5,7 @@ namespace Server.Shared.Model.Interface
         Guid Id { get; set; }
         string Name { get; set; }
         ImageObj ImageAttach { get; set; }
+        Guid ImageAttachId { get; set; }
         DateTime SaveTime { get; set; }
         Guid UserId { get; set; }
         TSaved Saved { get; set; }

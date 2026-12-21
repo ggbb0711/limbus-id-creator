@@ -37,8 +37,9 @@ describe('user page', () => {
 
     it('renders an existing user as not owned inside a Suspense boundary, since UserPage reads search params', async () => {
         jest.mocked(getUser).mockResolvedValue({ id: 'u1' } as never)
-        const element = await Page(params('u1'))
-        expect(element.type).toBe(Suspense)
+        const page = await Page(params('u1'))
+        const element = page.props.children.find((child: { type: unknown }) => child.type === Suspense)
+        expect(element).toBeDefined()
         expect(element.props.fallback).toBeTruthy()
         expect(element.props.children.type).toBe(UserPage)
         expect(element.props.children.props).toEqual({ initialUser: { id: 'u1', owned: false } })

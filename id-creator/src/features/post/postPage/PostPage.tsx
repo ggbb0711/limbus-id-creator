@@ -4,6 +4,8 @@ import { IPost } from "features/post/types/IPost";
 import { IComment } from "features/post/types/IComment";
 import PostComments from "./PostComments";
 import SectionErrorBoundary from "components/errorBoundary/SectionErrorBoundary";
+import MonumetricAd from "components/ads/MonumetricAd";
+import { MonumetricUnit } from "components/ads/monumetricUnits";
 import "./PostPage.css";
 
 interface PostPageProps {
@@ -17,7 +19,11 @@ export default function PostPage({ initialPost, initialComments, sidebar }: Post
         <div className="page-content post-page-post">
             <Post post={initialPost}/>
         </div>
-        {sidebar && <div className="post-page-sidebar">{sidebar}</div>}
+        <div className="post-page-sidebar">
+            {sidebar}
+            <MonumetricAd unit={MonumetricUnit.MiddleSidebar} className="post-page-ad"/>
+            <MonumetricAd unit={MonumetricUnit.StickySidebar} className="post-page-ad sticky-sidebar-ad"/>
+        </div>
         <div className="post-page-comments">
             <SectionErrorBoundary context="comments" label="comments">
                 <PostComments postId={initialPost.id} initialComments={initialComments}/>

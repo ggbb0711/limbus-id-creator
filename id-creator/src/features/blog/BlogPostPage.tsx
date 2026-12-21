@@ -5,6 +5,8 @@ import { IBlogHeading, IBlogPost, IBlogPostMeta } from "./posts";
 import BlogTags from "./BlogTags";
 import BlogToc from "./BlogToc";
 import Markdown from "./Markdown";
+import MonumetricAd from "components/ads/MonumetricAd";
+import { MonumetricUnit } from "components/ads/monumetricUnits";
 import formatDisplayDate from "utils/formatDisplayDate";
 
 export default function BlogPostPage({ post, headings, otherPosts }: { post: IBlogPost, headings: IBlogHeading[], otherPosts: IBlogPostMeta[] }) {
@@ -20,6 +22,7 @@ export default function BlogPostPage({ post, headings, otherPosts }: { post: IBl
                 {headings.length > 0 && <BlogToc headings={headings} />}
                 <article className="blog-post-body">
                     <Markdown content={post.content} />
+                    <MonumetricAd unit={MonumetricUnit.MiddleSidebar} className="blog-ad"/>
                     {otherPosts.length > 0 && <aside className="blog-more-posts">
                         <h2 className="blog-more-posts-title">More posts</h2>
                         <ul>

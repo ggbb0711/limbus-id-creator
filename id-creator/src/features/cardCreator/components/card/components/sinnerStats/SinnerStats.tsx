@@ -2,6 +2,7 @@ import { getResistTier } from "features/cardCreator/utils/card/getResistTier";
 import React, { useId } from "react";
 import { ReactElement } from "react";
 import "./SinnerStats.css"
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 interface SinnerStatsProps {
     minSpeed: number
@@ -22,7 +23,7 @@ const TILE_WIDTH = 96
 function ResistSlot({ icon, alt, value }: { icon: string, alt: string, value: number }): ReactElement {
     const tier = getResistTier(value)
     return <div className="stat-container-slot">
-        <img className="stat-icon" src={icon} alt={alt} />
+        <img className="stat-icon" src={staticImageUrl(icon)} alt={alt} />
         <div className="stat-content" style={{ color: tier.color }}>
             <p>{tier.label}</p>
             <p>[x{value}]</p>
@@ -46,15 +47,15 @@ export default function SinnerStats({minSpeed, maxSpeed, hp, staggerResist, defe
             </div>
             <div className="stat-container">
                 <div className="stat-container-slot">
-                    <img className="stat-icon" src="/Images/stat/stat_speed.webp" alt="Speed" />
+                    <img className="stat-icon" src={staticImageUrl("/Images/stat/stat_speed.webp")} alt="Speed" />
                     <div className="stat-content"><p>{minSpeed} - {maxSpeed}</p></div>
                 </div>
                 <div className="stat-container-slot">
-                    <img className="stat-icon" src="/Images/stat/stat_hp.webp" alt="HP" />
+                    <img className="stat-icon" src={staticImageUrl("/Images/stat/stat_hp.webp")} alt="HP" />
                     <div className="stat-content"><p>{hp}</p></div>
                 </div>
                 <div className="stat-container-slot">
-                    <img className="stat-icon" src="/Images/stat/stat_def.webp" alt="Defense level" />
+                    <img className="stat-icon" src={staticImageUrl("/Images/stat/stat_def.webp")} alt="Defense level" />
                     <div className="stat-content"><p>{defenseLevel}</p></div>
                 </div>
                 <div className="stat-container-slot stagger-threshold-container">

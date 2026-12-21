@@ -4,6 +4,7 @@ namespace Server.Shared.Config
     public class EnvironmentVariables
     {
         public required string FrontendUri { get; init; }
+        public string? FrontendPreviewUri { get; init; }
         public required string Mode { get; init; }
         public required string DefaultConnection { get; init; }
         public string? RemoteConnection { get; init; }
@@ -20,9 +21,13 @@ namespace Server.Shared.Config
         public required string GoogleRedirectUri { get; init; }
         public required string GoogleClientId { get; init; }
 
+        public string[] AllowedOrigins =>
+            string.IsNullOrWhiteSpace(FrontendPreviewUri) ? [FrontendUri] : [FrontendUri, FrontendPreviewUri];
+
         public static EnvironmentVariables LoadFromEnvironment() => new()
         {
             FrontendUri = Require("FrontendUri"),
+            FrontendPreviewUri = Environment.GetEnvironmentVariable("FrontendPreviewUri"),
             Mode = Require("MODE"),
             DefaultConnection = Require("DefaultConnection"),
             RemoteConnection = Environment.GetEnvironmentVariable("RemoteConnection"),

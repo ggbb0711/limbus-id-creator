@@ -8,11 +8,11 @@ const headers = toml.split('[[headers]]').slice(1).map(block => ({
     cacheControl: block.match(/^\s*Cache-Control\s*=\s*"([^"]+)"/m)?.[1],
 }))
 
-const STATIC_CACHE = 'public, max-age=604800, stale-while-revalidate=86400'
+const STATIC_CACHE = 'public, max-age=31536000, immutable'
 
 describe('netlify.toml static asset caching', () => {
-    it.each(['/Images/*', '/creator/Images/*', '/icons/*'])('caches %s in the browser', route => {
-        expect(headers).toContainEqual({ for: route, cacheControl: STATIC_CACHE })
+    it('caches /icons/* in the browser', () => {
+        expect(headers).toContainEqual({ for: '/icons/*', cacheControl: STATIC_CACHE })
     })
 
     it('never caches HTML routes', () => {

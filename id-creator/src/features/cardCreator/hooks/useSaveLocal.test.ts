@@ -7,7 +7,6 @@ import { idEditor } from 'features/cardCreator/editors/idEditor'
 
 const addAlert = jest.fn()
 jest.mock('hooks/useAddAlert', () => ({ useAddAlert: () => addAlert }))
-jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }))
 
 const makeSave = (id: string, name = id): LocalSave => ({
     id, name, saveTime: '2024-01-01', updateTime: '2024-01-01', previewImg: '', saveInfo: createIdInfo({ title: id }),
@@ -36,19 +35,10 @@ describe('useSaveLocal', () => {
         expect(result.current.saveData[0].saveInfo.title).toBe('x')
     })
 
-    it('creates, renames, overwrites and deletes a save', async () => {
+    it('deletes a save', async () => {
+        await indexDB.IdLocalSaves.put(makeSave('a'))
         const { result } = await renderReady()
-
-        await act(async () => expect(await result.current.createSave(makeSave('a'))).toBe(true))
         await waitFor(() => expect(result.current.saveData.map(save => save.id)).toEqual(['a']))
-
-        await act(async () => expect(await result.current.changeSaveName('a', 'Renamed')).toBe(true))
-        await waitFor(() => expect(result.current.saveData[0].name).toBe('Renamed'))
-        expect((await indexDB.IdLocalSaves.get('a'))?.name).toBe('Renamed')
-
-        await act(async () => expect(await result.current.overwriteSave('a', createIdInfo({ title: 'New' }))).toBe(true))
-        await waitFor(() => expect(result.current.saveData[0].saveInfo.title).toBe('New'))
-        expect((await indexDB.IdLocalSaves.get('a'))?.saveInfo.title).toBe('New')
 
         await act(async () => expect(await result.current.deleteSave('a')).toBe(true))
         await waitFor(() => expect(result.current.saveData).toEqual([]))
@@ -91,11 +81,10 @@ describe('useSaveLocal', () => {
 
     it('alerts and returns false when a write fails', async () => {
         const { result } = await renderReady()
-        jest.spyOn(indexDB.IdLocalSaves, 'add').mockRejectedValueOnce(new Error('quota'))
-        await act(async () => expect(await result.current.createSave(makeSave('c'))).toBe(false))
-        expect(result.current.saveData).toEqual([])
+        jest.spyOn(indexDB.IdLocalSaves, 'delete').mockRejectedValueOnce(new Error('blocked'))
+        await act(async () => expect(await result.current.deleteSave('c')).toBe(false))
         expect(result.current.isLoading).toBe(false)
-        expect(addAlert).toHaveBeenCalledWith('Failure', 'Could not create the save')
+        expect(addAlert).toHaveBeenCalledWith('Failure', 'Could not delete the save')
     })
 
     it('alerts when the initial read fails', async () => {

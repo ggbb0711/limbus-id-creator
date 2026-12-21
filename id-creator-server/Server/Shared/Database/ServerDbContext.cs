@@ -13,67 +13,24 @@ namespace Server.Shared.Database
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<ImageObj>().HasIndex(i => i.SourceUrl).HasAnnotation("Npgsql:IndexMethod", "hash");
 
-            //Configuring cascading delete for the images
-            // modelBuilder.Entity<SavedIDInfo>()
-            //     .HasOne(s=>s.ImageAttach)
-            //     .WithOne()
-            //     .HasForeignKey(typeof(ImageObj))
-            //     .OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<SavedIDInfo>().HasOne(s => s.ImageAttach).WithMany().HasForeignKey(s => s.ImageAttachId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<SavedEGOInfo>().HasOne(s => s.ImageAttach).WithMany().HasForeignKey(s => s.ImageAttachId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<SavedId>().HasOne(s => s.SplashArt).WithMany().HasForeignKey(s => s.SplashArtId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<SavedId>().HasOne(s => s.SinnerIcon).WithMany().HasForeignKey(s => s.SinnerIconId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<SavedEgo>().HasOne(s => s.SplashArt).WithMany().HasForeignKey(s => s.SplashArtId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<SavedEgo>().HasOne(s => s.SinnerIcon).WithMany().HasForeignKey(s => s.SinnerIconId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<OffenseSkill>().HasOne(s => s.ImageAttach).WithMany().HasForeignKey(s => s.ImageAttachId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<DefenseSkill>().HasOne(s => s.ImageAttach).WithMany().HasForeignKey(s => s.ImageAttachId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<CustomEffect>().HasOne(s => s.ImageAttach).WithMany().HasForeignKey(s => s.ImageAttachId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<User>().HasOne(u => u.UserIcon).WithMany().HasForeignKey(u => u.UserIconId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PostCard>().HasOne(c => c.Preview).WithMany().HasForeignKey(c => c.PreviewId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PostImage>().HasOne(i => i.Image).WithMany().HasForeignKey(i => i.ImageObjId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PostCardImage>().HasOne(i => i.Image).WithMany().HasForeignKey(i => i.ImageObjId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Post>().HasMany(p => p.Images).WithOne().HasForeignKey(i => i.PostId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<PostCard>().HasMany(c => c.Images).WithOne().HasForeignKey(i => i.PostCardId).OnDelete(DeleteBehavior.Cascade);
 
-            // modelBuilder.Entity<SavedId>()
-            //     .HasOne(s=>s.SplashArt)
-            //     .WithOne()
-            //     .HasForeignKey(typeof(ImageObj))
-            //     .OnDelete(DeleteBehavior.Cascade);
-
-            // modelBuilder.Entity<SavedId>()
-            //     .HasOne(s=>s.SinnerIcon)
-            //     .WithOne()
-            //     .HasForeignKey<SavedId>(a => a.SinnerIconKey)
-            //     .OnDelete(DeleteBehavior.Cascade);
-
-            // modelBuilder.Entity<SavedId>()
-            //     .HasOne(s=>s.Skill)
-            //     .WithOne()
-            //     .HasForeignKey<SavedId>(a => a.SavedSkillId)
-            //     .OnDelete(DeleteBehavior.Cascade);
-
-            // modelBuilder.Entity<SavedEgo>()
-            //     .HasOne(s=>s.SplashArt)
-            //     .WithOne()
-            //     .HasForeignKey<SavedEgo>(a => a.SplashArtKey)
-            //     .OnDelete(DeleteBehavior.Cascade);
-
-            // modelBuilder.Entity<SavedEgo>()
-            //     .HasOne(s=>s.SinnerIcon)
-            //     .WithOne()
-            //     .HasForeignKey<SavedEgo>(a => a.SinnerIconKey)
-            //     .OnDelete(DeleteBehavior.Cascade);
-
-            // modelBuilder.Entity<SavedEgo>()
-            //     .HasOne(s=>s.Skill)
-            //     .WithOne()
-            //     .HasForeignKey<SavedEgo>(a => a.SavedSkillId)
-            //     .OnDelete(DeleteBehavior.Cascade);
-
-            // modelBuilder.Entity<OffenseSkill>()
-            //     .HasOne(s=>s.ImageAttach)
-            //     .WithOne()
-            //     .HasForeignKey<OffenseSkill>(a => a.ImageAttachKey)
-            //     .OnDelete(DeleteBehavior.Cascade);
-
-            // modelBuilder.Entity<DefenseSkill>()
-            //     .HasOne(s=>s.ImageAttach)
-            //     .WithOne()
-            //     .HasForeignKey<DefenseSkill>(a => a.ImageAttachKey)
-            //     .OnDelete(DeleteBehavior.Cascade);
-
-            // modelBuilder.Entity<CustomEffect>()
-            //     .HasOne(s=>s.ImageAttach)
-            //     .WithOne()
-            //     .HasForeignKey<CustomEffect>(a => a.ImageAttachKey)
-            //     .OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<SavedIDInfo>()
                 .HasOne(s=>s.Saved)
                 .WithOne()
@@ -128,6 +85,8 @@ namespace Server.Shared.Database
         public DbSet<PostView> PostView { get; set; }
         public DbSet<Session> Session { get; set; }
         public DbSet<ImageObj> ImageObjs { get; set; }
+        public DbSet<PostImage> PostImages { get; set; }
+        public DbSet<PostCardImage> PostCardImages { get; set; }
     }
 
 }

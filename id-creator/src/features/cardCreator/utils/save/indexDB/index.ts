@@ -1,9 +1,11 @@
 import Dexie, { EntityTable } from "dexie"
 import { SaveMode } from "features/cardCreator/constants"
+import { ActiveSaves } from "features/cardCreator/stores/createCardSlice"
 import { CardInfo } from "features/cardCreator/types/CardInfo"
 import { ISaveFile } from "features/cardCreator/types/ISaveFile"
 
-export type CurrentCardTable = EntityTable<CardInfo, "localSaveId">
+export type CurrentCard = CardInfo & { activeSaves?: ActiveSaves }
+export type CurrentCardTable = EntityTable<CurrentCard, "localSaveId">
 export type LocalSavesTable = EntityTable<ISaveFile<CardInfo>, "id">
 
 export const indexDB = new Dexie("LocalSaves") as Dexie & {

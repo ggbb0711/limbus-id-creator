@@ -1,5 +1,4 @@
 using AutoMapper;
-using Server.Features.Images.Enum;
 using Server.Features.Post.DTO;
 using Server.Shared.Model;
 using PostModel = Server.Shared.Model.Post;
@@ -10,49 +9,43 @@ namespace Server.Tests.Features.Post.DTO
     {
         private readonly IMapper _mapper = new MapperConfiguration(cfg => cfg.AddProfile<PostProfile>()).CreateMapper();
 
+        private static ImageObj Image(string url) => new() { Id = Guid.NewGuid(), SourceUrl = url };
+
+        private static List<PostImage> Slides(params ImageObj[] images) =>
+            [.. images.Select((image, position) => new PostImage { Position = position, ImageObjId = image.Id, Image = image })];
+
+        private static PostCard CardShowing(ImageObj preview, int position = 0) =>
+            new() { Id = Guid.NewGuid(), Position = position, PreviewId = preview.Id, Preview = preview };
+
         [Fact]
-        public void PostResponse_SkipsDeletedImages()
+        public void PostResponse_ListsImagesInSlideOrder()
         {
-            var post = new PostModel
-            {
-                ImageAttaches =
-                [
-                    new ImageObj { Url = "kept" },
-                    new ImageObj { Url = "removed", Status = AssetStatus.Deleted },
-                ],
-            };
+            var first = Image("first");
+            var second = Image("second");
+            var post = new PostModel { Images = [.. Slides(first, second).OrderByDescending(i => i.Position)] };
 
-            var response = _mapper.Map<PostResponseDTO>(post);
-
-            Assert.Equal(["kept"], response.ImagesAttach);
+            Assert.Equal(["first", "second"], _mapper.Map<PostResponseDTO>(post).ImagesAttach);
         }
 
         [Fact]
-        public void PostCardResponse_IncludesCardId()
+        public void PostCardResponse_IncludesCardIdAndPreviewUrl()
         {
-            var card = new PostCard { Id = Guid.NewGuid(), ImageUrl = "img" };
+            var card = CardShowing(Image("img"));
 
             var response = _mapper.Map<PostCardResponseDTO>(card);
 
             Assert.Equal(card.Id, response.Id);
+            Assert.Equal("img", response.ImageUrl);
         }
 
         [Fact]
-        public void PostResponse_HasOneSlidePerVisibleImageWithItsCard()
+        public void PostResponse_PairsEachSlideWithTheCardShowingThatImage()
         {
-            var cardB = new PostCard { Id = Guid.NewGuid(), Position = 0, ImageUrl = "b" };
-            var cardA = new PostCard { Id = Guid.NewGuid(), Position = 1, ImageUrl = "a" };
-            var post = new PostModel
-            {
-                ImageAttaches =
-                [
-                    new ImageObj { Url = "a" },
-                    new ImageObj { Url = "plain" },
-                    new ImageObj { Url = "removed", Status = AssetStatus.Deleted },
-                    new ImageObj { Url = "b" },
-                ],
-                Cards = [cardB, cardA],
-            };
+            var a = Image("a");
+            var b = Image("b");
+            var cardB = CardShowing(b, 0);
+            var cardA = CardShowing(a, 1);
+            var post = new PostModel { Images = Slides(a, Image("plain"), b), Cards = [cardB, cardA] };
 
             var response = _mapper.Map<PostResponseDTO>(post);
 
@@ -64,15 +57,12 @@ namespace Server.Tests.Features.Post.DTO
         }
 
         [Fact]
-        public void PostResponse_UsesEachCardOnce_WhenImagesRepeat()
+        public void PostResponse_UsesEachCardOnce_WhenAnImageRepeats()
         {
-            var first = new PostCard { Id = Guid.NewGuid(), Position = 0, ImageUrl = "x" };
-            var second = new PostCard { Id = Guid.NewGuid(), Position = 1, ImageUrl = "x" };
-            var post = new PostModel
-            {
-                ImageAttaches = [new ImageObj { Url = "x" }, new ImageObj { Url = "x" }, new ImageObj { Url = "x" }],
-                Cards = [second, first],
-            };
+            var shared = Image("x");
+            var first = CardShowing(shared, 0);
+            var second = CardShowing(shared, 1);
+            var post = new PostModel { Images = Slides(shared, shared, shared), Cards = [second, first] };
 
             var slides = _mapper.Map<PostResponseDTO>(post).Slides;
 
@@ -84,21 +74,15 @@ namespace Server.Tests.Features.Post.DTO
         [Fact]
         public void PostResponse_DropsCardsWhoseImageIsNotShown()
         {
-            var post = new PostModel
-            {
-                ImageAttaches = [new ImageObj { Url = "a" }, new ImageObj { Url = "gone", Status = AssetStatus.Deleted }],
-                Cards = [new PostCard { ImageUrl = "gone" }],
-            };
+            var post = new PostModel { Images = Slides(Image("a")), Cards = [CardShowing(Image("gone"))] };
 
-            var slides = _mapper.Map<PostResponseDTO>(post).Slides;
-
-            Assert.Null(Assert.Single(slides).Card);
+            Assert.Null(Assert.Single(_mapper.Map<PostResponseDTO>(post).Slides).Card);
         }
 
         [Fact]
         public void PostResponse_HasNoSlides_WhenThereAreNoImages()
         {
-            var post = new PostModel { Cards = [new PostCard { ImageUrl = "a" }] };
+            var post = new PostModel { Cards = [CardShowing(Image("a"))] };
 
             Assert.Empty(_mapper.Map<PostResponseDTO>(post).Slides);
         }
@@ -106,9 +90,7 @@ namespace Server.Tests.Features.Post.DTO
         [Fact]
         public void PostResponse_HasNoCards_WhenThePostHasOnlyImages()
         {
-            var post = new PostModel { ImageAttaches = [new ImageObj { Url = "a" }] };
-
-            var response = _mapper.Map<PostResponseDTO>(post);
+            var response = _mapper.Map<PostResponseDTO>(new PostModel { Images = Slides(Image("a")) });
 
             Assert.False(response.HasCards);
             Assert.Null(Assert.Single(response.Slides).Card);

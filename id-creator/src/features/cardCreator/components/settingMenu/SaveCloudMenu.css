@@ -210,20 +210,38 @@
     color: black;
 }
 
-.save-cloud-pagination{
+.save-cloud-pager{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     font-family: var(--font-mikodacs), var(--font-rubik), sans-serif;
     font-size: 14px;
-    flex-wrap: wrap;
-    padding: 4px 0;
-}
-
-.save-cloud-pagination .paginated-bullet-point.active,
-.save-cloud-pagination .paginated-bullet-point:hover{
     color: var(--red-brown);
-    font-weight: bold;
 }
 
-.save-cloud-pagination .disabled .paginated-bullet-point{
+.save-cloud-pager-row{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.save-cloud-pager .icon-button{
+    fill: var(--red-brown);
+}
+
+.save-cloud-pager .icon-button:disabled{
     opacity: 0.4;
     cursor: default;
+}
+
+.save-cloud-pager-prev svg{
+    transform: rotate(90deg);
+}
+
+.save-cloud-pager-next svg{
+    transform: rotate(-90deg);
+}
+
+.save-cloud-pager-total{
+    font-size: 12px;
 }

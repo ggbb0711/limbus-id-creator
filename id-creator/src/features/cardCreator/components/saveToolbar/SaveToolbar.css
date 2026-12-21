@@ -1,0 +1,218 @@
+.save-toolbar{
+    container-type: inline-size;
+    position: sticky;
+    top: var(--header-height);
+    z-index: 9;
+    height: var(--editor-toolbar-height);
+    box-sizing: border-box;
+    display: flex;
+    justify-content: space-between;
+    background-color: var(--red-brown);
+    border-bottom: 1px solid var(--brown-pale);
+    color: var(--white-skin-color);
+    fill: var(--white-skin-color);
+    font-family: var(--font-rubik), sans-serif;
+    font-size: 13px;
+}
+
+.save-toolbar button, .save-toolbar-tab{
+    font: inherit;
+    color: inherit;
+    fill: inherit;
+    background-color: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.save-toolbar button:hover, .save-toolbar-tab:hover{
+    background-color: black;
+    color: var(--hover-border-color);
+    fill: var(--hover-border-color);
+}
+
+.save-toolbar button:disabled{
+    cursor: progress;
+    opacity: .7;
+}
+
+.save-toolbar svg{
+    flex: none;
+}
+
+.save-toolbar-left, .save-toolbar-right{
+    display: flex;
+    align-items: stretch;
+}
+
+.save-toolbar-left{
+    flex: 1;
+    min-width: 0;
+}
+
+.save-toolbar-right > button, .save-toolbar-split{
+    border-left: 1px solid var(--brown-pale);
+}
+
+.save-toolbar-switch{
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 8px;
+}
+
+.save-toolbar .save-toolbar-switch button{
+    border: 1px solid var(--brown-pale);
+    height: 24px;
+    padding: 0 8px;
+}
+
+.save-toolbar .save-toolbar-switch button.active{
+    background-color: var(--white-skin-color);
+    color: black;
+    fill: black;
+}
+
+.save-toolbar-name{
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 4px;
+}
+
+.save-toolbar .save-toolbar-name-button{
+    min-width: 0;
+    height: 100%;
+    padding: 0 4px;
+}
+
+.save-toolbar-name-text{
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 32ch;
+}
+
+.save-toolbar .save-toolbar-pencil{
+    padding: 0 4px;
+    height: 100%;
+}
+
+.save-toolbar-pencil svg{
+    width: 15px;
+    height: 15px;
+}
+
+.save-toolbar-rename{
+    font: inherit;
+    font-size: 16px;
+    height: 24px;
+    width: min(32ch, 40vw);
+    background-color: var(--white-skin-color);
+    color: black;
+    border: 1px solid var(--brown-pale);
+}
+
+.save-toolbar-unsaved{
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--hover-border-color);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.save-toolbar-unsaved-dot{
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--hover-border-color);
+    flex: none;
+}
+
+.save-toolbar-split{
+    position: relative;
+    display: flex;
+}
+
+.save-toolbar .save-toolbar-split-arrow{
+    padding: 0 4px;
+}
+
+.save-toolbar-menu{
+    position: absolute;
+    right: 0;
+    top: 100%;
+    min-width: 240px;
+    background-color: var(--red-brown);
+    border: 1px solid var(--brown-pale);
+    z-index: 10;
+}
+
+.save-toolbar .save-toolbar-menu button{
+    width: 100%;
+    height: 36px;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--brown-pale);
+}
+
+.save-toolbar-menu kbd{
+    font: inherit;
+    font-size: 12px;
+    opacity: .75;
+}
+
+.save-toolbar .save-toolbar-menu-rename{
+    display: none;
+}
+
+.save-toolbar-collapsed{
+    position: sticky;
+    top: var(--header-height);
+    z-index: 9;
+    height: 0;
+    display: flex;
+    justify-content: flex-end;
+    padding-right: 12px;
+}
+
+.save-toolbar-tab{
+    height: 24px;
+    max-width: 60vw;
+    background-color: var(--red-brown);
+    border: 1px solid var(--brown-pale);
+    border-top: none;
+    color: var(--white-skin-color);
+    fill: var(--white-skin-color);
+    font-family: var(--font-rubik), sans-serif;
+    font-size: 12px;
+}
+
+@container (max-width: 640px){
+    .save-toolbar-label{
+        display: none;
+    }
+}
+
+@media screen and (max-width: 900px){
+    .save-toolbar-label{
+        display: none;
+    }
+
+    .save-toolbar-name-text{
+        max-width: 18ch;
+    }
+
+    .save-toolbar .save-toolbar-pencil{
+        display: none;
+    }
+
+    .save-toolbar .save-toolbar-menu-rename{
+        display: flex;
+    }
+}

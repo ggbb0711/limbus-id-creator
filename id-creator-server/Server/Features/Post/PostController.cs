@@ -30,7 +30,7 @@ namespace Server.Features.Post
             post.UserId = userId;
             var cards = await postCardBuilder.BuildAsync(userId, newPost.Cards);
             post.Cards = cards;
-            post.ImageAttaches = [.. cards.Select(c => new ImageObj { Url = c.ImageUrl })];
+            post.Images = [.. cards.Select((card, position) => new PostImage { Position = position, ImageObjId = card.PreviewId!.Value, Image = card.Preview! })];
             var addedPost = await postService.CreatePost(post);
             return Ok(ApiResponse<PostResponseDTO>.Ok(mapper.Map<PostResponseDTO>(addedPost), "Post created successfully"));
         }
@@ -106,14 +106,17 @@ namespace Server.Features.Post
         public async Task<ActionResult<PostListResponseDTO>> GetPosts([FromQuery] SearchPostOption option)
         {
             var foundPost = await postService.FindPosts(option);
-            var withCards = await postService.GetPostIdsWithCards([.. foundPost.Select(p => p.Id)]);
+            List<Guid> postIds = [.. foundPost.Select(p => p.Id)];
+            var withCards = await postService.GetPostIdsWithCards(postIds);
+            var viewCounts = await postViewService.GetViewCounts(postIds);
+            var commentCounts = await commentService.GetCommentCounts(postIds);
             var postListResponse = new PostListResponseDTO()
             {
                 List = [.. foundPost.Select(p=>
                 {
                     var postResponse = mapper.Map<PostListItemDTO>(p, opt => opt.Items[PostProfile.PostIdsWithCards] = withCards);
-                    postResponse.ViewCount = postViewService.GetViewCount(postResponse.Id);
-                    postResponse.CommentCount = commentService.GetCommentCount(postResponse.Id);
+                    postResponse.ViewCount = viewCounts.GetValueOrDefault(postResponse.Id);
+                    postResponse.CommentCount = commentCounts.GetValueOrDefault(postResponse.Id);
                     return postResponse;
                 })],
                 Total = postService.GetPostCount(option)

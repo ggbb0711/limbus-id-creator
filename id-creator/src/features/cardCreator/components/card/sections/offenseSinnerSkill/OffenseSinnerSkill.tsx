@@ -2,6 +2,7 @@ import React, { forwardRef } from "react";
 import { IOffenseSkill } from "features/cardCreator/types/skills/offenseSkill/IOffenseSkill";
 import { assetPaths } from "features/cardCreator/utils/card/assetPaths";
 import ActiveSkillSection, { SkillFrame, skillImageAlt } from "../activeSkillSection/ActiveSkillSection";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 const OffenseSinnerSkill = forwardRef<HTMLDivElement, { offenseSkill: IOffenseSkill }>(({ offenseSkill }, ref) => {
     const { name, skillAffinity, skillImage, skillFrame } = offenseSkill
@@ -10,8 +11,8 @@ const OffenseSinnerSkill = forwardRef<HTMLDivElement, { offenseSkill: IOffenseSk
             <SkillFrame skillAffinity={skillAffinity} skillFrame={skillFrame} />
             <div className="splash-container" style={{ backgroundColor: `var(--${skillAffinity})` }}>
                 {skillImage
-                    ? <img className="skill-image" src={skillImage} alt={skillImageAlt(name)} crossOrigin="anonymous" />
-                    : skillAffinity !== "None" && <img className="placeholder-skill" src={assetPaths.affinityBig(skillAffinity)} alt="" />}
+                    ? <img className="skill-image" src={staticImageUrl(skillImage)} alt={skillImageAlt(name)} />
+                    : skillAffinity !== "None" && <img className="placeholder-skill" src={staticImageUrl(assetPaths.affinityBig(skillAffinity))} alt="" />}
             </div>
         </div>
     } />

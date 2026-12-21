@@ -1,11 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using Server.Features.Comment.Repository;
-using Server.Features.Images.Enum;
 using Server.Features.Post.Repository;
 using Server.Features.Post.Service;
 using Server.Shared.Database;
-using Server.Shared.Database.Interceptor;
 using Server.Shared.Model;
 using PostModel = Server.Shared.Model.Post;
 
@@ -17,12 +15,18 @@ namespace Server.Tests.Features.Post.Service
 
         private ServerDbContext CreateDb() => new(new DbContextOptionsBuilder<ServerDbContext>()
             .UseInMemoryDatabase(_databaseName)
-            .AddInterceptors(new ImageInterceptor())
             .Options);
 
         private static PostService CreateService(ServerDbContext db) => new(new PostRepository(db), new Mock<ICommentRepository>().Object);
 
-        private static PostCard Card(string url) => new() { Kind = PostCardKind.Identity, ImageUrl = url, SaveId = Guid.NewGuid() };
+        private static PostCard Card(string url)
+        {
+            return new() { Kind = PostCardKind.Identity, Preview = new ImageObj { SourceUrl = url }, SaveId = Guid.NewGuid() };
+        }
+
+        private static List<string> ImageUrls(PostModel post) => [.. post.Images.OrderBy(i => i.Position).Select(i => i.Image.Url)];
+
+        private static Dictionary<string, PostCard> ByPreview(PostModel post) => post.Cards.ToDictionary(c => c.Preview!.Url);
 
         private async Task<Guid> SeedPost()
         {
@@ -33,8 +37,8 @@ namespace Server.Tests.Features.Post.Service
                 Description = "Old",
                 Tags = [new Tag { TagName = "Identity" }, new Tag { TagName = "old" }],
                 Cards = [Card("a"), Card("b"), Card("c")],
-                ImageAttaches = [new ImageObj { Url = "a" }, new ImageObj { Url = "b" }, new ImageObj { Url = "c" }],
             };
+            post.Images = [.. post.Cards.Select((card, position) => new PostImage { Position = position, Image = card.Preview! })];
             post.Cards.ElementAt(1).Position = 1;
             post.Cards.ElementAt(2).Position = 2;
             db.Post.Add(post);
@@ -70,35 +74,33 @@ namespace Server.Tests.Features.Post.Service
             using (var db = CreateDb())
             {
                 var post = await Load(db, id);
-                var byUrl = post.Cards.ToDictionary(c => c.ImageUrl);
+                var byUrl = ByPreview(post);
                 await CreateService(db).UpdatePost(post, "", [], [byUrl["c"], Card("new"), byUrl["a"]]);
             }
 
             using var check = CreateDb();
             var saved = await Load(check, id);
-            Assert.Equal(["c", "new", "a"], saved.Cards.OrderBy(c => c.Position).Select(c => c.ImageUrl));
+            Assert.Equal(["c", "new", "a"], saved.Cards.OrderBy(c => c.Position).Select(c => c.Preview!.Url));
             Assert.Equal([0, 1, 2], saved.Cards.OrderBy(c => c.Position).Select(c => c.Position));
             Assert.Equal(3, await check.PostCard.CountAsync());
         }
 
         [Fact]
-        public async Task UpdatePost_ReusesImageRowsInCardOrder_AndDropsTheTail()
+        public async Task UpdatePost_PointsSlidesAtTheCardPreviewsInOrder_AndDropsTheTail()
         {
             var id = await SeedPost();
-            List<Guid> originalImageIds;
             using (var db = CreateDb())
             {
                 var post = await Load(db, id);
-                originalImageIds = [.. post.ImageAttaches.Select(i => i.Id)];
-                var byUrl = post.Cards.ToDictionary(c => c.ImageUrl);
-                await CreateService(db).UpdatePost(post, "", [], [byUrl["b"]]);
+                var byUrl = ByPreview(post);
+                await CreateService(db).UpdatePost(post, "", [], [byUrl["c"], byUrl["a"]]);
             }
 
             using var check = CreateDb();
             var saved = await Load(check, id);
-            var active = saved.ImageAttaches.Where(i => i.Status != AssetStatus.Deleted).ToList();
-            Assert.Equal(["b"], active.Select(i => i.Url));
-            Assert.Contains(active[0].Id, originalImageIds);
+            Assert.Equal(["c", "a"], ImageUrls(saved));
+            Assert.Equal(2, await check.PostImages.CountAsync());
+            Assert.Equal(3, await check.ImageObjs.CountAsync());
         }
 
         [Fact]
@@ -113,7 +115,7 @@ namespace Server.Tests.Features.Post.Service
 
             using var check = CreateDb();
             var saved = await Load(check, id);
-            Assert.Equal(["a", "b", "c", "d"], saved.ImageAttaches.Where(i => i.Status != AssetStatus.Deleted).Select(i => i.Url).Order());
+            Assert.Equal(["a", "b", "c", "d"], ImageUrls(saved));
         }
 
         [Fact]

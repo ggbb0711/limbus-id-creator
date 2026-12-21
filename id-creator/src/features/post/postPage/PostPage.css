@@ -27,6 +27,12 @@
     min-width: 0;
 }
 
+.post-page-ad{
+    display: flex;
+    justify-content: center;
+    padding: 8px 16px;
+}
+
 .post-page-comments{
     grid-area: comments;
     min-width: 0;
@@ -38,7 +44,7 @@
 
 @media screen and (min-width: 1100px) {
     .post-page-layout{
-        grid-template-columns: minmax(0, 1fr) 320px;
+        grid-template-columns: minmax(0, 1fr) 332px;
         grid-template-rows: auto 1fr;
         grid-template-areas:
             "post sidebar"
@@ -48,9 +54,5 @@
 
     .post-page-sidebar{
         align-self: stretch;
-    }
-
-    .post-page-sidebar > .post-sidebar{
-        height: 100%;
     }
 }

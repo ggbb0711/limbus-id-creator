@@ -28,6 +28,9 @@
 }
 
 .confirm-dialog {
+    max-width: min(420px, calc(100vw - 48px));
+    box-sizing: border-box;
+    font-family: var(--font-rubik), sans-serif;
     padding: 16px;
     border: 2px solid var(--brown-pale);
     background-color: var(--white-skin-color);
@@ -41,6 +44,13 @@
     font-size: 18px;
     text-align: center;
     color: black;
+}
+
+.confirm-dialog-detail {
+    font-size: 15px;
+    text-align: center;
+    color: black;
+    margin-top: -8px;
 }
 
 .confirm-dialog-buttons {

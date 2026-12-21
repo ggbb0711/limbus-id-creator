@@ -35,6 +35,10 @@ describe('replaceKeywordsAsNodes', () => {
         expect(replaceKeywordsAsNodes('[R&amp;D]', keywords)).toContain('data-status-effect=')
     })
 
+    it('matches keys written with escaped angle brackets', () => {
+        expect(replaceKeywordsAsNodes('[a&lt;b&gt;]', { 'a<b>': '<span>A</span>' })).toContain('data-status-effect=')
+    })
+
     it('escapes the stored html inside the attribute so it decodes back unchanged', () => {
         const html = replaceKeywordsAsNodes('[R&amp;D]', keywords)
         const span = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-status-effect]')

@@ -1,6 +1,3 @@
-using FluentValidation;
-using Server.Features.Images;
-
 namespace Server.Features.SaveInfo.DTO.Skills
 {
     public class RequestCustomEffect:SkillRequestBase
@@ -11,15 +8,5 @@ namespace Server.Features.SaveInfo.DTO.Skills
         public string EffectColor { get; set; } = "#F1F1F1";
         public string Effect { get; set; } = "";
         public bool IsCoinType { get; set; } = false;
-    }
-
-    public class RequestCustomEffectValidator : AbstractValidator<RequestCustomEffect>
-    {
-        public RequestCustomEffectValidator()
-        {
-            RuleFor(r=>r.CustomImg)
-                .MustAsync(async (image, _)=> await FileHelper.CheckUrlSize(image, 100 * 1024))
-                .WithMessage("Skill icon and custom effect icon size must be <= 100kb");
-        }
     }
 }

@@ -90,6 +90,15 @@ describe('keywordKeyOf', () => {
         expect(keywordKeyOf(firstStatus("<span contenteditable='false'>Burn</span>"), matchList)).toBe('burn')
     })
 
+    it.each(['coin_3', 'coin_2_unbreakable'])('matches a %s chip copied from the card preview by its inner html', key => {
+        const displayed = `<span data-status-effect="base:${key}">${baseStatusEffect[key]}</span>`
+        expect(keywordKeyOf(firstStatus(displayed), baseStatusEffect)).toBe(key)
+    })
+
+    it('matches an editor chip that marks itself with an empty attribute by its inner html', () => {
+        expect(keywordKeyOf(firstStatus(`<span data-status-effect="">${baseStatusEffect.coin_2_unbreakable}</span>`), baseStatusEffect)).toBe('coin_2_unbreakable')
+    })
+
     it('returns null for an unknown status', () => {
         expect(keywordKeyOf(firstStatus("<span contenteditable='false'>Mystery</span>"), matchList)).toBeNull()
     })
@@ -105,6 +114,15 @@ describe('keywordKeyOf', () => {
 describe('htmlToKeywordText', () => {
     it('round-trips known status effects to their keyword', () => {
         expect(htmlToKeywordText(asNodes('<p>Inflict [burn]</p>'), baseStatusEffect)).toBe('Inflict [burn]')
+    })
+
+    it.each([
+        ['a base effect', '<span data-status-effect="base:burn" data-name="Burn"></span>', 'Inflict [burn]'],
+        ['a custom effect', '<span data-status-effect="ce:abc" data-name="Fanatic Rage"></span>', 'Inflict [fanatic_rage]'],
+        ['an unknown effect', '<span data-status-effect="ce:zzz" data-name="Other Card Effect"></span>', 'Inflict Other Card Effect'],
+    ])('turns a saved id span of %s back into its keyword', (_, span, expected) => {
+        const matchList = { ...baseStatusEffect, fanatic_rage: customEffectHtml(createCustomEffect({ name: 'Fanatic Rage' })) }
+        expect(htmlToKeywordText(`<p>Inflict ${span}</p>`, matchList)).toBe(expected)
     })
 
     it('writes unknown status effects as their name', () => {

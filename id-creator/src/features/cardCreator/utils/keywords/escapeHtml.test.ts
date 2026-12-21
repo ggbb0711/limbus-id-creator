@@ -1,4 +1,4 @@
-import { escapeHtml, isSafeCssColor, isSafeImageUrl } from './escapeHtml'
+import { escapeHtml, isSafeCssColor, isSafeImageUrl, unescapeHtml } from './escapeHtml'
 
 describe('escapeHtml', () => {
     it('escapes the characters that can break out of html or attributes', () => {
@@ -7,6 +7,13 @@ describe('escapeHtml', () => {
 
     it('leaves plain text unchanged', () => {
         expect(escapeHtml('Dark Flame')).toBe('Dark Flame')
+    })
+})
+
+describe('unescapeHtml', () => {
+    it('reverses escapeHtml', () => {
+        const value = `Tom & "Jerry" <b>'s</b>`
+        expect(unescapeHtml(escapeHtml(value))).toBe(value)
     })
 })
 
