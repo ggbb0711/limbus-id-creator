@@ -9,13 +9,14 @@ import DefenseSinnerSkill from "features/cardCreator/components/card/sections/de
 import PassiveSinnerSkill from "features/cardCreator/components/card/sections/passiveSinnerSkill/PassiveSinnerSkill";
 import CustomSinnerEffect from "features/cardCreator/components/card/sections/customSinnerEffect/CustomSinnerEffect";
 import MentalSinnerEffect from "features/cardCreator/components/card/sections/mentalSinnerEffect/MentalSinnerEffect";
-import { SkillDetail } from "features/cardCreator/types/SkillDetail";
+import { SkillDetail, isSkillType } from "features/cardCreator/types/SkillDetail";
 import { IIdInfo } from "features/cardCreator/types/IIdInfo";
 import { IEgoInfo } from "features/cardCreator/types/IEgoInfo";
 import Tabs, { Tab } from "components/ui/tabs/Tabs";
 import { StatusEffectPopupProvider } from "features/cardCreator/contexts/StatusEffectPopupContext";
 import SummarySplashArt from "./SummarySplashArt";
 import "./CardSummary.css";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 function renderSkill(skill: SkillDetail): ReactElement {
     switch (skill.type) {
@@ -36,7 +37,7 @@ const TAB_GROUPS: { id: string, label: string, types: SkillDetail["type"][] }[] 
 function SummaryHeader({ name, sinnerColor, sinnerIcon, children }: { name: string, sinnerColor: string, sinnerIcon: string, children: ReactNode }): ReactElement {
     return <div className="card-summary-header" style={{ borderColor: sinnerColor }}>
         {children}
-        {sinnerIcon && <img className="card-summary-sinner-icon" src={sinnerIcon} alt={`${name} sinner icon`} />}
+        {sinnerIcon && <img className="card-summary-sinner-icon" src={staticImageUrl(sinnerIcon)} alt={`${name} sinner icon`} />}
     </div>
 }
 
@@ -83,7 +84,7 @@ export default function CardSummary({ card }: { card: SummaryCard }): ReactEleme
         .filter(group => group.skills.length > 0)
         .map(group => ({ id: group.id, label: group.label, panel: <div className="card-summary-skill-list">{group.skills.map(renderSkill)}</div> }))
 
-    return <StatusEffectPopupProvider skills={info.skillDetails}>
+    return <StatusEffectPopupProvider customEffects={info.skillDetails.filter(isSkillType("CustomEffect"))}>
         <section className="card-summary" aria-label={name}>
             {card.kind === "Identity" ? <IdentityTop info={card.info} name={name}/> : <EgoTop info={card.info} name={name}/>}
             {tabs.length > 0 && <Tabs className="card-summary-tabs" tabs={tabs} label={`${name} details`}/>}

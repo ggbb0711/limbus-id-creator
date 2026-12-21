@@ -88,5 +88,23 @@ namespace Server.Tests.Shared.CloudStorage.Service
                 c => c.DeleteObjectAsync(BucketName, "public-id", It.IsAny<CancellationToken>()),
                 Times.Once);
         }
+
+        [Fact]
+        public async Task CreatePresignedPost_SignsAPolicyForTheExactKeyTypeSizeAndPendingTag()
+        {
+            var client = new AmazonS3Client(new Amazon.Runtime.BasicAWSCredentials("key", "secret"), RegionEndpoint.USEast1);
+            var service = new AWSS3Service(client, new Mock<ITransferUtility>().Object, BucketName);
+
+            var post = await service.CreatePresignedPost("img/abc.webp", 2048);
+
+            var policy = System.Text.RegularExpressions.Regex.Unescape(System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(post.Fields["Policy"])));
+            Assert.Contains("\"key\":\"img/abc.webp\"", policy.Replace(" ", ""));
+            Assert.Contains("[\"content-length-range\",1,2048]", policy.Replace(" ", ""));
+            Assert.Contains("\"Content-Type\":\"image/webp\"", policy.Replace(" ", ""));
+            Assert.Contains("<Value>pending</Value>", policy);
+            Assert.Equal("img/abc.webp", post.Fields["key"]);
+            Assert.Equal("image/webp", post.Fields["Content-Type"]);
+            Assert.Contains("<Value>pending</Value>", post.Fields["tagging"]);
+        }
     }
 }

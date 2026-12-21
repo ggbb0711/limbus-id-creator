@@ -4,7 +4,8 @@ import DeleteIcon from "assets/icons/DeleteIcon"
 import { useAddAlert } from "hooks/useAddAlert";
 import { reportError } from "utils/reportError"
 import UploadImgBtn from "features/cardCreator/components/inputTab/components/uploadImgBtn/UploadImgBtn"
-import { compressAndReadImage } from "features/cardCreator/utils/image/compressImage"
+import { compressAndReadImage } from "utils/image/compressImage"
+import { staticImageUrl } from "utils/image/staticImageUrl"
 
 interface ImageUploadFieldProps {
     id: string
@@ -35,7 +36,7 @@ export default function ImageUploadField({ id, buttonText, maxSize, value, onCha
         {previewClassName && value &&
             <div className="input-group-container">
                 <div className="input-container center-element">
-                    <img className={previewClassName} src={value} alt={`${buttonText.replace(/^Upload /, "")} preview`} />
+                    <img className={previewClassName} src={staticImageUrl(value)} alt={`${buttonText.replace(/^Upload /, "")} preview`} />
                     <button className="main-button" onClick={() => onChange("")}>
                         <p className="center-element delete-txt"><DeleteIcon/> Delete</p>
                     </button>

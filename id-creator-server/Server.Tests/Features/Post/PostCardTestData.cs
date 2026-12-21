@@ -43,10 +43,10 @@ namespace Server.Tests.Features.Post
             ];
             foreach (var image in images)
             {
-                image.Status = AssetStatus.Uploaded;
-                image.Url = $"https://cdn.test/{image.Id}.png";
+                image.Status = ImageStatus.Stored;
+                image.SourceUrl = $"https://cdn.test/{image.Id}.png";
             }
-            save.ImageAttach.Url = previewUrl;
+            save.ImageAttach.SourceUrl = previewUrl;
         }
     }
 }

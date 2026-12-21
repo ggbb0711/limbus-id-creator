@@ -8,12 +8,17 @@ import CloseIcon from "assets/icons/CloseIcon";
 import IconButton from "components/ui/iconButton/IconButton";
 import { useAppDispatch, useAppSelector } from "stores/AppStore";
 import { removeAlertReducer } from "stores/slices/AlertSlice";
+import { useAlertRegionSlotRef } from "./AlertRegion";
 
 export default function AlertPopUp(): ReactElement {
     const alerts = useAppSelector(state => state.alert.value)
+    const slotRef = useAlertRegionSlotRef()
 
-    return <div className="alert-popup-group" role="status" aria-live="polite">
-        {alerts.map(alert => <Alert key={alert.alertId} alert={alert}/>)}
+    return <div className="alert-popup-region">
+        <div className="alert-popup-group" role="status" aria-live="polite">
+            {alerts.map(alert => <Alert key={alert.alertId} alert={alert}/>)}
+        </div>
+        <div className="alert-popup-slot" ref={slotRef}/>
     </div>
 }
 

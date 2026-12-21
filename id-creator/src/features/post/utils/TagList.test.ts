@@ -1,3 +1,5 @@
+import fs from 'fs'
+import path from 'path'
 import { TAG_KEYS, TagList, filterTags, getTag, isTagKey, tagKeyOf } from './TagList'
 
 describe('TagList lookups', () => {
@@ -42,5 +44,13 @@ describe('TagList sinner tags', () => {
 
     it('keeps the non-sinner tags after the sinners', () => {
         expect(TAG_KEYS.slice(12)).toEqual(['Charge', 'Bleed', 'Burn', 'Tremor', 'Sinking', 'Rupture', 'Poise', 'Identity', 'Ego'])
+    })
+})
+
+describe('TagList bundle weight', () => {
+    it('imports sinner data from config, not the card creator barrel that pulls in card summary and status-effect data', () => {
+        const source = fs.readFileSync(path.join(__dirname, 'TagList.ts'), 'utf8')
+        expect(source).not.toMatch(/from ["']features\/cardCreator["']/)
+        expect(source).toMatch(/from ["']config\/sinners["']/)
     })
 })

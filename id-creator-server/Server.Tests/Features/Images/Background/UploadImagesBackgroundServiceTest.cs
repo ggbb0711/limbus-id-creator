@@ -11,79 +11,64 @@ namespace Server.Tests.Features.Images.Background
 {
     public class UploadImagesBackgroundServiceTest
     {
-        private static Task InvokeDoWork(UploadImagesBackgroundService service)
+        private static Task InvokeDoWork(UploadImagesBackgroundService service, IServiceProvider services)
         {
             var method = typeof(UploadImagesBackgroundService)
                 .GetMethod("DoWork", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            return (Task)method.Invoke(service, null)!;
+            return (Task)method.Invoke(service, [services])!;
         }
 
-        [Fact]
-        public async Task DoWork_UploadsOnlyBase64Images_AndMarksAllPendingImagesUploaded()
+        private static (Mock<IUploadService> Upload, Mock<IImageObjService> Images, IServiceProvider Provider) Setup(params ImageObj[] pending)
         {
-            var base64Bytes = "pending-image-content"u8.ToArray();
-            var pendingImage = new ImageObj
-            {
-                Id = Guid.NewGuid(),
-                Status = AssetStatus.Pending,
-                Url = "data:image/png;base64," + Convert.ToBase64String(base64Bytes),
-            };
-            var nonBase64Image = new ImageObj
-            {
-                Id = Guid.NewGuid(),
-                Status = AssetStatus.Pending,
-                Url = "https://example.com/already-hosted.png",
-            };
-            var uploadedUrl = "https://bucket.s3.amazonaws.com/uploaded.webp";
-
             var uploadService = new Mock<IUploadService>();
             var imageObjService = new Mock<IImageObjService>();
-            imageObjService.Setup(s => s.GetImagesByStatus(AssetStatus.Pending,500)).ReturnsAsync([pendingImage, nonBase64Image]);
-            uploadService.Setup(s => s.Upload(It.IsAny<byte[]>(), It.IsAny<string>())).ReturnsAsync(uploadedUrl);
-            imageObjService.Setup(s => s.UpdateImage(It.IsAny<ImageObj>())).ReturnsAsync((ImageObj img) => img);
-
+            imageObjService.Setup(s => s.GetImagesByStatus(ImageStatus.Pending, 500)).ReturnsAsync([.. pending]);
             var provider = new ServiceCollection()
                 .AddSingleton(uploadService.Object)
                 .AddSingleton(imageObjService.Object)
                 .BuildServiceProvider();
-
-            await InvokeDoWork(new UploadImagesBackgroundService(provider));
-
-            uploadService.Verify(
-                s => s.Upload(
-                    It.Is<byte[]>(b => b.SequenceEqual(base64Bytes)),
-                    pendingImage.Id.ToString()),
-                Times.Once);
-            imageObjService.Verify(
-                s => s.UpdateImage(It.Is<ImageObj>(i =>
-                    i.Id == pendingImage.Id && i.Url == uploadedUrl && i.Status == AssetStatus.Uploaded)),
-                Times.Once);
-
-            uploadService.Verify(s => s.Upload(It.IsAny<byte[]>(), nonBase64Image.Id.ToString()), Times.Never);
-            imageObjService.Verify(
-                s => s.UpdateImage(It.Is<ImageObj>(i =>
-                    i.Id == nonBase64Image.Id
-                    && i.Url == "https://example.com/already-hosted.png"
-                    && i.Status == AssetStatus.Uploaded)),
-                Times.Once);
+            return (uploadService, imageObjService, provider);
         }
 
         [Fact]
-        public async Task DoWork_CallsNothing_WhenNoImagesHavePendingStatus()
+        public async Task DoWork_UploadsABase64ImageUnderItsIdAndStoresThatKey()
         {
-            var uploadService = new Mock<IUploadService>();
-            var imageObjService = new Mock<IImageObjService>();
-            imageObjService.Setup(s => s.GetImagesByStatus(AssetStatus.Pending,500)).ReturnsAsync([]);
+            var bytes = "pending-image-content"u8.ToArray();
+            var image = new ImageObj { Id = Guid.NewGuid(), Status = ImageStatus.Pending, SourceUrl = "data:image/png;base64," + Convert.ToBase64String(bytes) };
+            var (upload, images, provider) = Setup(image);
 
-            var provider = new ServiceCollection()
-                .AddSingleton(uploadService.Object)
-                .AddSingleton(imageObjService.Object)
-                .BuildServiceProvider();
+            await InvokeDoWork(new UploadImagesBackgroundService(provider), provider);
 
-            await InvokeDoWork(new UploadImagesBackgroundService(provider));
+            upload.Verify(s => s.Upload(It.Is<byte[]>(b => b.SequenceEqual(bytes)), image.Id.ToString()), Times.Once);
+            images.Verify(s => s.MarkUploaded(image, image.Id.ToString()), Times.Once);
+        }
 
-            uploadService.Verify(s => s.Upload(It.IsAny<byte[]>(), It.IsAny<string>()), Times.Never);
-            imageObjService.Verify(s => s.UpdateImage(It.IsAny<ImageObj>()), Times.Never);
+        [Fact]
+        public async Task DoWork_MarksAPendingImageThatIsNotBase64StoredWithoutUploading()
+        {
+            var image = new ImageObj { Id = Guid.NewGuid(), Status = ImageStatus.Pending, SourceUrl = "https://example.com/already-hosted.png" };
+            var (upload, images, provider) = Setup(image);
+
+            await InvokeDoWork(new UploadImagesBackgroundService(provider), provider);
+
+            upload.Verify(s => s.Upload(It.IsAny<byte[]>(), It.IsAny<string>()), Times.Never);
+            images.Verify(s => s.MarkUploaded(It.IsAny<ImageObj>(), It.IsAny<string>()), Times.Never);
+            images.Verify(s => s.MarkStored(image), Times.Once);
+        }
+
+        [Fact]
+        public async Task DoWork_KeepsGoing_WhenOneUploadFails()
+        {
+            ImageObj Pending() => new() { Id = Guid.NewGuid(), Status = ImageStatus.Pending, SourceUrl = "data:image/png;base64," + Convert.ToBase64String([1, 2, 3]) };
+            var failing = Pending();
+            var next = Pending();
+            var (upload, images, provider) = Setup(failing, next);
+            upload.Setup(s => s.Upload(It.IsAny<byte[]>(), failing.Id.ToString())).ThrowsAsync(new InvalidOperationException("S3 down"));
+
+            await InvokeDoWork(new UploadImagesBackgroundService(provider), provider);
+
+            images.Verify(s => s.MarkUploaded(failing, It.IsAny<string>()), Times.Never);
+            images.Verify(s => s.MarkUploaded(next, next.Id.ToString()), Times.Once);
         }
     }
 }

@@ -8,6 +8,7 @@ import { getSkillLevelIcon, getSkillPowerIcon } from "features/cardCreator/utils
 import formatSigned from "features/cardCreator/utils/card/formatSigned";
 import { assetPaths } from "features/cardCreator/utils/card/assetPaths";
 import CoinRow from "./CoinRow";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 interface ActiveSkillSectionProps {
     skill: IOffenseSkill | IDefenseSkill
@@ -17,7 +18,7 @@ interface ActiveSkillSectionProps {
 export const skillImageAlt = (name: string) => name.trim() ? `${name.trim()} skill image` : "Skill image"
 
 export const SkillFrame = ({ skillAffinity, skillFrame }: { skillAffinity: string, skillFrame: string }): ReactElement =>
-    <img src={assetPaths.skillFrame(skillAffinity, skillFrame)} alt="" className={`sin-frame ${skillAffinity === "None" ? "none-affinity" : ""}`} />
+    <img src={staticImageUrl(assetPaths.skillFrame(skillAffinity, skillFrame))} alt="" className={`sin-frame ${skillAffinity === "None" ? "none-affinity" : ""}`} />
 
 const ActiveSkillSection = forwardRef<HTMLDivElement, ActiveSkillSectionProps>(({ skill, splash }, ref) => {
     const { name, skillAffinity, basePower, coinNo, coinPow, skillEffect, skillLabel, skillLevel, skillAmt, atkWeight } = skill
@@ -33,11 +34,11 @@ const ActiveSkillSection = forwardRef<HTMLDivElement, ActiveSkillSectionProps>((
                         {splash}
                         <div className="skill-power">
                             {basePower}
-                            <img className="damage-type" src={powerIcon.src} alt={powerIcon.alt} />
+                            <img className="damage-type" src={staticImageUrl(powerIcon.src)} alt={powerIcon.alt} />
                             {formatSigned(coinPow)}
                         </div>
                         <div className="skill-level">
-                            <img src={levelIcon.src} className="skill-level-icon" alt={levelIcon.alt} />
+                            <img src={staticImageUrl(levelIcon.src)} className="skill-level-icon" alt={levelIcon.alt} />
                             <div>
                                 <p>Id level</p>
                                 <p>{formatSigned(skillLevel)}</p>
@@ -47,7 +48,7 @@ const ActiveSkillSection = forwardRef<HTMLDivElement, ActiveSkillSectionProps>((
                 </div>
                 <div>
                     <div className="sinner-skill-header">
-                        {skillAffinity !== "None" && <img className="sinner-skill-affinity-icon" src={assetPaths.affinityBig(skillAffinity)} alt={`${skillAffinity} affinity`} />}
+                        {skillAffinity !== "None" && <img className="sinner-skill-affinity-icon" src={staticImageUrl(assetPaths.affinityBig(skillAffinity))} alt={`${skillAffinity} affinity`} />}
                         <div>
                             <CoinRow coinNo={coinNo} skillEffect={skillEffect} />
                             <div className="active-skill-title-container">

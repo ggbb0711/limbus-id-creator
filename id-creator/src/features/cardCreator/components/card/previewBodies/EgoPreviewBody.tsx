@@ -5,6 +5,7 @@ import SinResistant from "../components/sinResistant/SinResistant";
 import SplashArt from "../components/sinnerSplashArt/SplashArt";
 import { IEgoInfo } from "features/cardCreator/types/IEgoInfo";
 import { PreviewBodyProps } from "features/cardCreator/editors/CardEditorDefinition";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 export default function EgoPreviewBody({ info, skills }: PreviewBodyProps<IEgoInfo>): ReactElement {
     const header = <EgoHeader title={info.title} name={info.name} egoLevel={info.egoLevel} sanityCost={info.sanityCost} sinnerColor={info.sinnerColor}/>
@@ -12,7 +13,7 @@ export default function EgoPreviewBody({ info, skills }: PreviewBodyProps<IEgoIn
 
     if (info.cardLayout === "Vertical") {
         const verticalHeader = <div className="vertical-header-block">
-            {info.sinnerIcon && <img className="vertical-sinner-icon" src={info.sinnerIcon} alt="" crossOrigin="anonymous"/>}
+            {info.sinnerIcon && <img className="vertical-sinner-icon" src={staticImageUrl(info.sinnerIcon)} alt="" />}
             {header}
         </div>
         return <>

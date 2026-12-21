@@ -39,7 +39,7 @@ export default function AboutPage() {
                 <LegalSection title="How the Site Is Run">
                     Limbus ID Creator is an independent, unofficial fan project maintained by a single developer. It is free
                     to use, and there is no paid tier. Hosting, image storage and development are paid for by the ads shown
-                    on content pages and by Ko-fi support. Ads are not shown inside the card editors. New status effects and
+                    on the site and by Ko-fi support. Ads are never part of the card image you download. New status effects and
                     keywords are added to the editor as the game adds them, and missing ones can be suggested through the
                     contact details below.
                 </LegalSection>

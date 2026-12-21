@@ -28,7 +28,7 @@ namespace Server.Features.SaveInfo.Repository
                 {
                     _ctx.Entry(skill).CurrentValues.SetValues(newSkill);
                     if(skill is IImageAttach attach)
-                        attach.ImageAttach.Url = ((IImageAttach) newSkill).ImageAttach.Url;
+                        attach.ImageAttach = ((IImageAttach)newSkill).ImageAttach;
                 }
                 else
                 {

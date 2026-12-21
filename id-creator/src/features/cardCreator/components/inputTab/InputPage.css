@@ -19,8 +19,9 @@
     fill: white;
     position: absolute;
     top: 7px;
-    right: 10px;
+    left: 10px;
     display: flex;
+    flex-direction: row-reverse;
     justify-content: center;
     align-items: center;
     gap: 2px;

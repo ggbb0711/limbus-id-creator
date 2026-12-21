@@ -1,5 +1,3 @@
-using FluentValidation;
-
 namespace Server.Features.SaveInfo.DTO.Skills
 {
     public class RequestOffenseSkill:ActiveSkillRequestBase
@@ -9,10 +7,5 @@ namespace Server.Features.SaveInfo.DTO.Skills
         public int AtkWeight { get; set; } = 1;
         public string DamageType { get; set; } = "Slash";
 
-    }
-
-    public class RequestOffenseSkillValidator : AbstractValidator<RequestOffenseSkill>
-    {
-        public RequestOffenseSkillValidator() => Include(new ActiveSkillRequestBaseValidator());
     }
 }

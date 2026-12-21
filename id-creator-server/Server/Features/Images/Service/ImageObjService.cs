@@ -1,49 +1,49 @@
-using System.Text.Json;
 using Server.Features.Images.Enum;
 using Server.Features.Images.Repository;
+using Server.Shared.CloudStorage.Service;
 using Server.Shared.Model;
 
 namespace Server.Features.Images.Service
 {
-    public class ImageObjService(IImageObjRepository imageObjRepository) : IImageObjService
+    public class ImageObjService(IImageObjRepository imageObjRepository, IDeleteService deleteService) : IImageObjService
     {
-        private readonly IImageObjRepository _imageObjRepository = imageObjRepository;
+        public Task<List<ImageObj>> GetImagesByStatus(ImageStatus status, int take = 10) =>
+            imageObjRepository.GetAllImagesByStatus(status, take);
 
-
-        public async Task<List<ImageObj>> GetImagesByStatus(AssetStatus status, int take = 10)
+        public async Task MarkUploaded(ImageObj image, string storageKey)
         {
-            if(status == AssetStatus.Pending) Console.WriteLine("Uploading images");
-            var images = await _imageObjRepository.GetAllImagesByStatus(status, take);
-            if(status == AssetStatus.Pending)Console.WriteLine("Upload images: " + JsonSerializer.Serialize(images));
-            return images;
+            image.StorageKey = storageKey;
+            image.SourceUrl = null;
+            image.Status = ImageStatus.Stored;
+            await imageObjRepository.SaveOrDetach(image);
         }
 
-        public async Task<ImageObj?> DeleteImage(ImageObj image)
+        public async Task MarkStored(ImageObj image)
         {
-            await _imageObjRepository.RemoveAsync(image);
-            await _imageObjRepository.SaveChangeAsync();
-            return image;
+            image.Status = ImageStatus.Stored;
+            await imageObjRepository.SaveOrDetach(image);
         }
 
-        public async Task<ImageObj?> DeleteImage(Guid id)
+        public async Task<int> DeleteUnreferencedImages(int take = 500)
         {
-            var image = await _imageObjRepository.GetByIdAsync(id);
-            if(image != null) await DeleteImage(image);
-            return image;
-        }
-
-        public async Task<ImageObj?> UpdateImage(ImageObj updateImage)
-        {
-            var foundImage = await _imageObjRepository.GetByIdAsync(updateImage.Id);
-            if ((foundImage != null && !updateImage.LastUpdated.ToString().Equals(foundImage.LastUpdated.ToString()))
-                || foundImage == null) return null;
-            var separator = updateImage.Url.Contains('?') ? "&" : "?";
-            foundImage.Url = $"{updateImage.Url}{separator}v={foundImage.LastUpdated.Ticks}";
-            foundImage.LastUpdated = updateImage.LastUpdated;
-
-            var updatedImage = await _imageObjRepository.UpdateAsync(foundImage);
-            await _imageObjRepository.SaveChangeAsync();
-            return updatedImage;
+            var issuedBefore = DateTime.UtcNow - ImageUploadRules.UnclaimedExpiry - ImageUploadRules.SweepGrace;
+            var images = await imageObjRepository.FindUnreferenced(issuedBefore, take);
+            var deleted = 0;
+            foreach (var image in images)
+            {
+                try
+                {
+                    var storageKey = image.StorageKey;
+                    var removed = await imageObjRepository.DeleteIfUnreferenced(image, () =>
+                        storageKey == null ? Task.CompletedTask : deleteService.Delete(storageKey));
+                    if (removed) deleted++;
+                }
+                catch (System.Exception ex)
+                {
+                    Console.WriteLine(ex.Message);
+                }
+            }
+            return deleted;
         }
     }
 }

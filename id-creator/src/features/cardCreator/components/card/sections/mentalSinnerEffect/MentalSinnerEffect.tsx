@@ -4,6 +4,7 @@ import "../SinnerSkill.css"
 import "./MentalSinnerEffect.css"
 import SkillEffect from "../../components/skillEffect/SkillEffect";
 import SkillTitle from "../../components/skillTitle/SkillTitle";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 const MentalSinnerEffect = forwardRef<HTMLDivElement, { mentalEffect: IMentalEffect }>(({ mentalEffect }, ref) => {
     const { effect } = mentalEffect;
@@ -13,7 +14,7 @@ const MentalSinnerEffect = forwardRef<HTMLDivElement, { mentalEffect: IMentalEff
             <p className="skill-label">SANITY</p>
             <div className="skill-section">
                 <div>
-                    <img className="sanity-img" src="/Images/Sanity.webp" alt="Sanity" />
+                    <img className="sanity-img" src={staticImageUrl("/Images/Sanity.webp")} alt="Sanity" />
                 </div>
                 <div>
                     <div className="mental-skill-header">

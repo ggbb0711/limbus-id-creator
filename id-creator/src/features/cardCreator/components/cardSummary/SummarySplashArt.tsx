@@ -4,6 +4,7 @@ import SplashArt from "features/cardCreator/components/card/components/sinnerSpl
 import ImageViewer from "components/ui/imageViewer/ImageViewer";
 import { useCarouselIndex } from "hooks/useCarouselIndex";
 import { ISplashArtTranslation } from "features/cardCreator/types/ICardInfoBase";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 interface SummarySplashArtProps {
     kind: "Identity" | "Ego"
@@ -23,7 +24,7 @@ export default function SummarySplashArt({ kind, name, splashArt, splashArtScale
                 ? <span className="card-summary-ego-circle">
                     <SplashArt variant="ego" alt={`${name} splash art`} splashArt={splashArt} splashArtScale={splashArtScale} splashArtTranslation={splashArtTranslation}/>
                 </span>
-                : <img className="card-summary-splash-art" src={splashArt} alt={`${name} splash art`}/>}
+                : <img className="card-summary-splash-art" src={staticImageUrl(splashArt)} alt={`${name} splash art`}/>}
         </button>
         {isViewing && <ImageViewer images={[splashArt]} title={`${name} splash art`} carousel={carousel} onClose={() => setIsViewing(false)}/>}
     </div>

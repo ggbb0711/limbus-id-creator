@@ -1,7 +1,7 @@
 'use client'
 import React, { useState, useRef, useEffect } from "react"
 import Image from "next/image"
-import RichTextEditor from "features/post/components/richTextEditor/RichTextEditor"
+import dynamic from "next/dynamic"
 import { IComment } from "features/post/types/IComment"
 import { commentKey } from "features/post/utils/comments"
 import "./Comment.css";
@@ -11,6 +11,8 @@ import formatDisplayDate from "utils/formatDisplayDate";
 import BusyButton from "components/ui/busyButton/BusyButton";
 import AuthorBadge from "features/post/components/authorBadge/AuthorBadge";
 import { sanitizePostHtml } from "utils/htmlUtils"
+
+const RichTextEditor = dynamic(() => import("features/post/components/richTextEditor/RichTextEditor"), { ssr: false })
 
 function Comment({ comment }: { comment: IComment }) {
     return <div className="post-comment-container post-page-element-container">

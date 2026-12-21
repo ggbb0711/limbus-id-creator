@@ -1,3 +1,4 @@
+import { ImagePurpose } from "config/imageUpload"
 import { SkillDetail, SkillOfType } from "features/cardCreator/types/SkillDetail"
 import { SKILL_TYPES, SkillType } from "features/cardCreator/types/SkillTypes"
 import { createOffenseSkill } from "features/cardCreator/types/skills/offenseSkill/IOffenseSkill"
@@ -7,8 +8,9 @@ import { createCustomEffect } from "features/cardCreator/types/skills/customEffe
 import { createMentalEffect } from "features/cardCreator/types/skills/mentalEffect/IMentalEffect"
 
 export interface SkillImage<K extends SkillType> {
+    purpose: ImagePurpose
     read(skill: SkillOfType<K>): string
-    clear(skill: SkillOfType<K>): SkillOfType<K>
+    write(skill: SkillOfType<K>, url: string): SkillOfType<K>
 }
 
 export interface SkillData<K extends SkillType> {
@@ -34,8 +36,9 @@ export const SKILL_DATA = {
         migrate: raw => createOffenseSkill({ ...raw, skillFrame: raw.skillFrame || "1" }),
         tabIcon: () => "/Images/stat/stat_attack.webp",
         image: {
+            purpose: ImagePurpose.SkillImage,
             read: skill => skill.skillImage,
-            clear: skill => ({ ...skill, skillImage: "" }),
+            write: (skill, url) => ({ ...skill, skillImage: url }),
         },
     },
     DefenseSkill: {
@@ -48,8 +51,9 @@ export const SKILL_DATA = {
         migrate: raw => createDefenseSkill({ ...raw, skillFrame: raw.skillFrame || "1" }),
         tabIcon: () => "/Images/stat/stat_defense.webp",
         image: {
+            purpose: ImagePurpose.SkillImage,
             read: skill => skill.skillImage,
-            clear: skill => ({ ...skill, skillImage: "" }),
+            write: (skill, url) => ({ ...skill, skillImage: url }),
         },
     },
     PassiveSkill: {
@@ -72,8 +76,9 @@ export const SKILL_DATA = {
         migrate: raw => createCustomEffect(raw),
         tabIcon: skill => skill.customImg || "/Images/status-effect/Discard.webp",
         image: {
+            purpose: ImagePurpose.CustomEffectImage,
             read: skill => skill.customImg,
-            clear: skill => ({ ...skill, customImg: "" }),
+            write: (skill, url) => ({ ...skill, customImg: url }),
         },
     },
     MentalEffect: {
@@ -100,5 +105,8 @@ export function migrateSkill(skill: SkillDetail): SkillDetail {
 export const readSkillImage = (skill: SkillDetail): string | undefined =>
     getSkillData(skill.type).image?.read(skill)
 
-export const clearSkillImage = (skill: SkillDetail): SkillDetail =>
-    getSkillData(skill.type).image?.clear(skill) ?? skill
+export const writeSkillImage = (skill: SkillDetail, url: string): SkillDetail =>
+    getSkillData(skill.type).image?.write(skill, url) ?? skill
+
+export const skillImagePurpose = (skill: SkillDetail): ImagePurpose | undefined =>
+    getSkillData(skill.type).image?.purpose

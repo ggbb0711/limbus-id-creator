@@ -1,6 +1,7 @@
 using Google.Apis.Auth;
 using Microsoft.IdentityModel.Tokens;
-using Server.Features.Images;
+using Server.Features.Images.Enum;
+using Server.Features.Images.Service;
 using Server.Features.User.DTO;
 using Server.Features.User.Repository;
 using Server.Shared.Http;
@@ -8,7 +9,7 @@ using Server.Shared.Model;
 
 namespace Server.Features.User.Service
 {
-    public class UserService(IUserRepository userRepository) : IUserService
+    public class UserService(IUserRepository userRepository, IImageResolveService imageResolveService) : IUserService
     {
         public async Task<UserModel?> GetUserById(Guid userId)
         {
@@ -26,15 +27,13 @@ namespace Server.Features.User.Service
 
             if(user ==null)
             {
-                var imageId = new Guid();
+                var icon = new ImageObj { Id = Guid.NewGuid(), SourceUrl = googlePayload.Picture ?? "", Status = ImageStatus.Stored };
                 var newUser = new UserModel()
                 {
                     UserEmail = googlePayload.Email,
                     UserName = googlePayload.Name,
-                    UserIconId = imageId,
-                    UserIcon = new ImageObj(){
-                        Url = googlePayload.Picture,
-                    },
+                    UserIconId = icon.Id,
+                    UserIcon = icon,
                     CreatedAt = DateTime.Now,
                 };
 
@@ -51,11 +50,10 @@ namespace Server.Features.User.Service
             if(updatedUser == null) return null;
 
             if(!updateUserProfileDTO.UserName.IsNullOrEmpty()) updatedUser.UserName = updateUserProfileDTO.UserName;
-            if(updateUserProfileDTO.UserIconFile != null)
+            if (updateUserProfileDTO.UserIconId is { } iconId && iconId != updatedUser.UserIconId)
             {
-                var iconUrl = await FileHelper.ConvertToBase64Async(updateUserProfileDTO.UserIconFile);
-                updatedUser.UserIcon.Url = iconUrl;
-                updatedUser.UserIcon.LastUpdated = DateTime.Now;
+                updatedUser.UserIcon = await imageResolveService.ResolveFile(userId, iconId, ImagePurpose.UserIcon);
+                updatedUser.UserIconId = iconId;
             }
 
             var newUser = await userRepository.UpdateAsync(updatedUser);

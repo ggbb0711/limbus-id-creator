@@ -1,8 +1,11 @@
 using Google.Apis.Auth;
 using Moq;
+using Server.Features.Images.Enum;
+using Server.Features.Images.Service;
 using Server.Features.User.DTO;
 using Server.Features.User.Repository;
 using Server.Features.User.Service;
+using Server.Shared.Exception;
 using Server.Shared.Http;
 using Server.Shared.Model;
 using Server.Tests.Features.SaveInfo;
@@ -19,7 +22,7 @@ namespace Server.Tests.Features.User.Service
             UserName = "Existing User",
             IsActive = isActive,
             IsRemoved = isRemoved,
-            UserIcon = new ImageObj { Url = "https://example.com/icon.png" },
+            UserIcon = new ImageObj { SourceUrl = "https://example.com/icon.png" },
         };
 
         [Fact]
@@ -29,7 +32,7 @@ namespace Server.Tests.Features.User.Service
             var repository = new Mock<IUserRepository>();
             repository.Setup(r => r.GetByIdAsync(user.Id)).ReturnsAsync(user);
 
-            var service = new UserService(repository.Object);
+            var service = new UserService(repository.Object, new Mock<IImageResolveService>().Object);
             var result = await service.GetUserById(user.Id);
 
             Assert.Same(user, result);
@@ -42,7 +45,7 @@ namespace Server.Tests.Features.User.Service
             var repository = new Mock<IUserRepository>();
             repository.Setup(r => r.GetByIdAsync(id)).ReturnsAsync((UserModel?)null);
 
-            var service = new UserService(repository.Object);
+            var service = new UserService(repository.Object, new Mock<IImageResolveService>().Object);
             var result = await service.GetUserById(id);
 
             Assert.Null(result);
@@ -59,7 +62,7 @@ namespace Server.Tests.Features.User.Service
                     new List<UserModel> { existingUser }.AsQueryable().Where(p.Filter!).AsEnumerable());
 
             var payload = new GoogleJsonWebSignature.Payload { Email = "user@example.com", Name = "Google Name", Picture = "https://google.com/pic.png" };
-            var service = new UserService(repository.Object);
+            var service = new UserService(repository.Object, new Mock<IImageResolveService>().Object);
 
             var result = await service.Login(payload);
 
@@ -81,7 +84,7 @@ namespace Server.Tests.Features.User.Service
                     new List<UserModel> { existingUser }.AsQueryable().Where(p.Filter!).AsEnumerable());
 
             var payload = new GoogleJsonWebSignature.Payload { Email = "user@example.com", Name = "Google Name", Picture = "https://google.com/pic.png" };
-            var service = new UserService(repository.Object);
+            var service = new UserService(repository.Object, new Mock<IImageResolveService>().Object);
 
             var result = await service.Login(payload);
 
@@ -104,7 +107,7 @@ namespace Server.Tests.Features.User.Service
                 Name = "New User",
                 Picture = "https://google.com/new.png",
             };
-            var service = new UserService(repository.Object);
+            var service = new UserService(repository.Object, new Mock<IImageResolveService>().Object);
 
             var result = await service.Login(payload);
 
@@ -123,7 +126,7 @@ namespace Server.Tests.Features.User.Service
             var repository = new Mock<IUserRepository>();
             repository.Setup(r => r.GetByIdAsync(id)).ReturnsAsync((UserModel?)null);
 
-            var service = new UserService(repository.Object);
+            var service = new UserService(repository.Object, new Mock<IImageResolveService>().Object);
             var result = await service.UpdateUser(id, new UpdateUserProfileDTO { UserName = "New Name" });
 
             Assert.Null(result);
@@ -141,7 +144,7 @@ namespace Server.Tests.Features.User.Service
             repository.Setup(r => r.UpdateAsync(user)).ReturnsAsync(user);
             repository.Setup(r => r.SaveChangeAsync()).Returns(Task.CompletedTask);
 
-            var service = new UserService(repository.Object);
+            var service = new UserService(repository.Object, new Mock<IImageResolveService>().Object);
             var result = await service.UpdateUser(user.Id, new UpdateUserProfileDTO { UserName = "Updated Name" });
 
             Assert.Same(user, result);
@@ -152,20 +155,52 @@ namespace Server.Tests.Features.User.Service
         }
 
         [Fact]
-        public async Task UpdateUser_UpdatesIconUrlAndLastUpdated_WhenIconFileProvided()
+        public async Task UpdateUser_PointsTheUserAtTheResolvedIcon_WhenIconIdChanges()
         {
             var user = CreateUser();
-            var iconBytes = "new-icon-bytes"u8.ToArray();
-            var iconFile = MockSaveData.CreateFakeFormFile(iconBytes).Object;
+            var newIcon = new ImageObj { Id = Guid.NewGuid(), StorageKey = "img/new.webp" };
             var repository = new Mock<IUserRepository>();
             repository.Setup(r => r.GetByIdAsync(user.Id)).ReturnsAsync(user);
-            repository.Setup(r => r.UpdateAsync(user)).ReturnsAsync(user);
-            repository.Setup(r => r.SaveChangeAsync()).Returns(Task.CompletedTask);
+            var resolveService = new Mock<IImageResolveService>();
+            resolveService.Setup(r => r.ResolveFile(user.Id, newIcon.Id, ImagePurpose.UserIcon)).ReturnsAsync(newIcon);
 
-            var service = new UserService(repository.Object);
-            await service.UpdateUser(user.Id, new UpdateUserProfileDTO { UserName = "", UserIconFile = iconFile });
+            await new UserService(repository.Object, resolveService.Object)
+                .UpdateUser(user.Id, new UpdateUserProfileDTO { UserName = "", UserIconId = newIcon.Id });
 
-            Assert.Equal("data:image/png;base64," + Convert.ToBase64String(iconBytes), user.UserIcon.Url);
+            Assert.Equal(newIcon.Id, user.UserIconId);
+            Assert.Same(newIcon, user.UserIcon);
+        }
+
+        [Fact]
+        public async Task UpdateUser_DoesNotResolve_WhenTheIconIdIsUnchanged()
+        {
+            var user = CreateUser();
+            var repository = new Mock<IUserRepository>();
+            repository.Setup(r => r.GetByIdAsync(user.Id)).ReturnsAsync(user);
+            var resolveService = new Mock<IImageResolveService>();
+
+            await new UserService(repository.Object, resolveService.Object)
+                .UpdateUser(user.Id, new UpdateUserProfileDTO { UserName = "", UserIconId = user.UserIconId });
+
+            resolveService.Verify(r => r.ResolveFile(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ImagePurpose>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task UpdateUser_KeepsIcon_WhenTheIconCannotBeResolved()
+        {
+            var user = CreateUser();
+            var oldIconId = user.UserIconId;
+            var repository = new Mock<IUserRepository>();
+            repository.Setup(r => r.GetByIdAsync(user.Id)).ReturnsAsync(user);
+            var resolveService = new Mock<IImageResolveService>();
+            resolveService.Setup(r => r.ResolveFile(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ImagePurpose>()))
+                .ThrowsAsync(new BadRequestException(ApiErrors.ImageNotUploaded));
+
+            await Assert.ThrowsAsync<BadRequestException>(() => new UserService(repository.Object, resolveService.Object)
+                .UpdateUser(user.Id, new UpdateUserProfileDTO { UserName = "", UserIconId = Guid.NewGuid() }));
+
+            Assert.Equal(oldIconId, user.UserIconId);
+            repository.Verify(r => r.SaveChangeAsync(), Times.Never);
         }
     }
 }

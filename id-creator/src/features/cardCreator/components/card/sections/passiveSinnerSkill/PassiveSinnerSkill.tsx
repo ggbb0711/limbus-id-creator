@@ -7,6 +7,7 @@ import SkillEffect from "../../components/skillEffect/SkillEffect";
 import SkillTitle from "../../components/skillTitle/SkillTitle";
 import { assetPaths } from "features/cardCreator/utils/card/assetPaths";
 import { getActiveRequirements } from "features/cardCreator/utils/card/getActiveRequirements";
+import { staticImageUrl } from "utils/image/staticImageUrl";
 
 function RequirementRow({ label, requirements }: { label: string, requirements: SinRecord }): ReactElement | null {
     const active = getActiveRequirements(requirements)
@@ -16,7 +17,7 @@ function RequirementRow({ label, requirements }: { label: string, requirements: 
         <div className="passive-cost-container">
             {active.map(({ key, amount, iconName }) =>
                 <span className="center-element" key={key}>
-                    {amount} <img className="req-sin-icon" src={assetPaths.affinityBig(iconName)} alt={iconName} />
+                    {amount} <img className="req-sin-icon" src={staticImageUrl(assetPaths.affinityBig(iconName))} alt={iconName} />
                 </span>)}
         </div>
     </div>

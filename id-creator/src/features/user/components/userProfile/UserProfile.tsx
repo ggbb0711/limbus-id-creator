@@ -14,6 +14,10 @@ import { useAddAlert } from "hooks/useAddAlert";
 import { useUpdateUserMutation } from "features/user/api/UserApi";
 import getApiErrorMessage from "api/getApiErrorMessage";
 import BusyButton from "components/ui/busyButton/BusyButton";
+import { useCreateUploadsMutation } from "api/UploadApi";
+import { ImagePurpose, maxStoredImageMB } from "config/imageUpload";
+import { compressImage } from "utils/image/compressImage";
+import { uploadImages } from "utils/image/uploadImages";
 
 const MAX_USERNAME_LENGTH = appConfig.limits.user.maxUsernameLength
 const MAX_ICON_BYTES = appConfig.limits.upload.userIcon
@@ -60,7 +64,9 @@ export function UserProfile({ userProfile, owned }: { userProfile: Omit<IUserPro
     const { userName, userIcon } = userProfile
     const [isEditingName, setIsEditingName] = useState(false)
     const addAlert = useAddAlert()
-    const [updateUserIcon, { isLoading: isChangingIcon }] = useUpdateUserMutation()
+    const [updateUserIcon] = useUpdateUserMutation()
+    const [createUploads] = useCreateUploadsMutation()
+    const [isChangingIcon, setIsChangingIcon] = useState(false)
 
     async function handleChangeProfileImg(e: ChangeEvent<HTMLInputElement>) {
         const file = e.currentTarget.files?.[0]
@@ -70,11 +76,16 @@ export function UserProfile({ userProfile, owned }: { userProfile: Omit<IUserPro
             addAlert("Failure", `Profile pictures must be ${filesize(MAX_ICON_BYTES)} or smaller`)
             return
         }
+        setIsChangingIcon(true)
         try {
-            await updateUserIcon({ userId: userProfile.id, name: userName, iconFile: file }).unwrap()
+            const icon = await compressImage(file, { webp: true, maxSizeMB: maxStoredImageMB(ImagePurpose.UserIcon) })
+            const [uploadedIcon] = await uploadImages([{ purpose: ImagePurpose.UserIcon, blob: icon, label: "Profile picture" }], items => createUploads(items).unwrap())
+            await updateUserIcon({ userId: userProfile.id, name: userName, iconId: uploadedIcon.fileId }).unwrap()
             addAlert("Success", "Profile changed")
         } catch (updateError) {
             addAlert("Failure", getApiErrorMessage(updateError, "Can't change profile"))
+        } finally {
+            setIsChangingIcon(false)
         }
     }
 

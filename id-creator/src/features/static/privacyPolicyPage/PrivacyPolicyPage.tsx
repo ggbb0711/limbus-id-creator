@@ -50,10 +50,6 @@ export default function PrivacyPolicyPage() {
                         <ExternalLink href="https://www.monumetric.com/publisher-advertising-privacy">Publisher Advertising Privacy</ExternalLink>*
                     </p>
                     <p className="legal-text">
-                        This Site also works with Purify Digital for the purposes of placing advertising on the Site, and Purify
-                        Digital and its partners may collect and use certain data for advertising purposes.
-                    </p>
-                    <p className="legal-text">
                         Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website
                         or other websites. Google&apos;s use of advertising cookies enables it and its partners to serve ads to you
                         based on your visits to this site and/or other sites on the Internet.
@@ -69,15 +65,11 @@ export default function PrivacyPolicyPage() {
                 </div>
 
                 <div className="legal-section">
-                    <h2 className="legal-section-title">Analytics and Error Monitoring</h2>
+                    <h2 className="legal-section-title">Analytics</h2>
                     <p className="legal-text">
                         We use Google Analytics to understand how visitors use the site, such as which pages are visited and for how
                         long. You can opt out by installing the{" "}
                         <ExternalLink href="https://tools.google.com/dlpage/gaoptout">Google Analytics Opt-out Browser Add-on</ExternalLink>.
-                    </p>
-                    <p className="legal-text">
-                        We use Sentry to detect and fix errors. When something goes wrong, an error report is sent that can include
-                        your browser, device, the page you were on and technical details of the error.
                     </p>
                 </div>
 
@@ -99,11 +91,9 @@ export default function PrivacyPolicyPage() {
                     <p className="legal-text">We share information only with the providers that help us run the site:</p>
                     <ul className="legal-list">
                         <li>Netlify: website hosting</li>
-                        <li>Amazon Web Services: storage of uploaded images</li>
+                        <li>Amazon Web Services: website hosting and storage of uploaded images</li>
                         <li>Google: sign-in, analytics and advertising</li>
                         <li>Monumetric and its advertising partners: advertising</li>
-                        <li>Purify Digital and its advertising partners: advertising</li>
-                        <li>Sentry: error monitoring</li>
                     </ul>
                     <p className="legal-text">
                         We may also disclose information if required by law or to protect the rights and safety of our users and the site.

@@ -9,7 +9,7 @@ const fanatic = createCustomEffect({ name: 'Fanatic', effect: '<p>Skill Final Po
 const effectHtml = `<p>Plain text <span data-status-effect="x">${customEffectHtml(fanatic)}</span></p>`
 
 function renderInParent(onParentClick: jest.Mock) {
-    return render(<StatusEffectPopupProvider skills={[fanatic]}>
+    return render(<StatusEffectPopupProvider customEffects={[fanatic]}>
         <div onClick={onParentClick}><SkillEffect effect={effectHtml}/></div>
     </StatusEffectPopupProvider>)
 }
@@ -40,5 +40,21 @@ describe('SkillEffect', () => {
 
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
         expect(onParentClick).toHaveBeenCalledTimes(1)
+    })
+
+    it('renders a saved ref with the current look of its custom effect', () => {
+        const effect = createCustomEffect({ inputId: 'cradle', name: 'Crimson Cradle', customImg: '/cradle.webp' })
+        const { container } = render(<StatusEffectPopupProvider customEffects={[effect]}>
+            <SkillEffect effect={'<p><span data-status-effect="ce:cradle" data-name="Old"></span></p>'}/>
+        </StatusEffectPopupProvider>)
+
+        expect(screen.getByText('Crimson Cradle').querySelector('img')).toHaveAttribute('src', '/cradle.webp')
+        expect(container).toHaveTextContent('Crimson Cradle')
+    })
+
+    it('renders base status effect refs without a provider', () => {
+        const { container } = render(<SkillEffect effect={'<p><span data-status-effect="base:slash_dmg_down" data-name="Slash DMG Down"></span></p>'}/>)
+
+        expect(container).toHaveTextContent('Slash DMG Down')
     })
 })

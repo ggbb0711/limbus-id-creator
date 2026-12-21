@@ -1,10 +1,13 @@
 'use client'
 import React, { ReactElement, ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { SkillDetail } from "features/cardCreator/types/SkillDetail";
-import { StatusEffectInfo, buildStatusEffectLookup, hasDescription } from "features/cardCreator/types/StatusEffectInfo";
+import { ICustomEffect } from "features/cardCreator/types/skills/customEffect/ICustomEffect";
+import { StatusEffectInfo, hasDescription } from "features/cardCreator/types/StatusEffectInfo";
 import { baseStatusEffect, baseStatusEffectInfoOf } from "features/cardCreator/utils/keywords/BaseStatusEffect";
 import { toKeywordKey } from "features/cardCreator/utils/keywords/keywords";
 import { keywordKeyFinder, selectionClipboard } from "features/cardCreator/utils/keywords/statusEffectClipboard";
+import { CardHtmlAttribute } from "config/cardHtml";
+import { StatusEffectIdType, isStatusEffectId, parseStatusEffectId } from "features/cardCreator/utils/keywords/statusEffectIds";
+import { StatusEffectData, StatusEffectProvider, useStatusEffectData } from "./StatusEffectContext";
 import StatusEffectPopup from "features/cardCreator/components/statusEffectPopup/StatusEffectPopup";
 
 export interface StatusEffectPopupState {
@@ -27,11 +30,17 @@ const statusEffectPopupState: StatusEffectPopupState = {
 
 let findBaseKey: ((el: Element) => string | null) | null = null
 
-function baseStatusEffectInfoAt(anchor: Element): StatusEffectInfo | undefined {
+const describedInfo = (info: StatusEffectInfo | undefined): StatusEffectInfo | undefined =>
+    info && hasDescription(info) ? info : undefined
+
+function popupInfoForChip(anchor: Element, statusEffects: StatusEffectData): StatusEffectInfo | undefined {
+    const id = anchor.getAttribute(CardHtmlAttribute.StatusEffect)
+    if (isStatusEffectId(id)) return describedInfo(statusEffects.get(id)?.info)
+    const byName = statusEffects.idForKeyword(toKeywordKey(anchor.textContent?.trim() ?? ""))
+    if (byName && parseStatusEffectId(byName)?.type === StatusEffectIdType.Custom) return describedInfo(statusEffects.get(byName)?.info)
     findBaseKey ??= keywordKeyFinder(baseStatusEffect)
     const key = findBaseKey(anchor)
-    const info = key ? baseStatusEffectInfoOf(key) : undefined
-    return info && hasDescription(info) ? info : undefined
+    return describedInfo(key ? baseStatusEffectInfoOf(key) : undefined)
 }
 
 const StatusEffectPopupContext = createContext<StatusEffectPopupState>(statusEffectPopupState)
@@ -40,8 +49,19 @@ export function useStatusEffectPopup(): StatusEffectPopupState {
     return useContext(StatusEffectPopupContext)
 }
 
-export function StatusEffectPopupProvider({ skills, children }: { skills: readonly SkillDetail[], children: ReactNode }): ReactElement {
-    const statusEffectslookup = useMemo(() => buildStatusEffectLookup(skills), [skills])
+interface StatusEffectPopupProviderProps {
+    customEffects: readonly ICustomEffect[]
+    children: ReactNode
+}
+
+export function StatusEffectPopupProvider({ customEffects, children }: StatusEffectPopupProviderProps): ReactElement {
+    return <StatusEffectProvider customEffects={customEffects}>
+        <StatusEffectPopupStateProvider>{children}</StatusEffectPopupStateProvider>
+    </StatusEffectProvider>
+}
+
+function StatusEffectPopupStateProvider({ children }: { children: ReactNode }): ReactElement {
+    const statusEffects = useStatusEffectData()
     const [popup, setPopup] = useState<{ current: StatusEffectInfo, anchor: Element } | null>(null)
 
     const open = useCallback((current: StatusEffectInfo, anchor: Element) => setPopup({ current, anchor }), [])
@@ -49,13 +69,13 @@ export function StatusEffectPopupProvider({ skills, children }: { skills: readon
 
     const openFromElement = useCallback((target: EventTarget | null) => {
         if (!(target instanceof Element)) return false
-        const anchor = target.closest("[data-status-effect]")
+        const anchor = target.closest(`[${CardHtmlAttribute.StatusEffect}]`)
         if (!anchor) return false
-        const info = statusEffectslookup[toKeywordKey(anchor.textContent?.trim() ?? "")] ?? baseStatusEffectInfoAt(anchor)
+        const info = popupInfoForChip(anchor, statusEffects)
         if (!info) return false
         setPopup({ current: info, anchor })
         return true
-    }, [statusEffectslookup])
+    }, [statusEffects])
 
     useEffect(() => {
         const copyStatusEffects = (event: ClipboardEvent) => {

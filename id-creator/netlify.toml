@@ -80,31 +80,19 @@
   status = 404
   force = true
 
-# Backward compatibility: cards saved by the old CRA app reference images with relative paths
-# ("Images/...") that resolve under /creator/ (e.g. /creator/Images/status-effect/X.webp).
-# Serve them from public/Images without changing the URL.
+[[redirects]]
+  from = "/Images/*"
+  to = "https://assets.limbus-company-id-creator.com/Images/:splat"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/creator/Images/*"
-  to = "/Images/:splat"
-  status = 200
-
-# Proxy API requests to backend (runs at the CDN edge, not through the Next server)
-[[redirects]]
-  from = "/API/*"
-  to = "https://relative-alexandrina-limbus-2a826726.koyeb.app/API/:splat"
-  status = 200
-
-[[headers]]
-  for = "/Images/*"
-  [headers.values]
-    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
-
-[[headers]]
-  for = "/creator/Images/*"
-  [headers.values]
-    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+  to = "https://assets.limbus-company-id-creator.com/Images/:splat"
+  status = 301
+  force = true
 
 [[headers]]
   for = "/icons/*"
   [headers.values]
-    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+    Cache-Control = "public, max-age=31536000, immutable"

@@ -1,0 +1,41 @@
+.footer-ad{
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 12;
+    pointer-events: none;
+}
+
+.footer-ad .mmt-sticky-bottom-div{
+    position: relative !important;
+}
+
+.header-ad{
+    min-height: 90px;
+    margin: 12px 0;
+    display: flex;
+    justify-content: center;
+}
+
+.header-ad .mmt-sticky-header-div[style*="position: fixed"],
+.sticky-sidebar-ad .mmt-sticky-sidebar-div[style*="position: fixed"]{
+    transform: translateY(var(--header-height));
+    z-index: 9 !important;
+}
+
+.pillar-ad .mmt-sticky-pillar-div{
+    z-index: 9 !important;
+}
+
+.blog-ad{
+    margin: 32px 0;
+    display: flex;
+    justify-content: center;
+}
+
+@media screen and (max-width: 1024px){
+    .header-ad{
+        min-height: 50px;
+    }
+}

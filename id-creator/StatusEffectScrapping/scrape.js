@@ -18,6 +18,8 @@ const { STATUSES_DIR } = require('./constants')
 
 chromium.use(stealth());
 
+const toStatusKey = (name)=>name.trim().toLowerCase().replace(/\s+/g, "_").replace(/["<>]/g, "")
+
 async function loadingOldStatusData(){
     const baseUrl = STATUSES_DIR
     const statusArray = await Promise.all([
@@ -86,15 +88,12 @@ async function scrape (){
             
             const statusEffectNameSpan = span.querySelector("span")
             const statusEffectName = statusEffectNameSpan.textContent.trim();
-            const nameKey = statusEffectName.toLowerCase().replaceAll(" ","_")
             const statusEffectType = statusMap[statusEffectNameSpan.getAttribute("style").match(/color:\s*(#[0-9a-fA-F]{3,8})/)[1]]
             return {
                 img: transformedImgName,
                 downloadUrl: url.href,
-                nameKey, 
                 type: statusEffectType.toLowerCase(),
                 value: {
-                    key: nameKey,
                     name: statusEffectName,
                     image: `/Images/status-effect/${transformedImgName}.webp`,
                     color: `var(--${statusEffectType}-color)`,
@@ -103,6 +102,10 @@ async function scrape (){
             }
         })
     }))
+    .map(status=>{
+        const nameKey = toStatusKey(status.value.name)
+        return { ...status, nameKey, value: { key: nameKey, ...status.value } }
+    })
     .filter(status=>!oldStatusData.includes(status.nameKey))
     console.log("Status effect spans: ",statusEffectSpans)
     await fs.writeFile("temp.json",JSON.stringify(statusEffectSpans, null, 2),'utf-8')

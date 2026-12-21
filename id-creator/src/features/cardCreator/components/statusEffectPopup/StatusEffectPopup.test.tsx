@@ -12,7 +12,7 @@ const fanatic = createCustomEffect({
     effect: '<p>Skill Final Power +X</p><script>alert(1)</script>',
 })
 
-const wrapper = ({ children }: { children: ReactNode }) => <StatusEffectPopupProvider skills={[fanatic]}>
+const wrapper = ({ children }: { children: ReactNode }) => <StatusEffectPopupProvider customEffects={[fanatic]}>
     <button type="button">anchor</button>
     <p>outside</p>
     {children}
@@ -25,7 +25,7 @@ function renderOpen() {
 
 describe('StatusEffectPopup', () => {
     it('renders nothing while closed', () => {
-        render(<StatusEffectPopupProvider skills={[fanatic]}><p>content</p></StatusEffectPopupProvider>)
+        render(<StatusEffectPopupProvider customEffects={[fanatic]}><p>content</p></StatusEffectPopupProvider>)
 
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })

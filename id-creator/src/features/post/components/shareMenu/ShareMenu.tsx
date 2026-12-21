@@ -10,7 +10,7 @@ import { useClickOutside } from "hooks/useClickOutside";
 import { copyToClipboard } from "utils/copyToClipboard";
 import { cycleIndex } from "hooks/useCombobox";
 import { reportError } from "utils/reportError";
-import { absolutePostUrl } from "features/post/utils/postMetadata";
+import { absolutePostUrl } from "features/post/utils/postUrl";
 import { menuPosition } from "./menuPosition";
 
 interface ShareMenuProps {

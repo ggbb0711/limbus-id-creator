@@ -1,12 +1,14 @@
 import type { ComponentType, ReactNode } from "react"
-import type { UnknownAction } from "@reduxjs/toolkit"
+import { createSelector, type UnknownAction } from "@reduxjs/toolkit"
 import type { UseFormReturn } from "react-hook-form"
 import type { RootState } from "stores/AppStore"
-import type { SaveMode } from "features/cardCreator/constants"
+import { SaveLocation, type SaveMode } from "features/cardCreator/constants"
 import type { CardInfo } from "features/cardCreator/types/CardInfo"
 import type { ICardInfoBase } from "features/cardCreator/types/ICardInfoBase"
 import type { RegisterNumber } from "features/cardCreator/hooks/useNumberRegister"
-import type { CardField, CardSliceActions, CardState, SkillActions } from "features/cardCreator/stores/createCardSlice"
+import { noActiveSaves, type ActiveSave, type ActiveSaves, type CardField, type CardSliceActions, type CardState, type MarkSavedPayload, type RenameSavePayload, type SaveRef, type SaveTarget, type SkillActions } from "features/cardCreator/stores/createCardSlice"
+import { migrateLegacyStatusEffects } from "features/cardCreator/utils/keywords/legacyStatusEffects"
+import { hashCard } from "features/cardCreator/utils/save/hashCard"
 
 export type CardKind = "id" | "ego"
 
@@ -52,8 +54,18 @@ export interface CardEditorDefinition {
     skillActions: SkillActions
     selectInfo(state: RootState): CardInfo
     selectLoadId(state: RootState): number
+    selectActiveSaves(state: RootState): ActiveSaves
+    selectActiveSave(state: RootState, location: SaveLocation): ActiveSave | null
+    selectSaveLocation(state: RootState): SaveLocation
+    selectIsUnsaved(state: RootState, location: SaveLocation): boolean
     migrate(raw: unknown): CardInfo
     load(raw: unknown): UnknownAction
+    restore(raw: unknown, activeSaves?: ActiveSaves): UnknownAction
+    loadSave(raw: unknown, location: SaveLocation, save: SaveRef): UnknownAction
+    markSaved(payload: MarkSavedPayload): UnknownAction
+    renameActiveSave(payload: RenameSavePayload): UnknownAction
+    forgetActiveSave(payload: SaveTarget): UnknownAction
+    setSaveLocation(location: SaveLocation): UnknownAction
     reset(): UnknownAction
     setInfo(info: CardInfo): UnknownAction
     updateBaseField<K extends BaseCardField>(field: K, value: ICardInfoBase[K]): UnknownAction
@@ -64,6 +76,16 @@ export interface CardEditorDefinition {
 
 export function defineCardEditor<T extends CardInfo>(config: CardEditorConfig<T>): CardEditorDefinition {
     const { actions, select, migrate } = config
+    const migrateFully = (raw: unknown): T => {
+        const info = migrate(raw)
+        return { ...info, skillDetails: migrateLegacyStatusEffects(info.skillDetails) }
+    }
+    const restoreLink = (save: ActiveSave | null, stored: unknown, info: T): ActiveSave | null =>
+        save && hashCard(stored) === save.savedHash ? { ...save, savedHash: hashCard(info) } : save
+    const selectActiveSave = (state: RootState, location: SaveLocation) => {
+        const active = select(state).activeSaves[location]
+        return location === SaveLocation.Cloud && active?.userId !== state.auth.user?.id ? null : active
+    }
     return {
         kind: config.kind,
         label: config.label,
@@ -79,8 +101,30 @@ export function defineCardEditor<T extends CardInfo>(config: CardEditorConfig<T>
         },
         selectInfo: state => select(state).value,
         selectLoadId: state => select(state).loadId,
+        selectActiveSaves: state => select(state).activeSaves,
+        selectActiveSave,
+        selectSaveLocation: state => state.auth.user ? select(state).saveLocation ?? SaveLocation.Cloud : SaveLocation.Local,
+        selectIsUnsaved: createSelector(
+            [state => select(state).value, selectActiveSave],
+            (info, active) => active !== null && hashCard(info) !== active.savedHash,
+        ),
         migrate,
-        load: raw => actions.loadInfo(migrate(raw)),
+        load: raw => actions.loadInfo(migrateFully(raw)),
+        restore: (raw, activeSaves = noActiveSaves()) => {
+            const info = migrateFully(raw)
+            return actions.restoreCard({
+                info,
+                activeSaves: {
+                    [SaveLocation.Cloud]: restoreLink(activeSaves[SaveLocation.Cloud], raw, info),
+                    [SaveLocation.Local]: restoreLink(activeSaves[SaveLocation.Local], raw, info),
+                },
+            })
+        },
+        loadSave: (raw, location, save) => actions.loadSave({ info: migrateFully(raw), location, save }),
+        markSaved: actions.markSaved,
+        renameActiveSave: actions.renameActiveSave,
+        forgetActiveSave: actions.forgetActiveSave,
+        setSaveLocation: actions.setSaveLocation,
         reset: () => actions.resetInfo(),
         setInfo: info => actions.setInfo(info as T),
         updateBaseField: (field, value) => actions.updateField(field as unknown as CardField<T>, value as unknown as T[CardField<T>]),

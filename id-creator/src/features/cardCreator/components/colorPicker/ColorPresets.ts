@@ -1,4 +1,4 @@
-import { SINNER_DEFINITIONS } from "features/cardCreator/constants"
+import { SINNER_DEFINITIONS } from "config/sinners"
 
 export interface ColorPreset {
     label:string,

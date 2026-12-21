@@ -56,6 +56,7 @@ SessionExpiredDay=14
 COOKIESESSION_DOMAIN=localhost
 DefaultConnection=Host=localhost;Port=9000;Database=LimbusCompanyIDMaker;Username=postgres;Password=password123
 FrontendUri=http://localhost:3000
+FrontendPreviewUri=<optional-second-allowed-origin>
 CookieSessionProtectorSecret=<random-secret-string>
 
 RABBITMQ_HOST=localhost
@@ -72,6 +73,8 @@ AWS_S3_BUCKET_NAME=<your-s3-bucket-name>
 AWS_ACCESS_KEY=<your-aws-access-key>
 AWS_SECRET_KEY=<your-aws-secret-key>
 ```
+
+`FrontendUri` accepts several addresses separated by commas.
 
 Both `.env` files are gitignored — never commit real secrets to them.
 

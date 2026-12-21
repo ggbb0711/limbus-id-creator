@@ -1,4 +1,4 @@
-import { SINNER_DEFINITIONS, SinnerKey, sinnerIconSrc } from "features/cardCreator"
+import { SINNER_DEFINITIONS, SinnerKey, sinnerIconSrc } from "config/sinners"
 
 export interface ITag{
     icon:string,

@@ -6,7 +6,8 @@ import ArrowDownIcon from "assets/icons/ArrowDownIcon";
 import AccordionSection from "components/ui/accordionSection/AccordionSection";
 import IconButton from "components/ui/iconButton/IconButton";
 import SinnerIconPicker from "./sinnerIconPicker/SinnerIconPicker";
-import SinnerSplashArtRepositionInput from "./sinnerSplashArtRepositionInput/SinnerSplashArtRepositionInput";
+import SinnerSplashArtRepositionInput, { SplashTransform } from "./sinnerSplashArtRepositionInput/SinnerSplashArtRepositionInput";
+import SplashArtTransformFields from "./sinnerSplashArtRepositionInput/SplashArtTransformFields";
 import CardStylingSection from "./cardStylingSection/CardStylingSection";
 import ImageUploadField from "features/cardCreator/components/shared/ImageUploadField";
 import ColorPicker from "features/cardCreator/components/colorPicker/ColorPicker";
@@ -25,6 +26,11 @@ export default function InfoStatPage({ collapsePage }: { collapsePage: () => voi
     const sinnerColor = watch("sinnerColor")
     const splashArtScale = watch("splashArtScale")
     const splashArtTranslation = watch("splashArtTranslation")
+
+    function moveSplashArt(value: SplashTransform) {
+        setValue("splashArtScale", value.scale)
+        setValue("splashArtTranslation", value.translation)
+    }
 
     return <div className="input-page input-stat-page">
         <div className="input-page-icon-container">
@@ -47,10 +53,8 @@ export default function InfoStatPage({ collapsePage }: { collapsePage: () => voi
                 <>
                     <div className="input-group-container">
                         <p>Control the position of the splash art by dragging and zooming on this circle:</p>
-                        <SinnerSplashArtRepositionInput scale={splashArtScale} translation={splashArtTranslation} onChange={(value) => {
-                            setValue("splashArtScale", value.scale)
-                            setValue("splashArtTranslation", value.translation)
-                        }}/>
+                        <SinnerSplashArtRepositionInput scale={splashArtScale} translation={splashArtTranslation} onChange={moveSplashArt}/>
+                        <SplashArtTransformFields scale={splashArtScale} translation={splashArtTranslation} onChange={moveSplashArt}/>
                     </div>
                     <div className="input-group-container">
                         <button type="button" onClick={() => setValue("splashArt", "")} className="main-button">
