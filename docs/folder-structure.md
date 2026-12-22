@@ -12,7 +12,8 @@ A map of the repo for finding existing code and placing new code. Keep it in syn
 | `id-creator-server/Server/` | Backend source |
 | `id-creator-server/Server.Tests/` | Backend xUnit tests |
 | `package.json` (root) | All run / test / lint scripts for both sides |
-| `docs/` | Project docs: `folder-structure.md` (this file), `coding-standard.md`, `testing.md`, `prototype-feature.md` |
+| `docs/` | Project docs: `folder-structure.md` (this file), `coding-standard.md`, `testing.md`, `prototype-feature.md`, `deployment.md`. `update-2.0/` holds the 2.0 specs (`data-model.md`, `editor.md`, `sharing-and-posts.md`) and mockup crops in `images/` |
+| `UPDATE.md` (root) | 2.0 checklist, ordered by phase, linking to the specs in `docs/update-2.0/` |
 
 ---
 

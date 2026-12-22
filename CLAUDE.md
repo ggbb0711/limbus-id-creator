@@ -73,6 +73,12 @@ docs/testing.md
 
 - Read this before writing or changing tests. Only test core logic and edge cases, not text, name, description or styling changes.
 
+#### 2.0 update:
+
+UPDATE.md, docs/update-2.0/
+
+- Read UPDATE.md and the spec it links before working on the 2.0 update (pages, data model, sharing, posting). Update the checklist in the same change.
+
 #### Prototype feature:
 
 docs/prototype-feature
