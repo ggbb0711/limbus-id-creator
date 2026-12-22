@@ -29,7 +29,7 @@ See [data-model.md](docs/update-2.0/data-model.md).
 - [x] Mental effects get an editable name, "Sanity Effects" by default
 - [ ] Limits in `SaveRules` and `PageRules`, checked by the server: 40 skills, 20,000 characters per skill, 50 saves per user, 6 pages, 3 MB save requests
     - [x] 40 skills, 200-character skill names, 20,000 characters of effect text not counting `data:` images, 50 saves per user
-    - [ ] 6 pages, checked once pages can be edited in phase 2
+    - [x] 6 pages, checked once pages can be edited in phase 2
     - [ ] 3 MB save requests, enforced only after `data:` images move to S3, since older saves can be larger
     - [ ] Full check of production for saves over a limit before enforcing
     - [x] Users already over 50 saves keep and edit them, but cannot create new ones until under 50
@@ -42,7 +42,7 @@ See [data-model.md](docs/update-2.0/data-model.md).
     - [x] Copy every save into one page with its current layout, size and splash position
     - [ ] Move `data:` images in effect text to S3, including custom keywords
     - [ ] Rehearse on `MigrationRehearsalConnection`, compare counts, then switch
-    - [ ] `migrateCardInfo.ts` upgrades local saves, card files and old post snapshots to pages (phase 2, with the editor)
+    - [x] `migrateCardInfo.ts` upgrades local saves, card files and old post snapshots to pages (phase 2, with the editor)
     - [ ] Measure load time, save time and size of old and new tables
     - [ ] Drop the old tables one release later, freeing most of the 17 GB the skill tables use
 - [ ] Reject `data:` images in effect text after the migration
@@ -63,7 +63,7 @@ See [editor.md](docs/update-2.0/editor.md).
 - [x] One preview per page on save, unchanged pages skipped
 - [x] Download this page or all pages
 - [x] Mobile layout: panels as drawers
-- [ ] Verify the icon has a fixed size and does not take up the whole thing in the vertical layout
+- [x] Verify the icon has a fixed size and does not take up the whole thing in the vertical layout
 
 ## Phase 3: page display options and shortened skills
 

@@ -1,3 +1,4 @@
+import React from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { SaveLocation } from 'features/cardCreator/constants'
@@ -248,5 +249,18 @@ describe('SaveToolbar', () => {
             await waitFor(() => expect(alerts(store)).toEqual(['Failure']))
             expect(read).not.toHaveBeenCalled()
         })
+    })
+})
+
+describe('download pages', () => {
+    function renderWith(props: React.ComponentProps<typeof SaveToolbar>) {
+        render(<Provider store={makeLoggedInStore()}><CardEditorContext.Provider value={idEditor}><SaveToolbar {...props}/></CardEditorContext.Provider></Provider>)
+    }
+
+    it('offers this page or all pages only when the card has more than one page', () => {
+        const renderPage = jest.fn()
+        renderWith({ downloads: { pages: [{ id: 'a', name: 'Page 1' }], renderPage } })
+        fireEvent.click(screen.getByRole('button', { name: 'Download' }))
+        expect(screen.queryByRole('menuitem', { name: /All pages/ })).not.toBeInTheDocument()
     })
 })

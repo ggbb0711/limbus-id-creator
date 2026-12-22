@@ -283,7 +283,7 @@ export default function SaveToolbar({ panels, downloads }: { panels?: PanelToggl
                 </div>
             </div>
             <div className="save-toolbar-right">
-                <div className="save-toolbar-split">
+                <div className="save-toolbar-split save-toolbar-save">
                     <button type="button" aria-label="Save" onClick={save}>
                         <SaveIcon width="15px" height="15px"/><span className="save-toolbar-label">Save</span>
                     </button>
