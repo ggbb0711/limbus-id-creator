@@ -1,6 +1,6 @@
 namespace Server.Features.SaveInfo.DTO.Skills
 {
-    public class RequestOffenseSkill:ActiveSkillRequestBase
+    public class RequestOffenseSkill : ActiveSkillRequestBase
     {
         public int SkillLevel { get; set; } = 0;
         public int SkillAmt { get; set; } = 1;

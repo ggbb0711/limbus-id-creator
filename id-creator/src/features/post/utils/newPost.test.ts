@@ -3,7 +3,7 @@ import { IPost } from 'features/post/types/IPost'
 import { TagList } from './TagList'
 
 const limits = { maxTitleLength: 10, maxImages: 2, maxUserTags: 2 }
-const save = (saveId: string, kind: ChosenSave['kind'] = 'Identity'): ChosenSave => ({ saveId, previewUrl: `https://cdn.test/${saveId}.png`, kind })
+const save = (saveId: string, type: ChosenSave['type'] = 'Identity'): ChosenSave => ({ saveId, previewUrl: `https://cdn.test/${saveId}.png`, type })
 
 describe('validateNewPost', () => {
     it('rejects a whitespace-only or too long title', () => {
@@ -58,7 +58,7 @@ describe('addChosenSave', () => {
     })
 })
 
-const kept = (cardId: string, saveId: string | null = `save-${cardId}`): ChosenSave => ({ cardId, saveId, previewUrl: `https://cdn.test/${cardId}.png`, kind: 'Identity' })
+const kept = (cardId: string, saveId: string | null = `save-${cardId}`): ChosenSave => ({ cardId, saveId, previewUrl: `https://cdn.test/${cardId}.png`, type: 'Identity' })
 
 describe('isSameSave', () => {
     it('never matches two cards whose saves were deleted', () => {
@@ -77,15 +77,15 @@ describe('chosenSavesFromPost', () => {
     it('maps the cards in slide order and skips slides without a card', () => {
         const post = {
             slides: [
-                { imageUrl: 'one.png', card: { id: 'c1', position: 1, kind: 'Identity', imageUrl: 'one.png', saveId: null, saveInfo: {} } },
+                { imageUrl: 'one.png', card: { id: 'c1', position: 1, type: 'Identity', imageUrl: 'one.png', saveId: null, saveInfo: {} } },
                 { imageUrl: 'plain.png', card: null },
-                { imageUrl: 'two.png', card: { id: 'c2', position: 0, kind: 'Ego', imageUrl: 'two.png', saveId: 's2', saveInfo: {} } },
+                { imageUrl: 'two.png', card: { id: 'c2', position: 0, type: 'Ego', imageUrl: 'two.png', saveId: 's2', saveInfo: {} } },
             ],
         } as unknown as IPost
 
         expect(chosenSavesFromPost(post)).toEqual([
-            { cardId: 'c1', saveId: null, kind: 'Identity', previewUrl: 'one.png' },
-            { cardId: 'c2', saveId: 's2', kind: 'Ego', previewUrl: 'two.png' },
+            { cardId: 'c1', saveId: null, type: 'Identity', previewUrl: 'one.png' },
+            { cardId: 'c2', saveId: 's2', type: 'Ego', previewUrl: 'two.png' },
         ])
     })
 
@@ -161,8 +161,8 @@ describe('toCardRequests', () => {
     it('keeps cards by id and copies the rest from their save', () => {
         expect(toCardRequests([kept('a'), save('s', 'Ego'), markForUpdate([kept('b')], 0)[0]])).toEqual([
             { cardId: 'a' },
-            { saveId: 's', kind: 'Ego' },
-            { saveId: 'save-b', kind: 'Identity' },
+            { saveId: 's', type: 'Ego' },
+            { saveId: 'save-b', type: 'Identity' },
         ])
     })
 })

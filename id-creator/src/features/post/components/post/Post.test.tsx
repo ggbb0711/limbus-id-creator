@@ -51,7 +51,7 @@ describe('Post owner actions', () => {
 describe('Post card details', () => {
     it('shows every slide image with a summary only where the slide has a card', () => {
         const withSlides = { ...post([]), slides: [
-            { imageUrl: 'a', card: { id: 'c', position: 0, kind: 'Identity', imageUrl: 'a', saveInfo: { name: 'Faust' } } },
+            { imageUrl: 'a', card: { id: 'c', position: 0, type: 'Identity', imageUrl: 'a', saveInfo: { name: 'Faust' } } },
             { imageUrl: 'b', card: null },
         ] } as IPost
         render(<Post post={withSlides}/>)
@@ -59,7 +59,7 @@ describe('Post card details', () => {
     })
 
     it('builds a summary for identity and ego cards and skips cards without saved data', () => {
-        const card = (kind: string, saveInfo: unknown) => ({ id: kind, position: 0, kind, imageUrl: kind, saveInfo })
+        const card = (type: string, saveInfo: unknown) => ({ id: type, position: 0, type, imageUrl: type, saveInfo })
         const withSlides = { ...post([]), slides: [
             { imageUrl: 'a', card: card('Identity', { name: 'Faust' }) },
             { imageUrl: 'b', card: card('Ego', { name: 'Ego', egoLevel: 'HE' }) },
@@ -70,8 +70,8 @@ describe('Post card details', () => {
         expect(screen.getByText('card details a,b,c,d summaries 2')).toBeInTheDocument()
     })
 
-    it('describes each card image by its card name, kind and author and leaves the rest to the carousel fallback', () => {
-        const card = (kind: string, saveInfo: unknown) => ({ id: kind, position: 0, kind, imageUrl: kind, saveInfo })
+    it('describes each card image by its card name, type and author and leaves the rest to the carousel fallback', () => {
+        const card = (type: string, saveInfo: unknown) => ({ id: type, position: 0, type, imageUrl: type, saveInfo })
         const withSlides = { ...post([]), slides: [
             { imageUrl: 'a', card: card('Identity', { title: 'LCB Sinner', name: 'Faust' }) },
             { imageUrl: 'b', card: card('Ego', { name: 'Fluid Sac' }) },

@@ -4,7 +4,7 @@ using Amazon.S3.Model;
 using Amazon.S3.Transfer;
 using Moq;
 using Server.Shared.CloudStorage.Service;
-using Server.Tests.Features.SaveInfo;
+using Microsoft.AspNetCore.Http;
 
 namespace Server.Tests.Shared.CloudStorage.Service
 {
@@ -51,7 +51,10 @@ namespace Server.Tests.Shared.CloudStorage.Service
             var (_, transferUtility, service) = CreateService();
             var fileName = "avatar.webp";
             var bytes = "form-file-content"u8.ToArray();
-            var formFile = MockSaveData.CreateFakeFormFile(bytes).Object;
+            var formFile = new Mock<IFormFile>();
+            formFile.Setup(f => f.Length).Returns(bytes.Length);
+            formFile.Setup(f => f.CopyToAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+                .Returns((Stream target, CancellationToken token) => target.WriteAsync(bytes, 0, bytes.Length, token));
 
             string? capturedContent = null;
             string? capturedBucketName = null;
@@ -66,7 +69,7 @@ namespace Server.Tests.Shared.CloudStorage.Service
                 })
                 .Returns(Task.CompletedTask);
 
-            var result = await service.Upload(formFile, fileName);
+            var result = await service.Upload(formFile.Object, fileName);
 
             Assert.Equal($"https://{BucketName}.s3.us-east-1.amazonaws.com/{fileName}", result);
             Assert.Equal("form-file-content", capturedContent);

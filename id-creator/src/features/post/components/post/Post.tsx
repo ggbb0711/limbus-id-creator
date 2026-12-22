@@ -18,8 +18,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 function toSummaryCard(card: IPostCardSnapshot | null | undefined): SummaryCard | null {
     if (!card || !isRecord(card.saveInfo)) return null
-    if (card.kind === "Identity") return { kind: "Identity", info: migrateIdInfo(card.saveInfo) }
-    if (card.kind === "Ego") return { kind: "Ego", info: migrateEgoInfo(card.saveInfo) }
+    if (card.type === "Identity") return { type: "Identity", info: migrateIdInfo(card.saveInfo) }
+    if (card.type === "Ego") return { type: "Ego", info: migrateEgoInfo(card.saveInfo) }
     return null
 }
 

@@ -1,3 +1,4 @@
+using Server.Features.SaveInfo.Enum;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AutoMapper;
@@ -45,14 +46,14 @@ namespace Server.Tests.Features.Post
             var dto = new PostRequestDTO
             {
                 Title = "New Post",
-                Cards = [new PostCardRequestDTO { SaveId = Guid.NewGuid(), Kind = PostCardKind.Identity }, new PostCardRequestDTO { SaveId = Guid.NewGuid(), Kind = PostCardKind.Ego }],
+                Cards = [new PostCardRequestDTO { SaveId = Guid.NewGuid(), Type = SaveType.Identity }, new PostCardRequestDTO { SaveId = Guid.NewGuid(), Type = SaveType.Ego }],
             };
             var idPreview = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "https://img/id.png" };
             var egoPreview = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "https://img/ego.png" };
             var cards = new List<PostCard>
             {
-                new() { Position = 0, Kind = PostCardKind.Identity, PreviewId = idPreview.Id, Preview = idPreview },
-                new() { Position = 1, Kind = PostCardKind.Ego, PreviewId = egoPreview.Id, Preview = egoPreview },
+                new() { Position = 0, Type = SaveType.Identity, PreviewId = idPreview.Id, Preview = idPreview },
+                new() { Position = 1, Type = SaveType.Ego, PreviewId = egoPreview.Id, Preview = egoPreview },
             };
             var mappedPost = new PostModel();
             var addedPost = new PostModel { Id = Guid.NewGuid() };
@@ -118,7 +119,7 @@ namespace Server.Tests.Features.Post
         {
             var postId = Guid.NewGuid();
             var userId = Guid.NewGuid();
-            var foundPost = new PostModel { Id = postId };
+            var foundPost = new PostModel { Id = postId, User = new UserModel() };
             var responseDto = new PostResponseDTO { Id = postId };
 
             var postService = new Mock<IPostService>();
@@ -143,10 +144,10 @@ namespace Server.Tests.Features.Post
         }
 
         [Fact]
-        public async Task GetPost_LogsViewWithEmptyUserId_WhenAnonymous()
+        public async Task GetPost_LogsViewWithoutUser_WhenAnonymous()
         {
             var postId = Guid.NewGuid();
-            var foundPost = new PostModel { Id = postId };
+            var foundPost = new PostModel { Id = postId, User = new UserModel() };
             var responseDto = new PostResponseDTO { Id = postId };
 
             var postService = new Mock<IPostService>();
@@ -156,7 +157,7 @@ namespace Server.Tests.Features.Post
             postService.Setup(s => s.GetPostById(postId)).ReturnsAsync(foundPost);
             mapper.Setup(m => m.Map<PostResponseDTO>(foundPost)).Returns(responseDto);
             postViewService
-                .Setup(s => s.LogView(It.Is<PostView>(v => v.PostId == postId && v.UserId == Guid.Empty)))
+                .Setup(s => s.LogView(It.Is<PostView>(v => v.PostId == postId && v.UserId == null)))
                 .ReturnsAsync(1);
             commentService.Setup(s => s.GetCommentCount(postId)).Returns(0);
 
@@ -166,7 +167,7 @@ namespace Server.Tests.Features.Post
 
             Assert.IsType<OkObjectResult>(result.Result);
             postViewService.Verify(
-                s => s.LogView(It.Is<PostView>(v => v.PostId == postId && v.UserId == Guid.Empty)),
+                s => s.LogView(It.Is<PostView>(v => v.PostId == postId && v.UserId == null)),
                 Times.Once);
         }
 
@@ -399,13 +400,13 @@ namespace Server.Tests.Features.Post
             {
                 Description = "New",
                 Tags = ["tag"],
-                Cards = [new PostCardUpdateDTO { SaveId = saveId, Kind = PostCardKind.Ego }, new PostCardUpdateDTO { CardId = kept.Id }],
+                Cards = [new PostCardUpdateDTO { SaveId = saveId, Type = SaveType.Ego }, new PostCardUpdateDTO { CardId = kept.Id }],
             };
             var postService = new Mock<IPostService>();
             var cardBuilder = new Mock<IPostCardBuilder>();
             var mapper = new Mock<IMapper>();
             postService.Setup(s => s.GetPostById(post.Id)).ReturnsAsync(post);
-            cardBuilder.Setup(b => b.BuildAsync(userId, It.Is<IReadOnlyList<PostCardRequestDTO>>(r => r.Single().SaveId == saveId && r.Single().Kind == PostCardKind.Ego)))
+            cardBuilder.Setup(b => b.BuildAsync(userId, It.Is<IReadOnlyList<PostCardRequestDTO>>(r => r.Single().SaveId == saveId && r.Single().Type == SaveType.Ego)))
                 .ReturnsAsync([built]);
             postService.Setup(s => s.UpdatePost(post, "New", body.Tags, It.IsAny<IReadOnlyList<PostCard>>())).ReturnsAsync(post);
             mapper.Setup(m => m.Map<PostResponseDTO>(post)).Returns(new PostResponseDTO { Id = post.Id, Title = "Title" });
@@ -427,7 +428,7 @@ namespace Server.Tests.Features.Post
             var cardBuilder = new Mock<IPostCardBuilder>();
             postService.Setup(s => s.GetPostById(post.Id)).ReturnsAsync(post);
             cardBuilder.Setup(b => b.BuildAsync(userId, It.IsAny<IReadOnlyList<PostCardRequestDTO>>())).ThrowsAsync(new ConflictException(ApiErrors.SaveImagesPending));
-            var body = new PostUpdateRequestDTO { Cards = [new PostCardUpdateDTO { SaveId = Guid.NewGuid(), Kind = PostCardKind.Identity }] };
+            var body = new PostUpdateRequestDTO { Cards = [new PostCardUpdateDTO { SaveId = Guid.NewGuid(), Type = SaveType.Identity }] };
 
             await Assert.ThrowsAsync<ConflictException>(() => OwnerController(postService, userId, cardBuilder).UpdatePost(post.Id, body));
             postService.Verify(s => s.UpdatePost(It.IsAny<PostModel>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<IReadOnlyList<PostCard>>()), Times.Never);

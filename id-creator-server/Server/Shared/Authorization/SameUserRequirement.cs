@@ -13,7 +13,7 @@ namespace Server.Shared.Authorization
         public Guid UserId { get; init; } = userId;
     }
 
-    public class SameUserAuthorizationHandler : AuthorizationHandler<SameUserRequirement,IOwnedResource>
+    public class SameUserAuthorizationHandler : AuthorizationHandler<SameUserRequirement, IOwnedResource>
     {
         protected override Task HandleRequirementAsync(
             AuthorizationHandlerContext context,
@@ -21,7 +21,7 @@ namespace Server.Shared.Authorization
             IOwnedResource resource
         )
         {
-            if(context.User.TryGetUserId(out var userId) && resource.UserId == userId)
+            if (context.User.TryGetUserId(out var userId) && resource.UserId == userId)
             {
                 context.Succeed(requirement);
             }

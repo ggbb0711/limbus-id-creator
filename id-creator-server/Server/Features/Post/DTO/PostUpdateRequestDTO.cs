@@ -1,3 +1,4 @@
+using Server.Features.SaveInfo.Enum;
 using FluentValidation;
 using Server.Shared.Model;
 
@@ -14,7 +15,7 @@ namespace Server.Features.Post.DTO
     {
         public Guid? CardId { get; set; }
         public Guid? SaveId { get; set; }
-        public PostCardKind? Kind { get; set; }
+        public SaveType? Type { get; set; }
     }
 
     public class PostUpdateRequestDTOValidator : AbstractValidator<PostUpdateRequestDTO>
@@ -35,10 +36,10 @@ namespace Server.Features.Post.DTO
             {
                 card.RuleFor(c => c)
                     .Must(c => c.CardId != null
-                        ? c.CardId != Guid.Empty && c.SaveId == null && c.Kind == null
+                        ? c.CardId != Guid.Empty && c.SaveId == null && c.Type == null
                         : c.SaveId != null && c.SaveId != Guid.Empty)
                     .WithMessage(CardSourceMessage);
-                card.RuleFor(c => c.Kind)
+                card.RuleFor(c => c.Type)
                     .NotNull()
                     .IsInEnum()
                     .When(c => c.CardId == null)

@@ -88,7 +88,7 @@ export default function SaveToolbar(): ReactElement {
     const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
 
     useEffect(() => {
-        const stored = readJSON(locationKey(editor.kind), z.enum(SaveLocation).nullable(), null)
+        const stored = readJSON(locationKey(editor.type), z.enum(SaveLocation).nullable(), null)
         if (stored) dispatch(editor.setSaveLocation(stored))
     }, [dispatch, editor])
 
@@ -102,7 +102,7 @@ export default function SaveToolbar(): ReactElement {
             openLoginMenu()
             return
         }
-        writeJSON(locationKey(editor.kind), next)
+        writeJSON(locationKey(editor.type), next)
         dispatch(editor.setSaveLocation(next))
     }
 
@@ -147,9 +147,9 @@ export default function SaveToolbar(): ReactElement {
 
     function exportCard() {
         setFileMenuOpen(false)
-        const blob = new Blob([serializeCardFile(editor.selectInfo(store.getState()), editor.kind)], { type: "application/json" })
+        const blob = new Blob([serializeCardFile(editor.selectInfo(store.getState()), editor.type)], { type: "application/json" })
         const url = URL.createObjectURL(blob)
-        DownloadImg(url, cardFileName(activeSave?.name, editor.kind))
+        DownloadImg(url, cardFileName(activeSave?.name, editor.type))
         setTimeout(() => URL.revokeObjectURL(url))
         addAlert("Success", "Card exported")
     }
@@ -169,7 +169,7 @@ export default function SaveToolbar(): ReactElement {
             return
         }
         try {
-            const result = parseCardFile(await file.text(), editor.kind)
+            const result = parseCardFile(await file.text(), editor.type)
             if (!result.ok) {
                 addAlert("Failure", CARD_FILE_ERRORS[result.error])
                 return

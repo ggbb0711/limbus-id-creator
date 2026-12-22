@@ -7,6 +7,6 @@ namespace Server.Features.User.Service
     {
         Task<UserModel?> Login(GoogleJsonWebSignature.Payload loginUser);
         Task<UserModel?> GetUserById(Guid userId);
-        Task<UserModel?> UpdateUser(Guid userId,UpdateUserProfileDTO updateUserProfileDTO);
+        Task<UserModel?> UpdateUser(Guid userId, UpdateUserProfileDTO updateUserProfileDTO);
     }
 }

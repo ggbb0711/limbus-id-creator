@@ -14,8 +14,8 @@ namespace Server.Features.SaveInfo.DTO
             RuleFor(r => (r.Name ?? "").Trim())
                 .NotEmpty()
                 .WithMessage("Save name must not be empty")
-                .MaximumLength(65)
-                .WithMessage("Save name must be between 1 and 65 characters long")
+                .MaximumLength(SaveRules.MaxSaveNameLength)
+                .WithMessage($"Save name must be between 1 and {SaveRules.MaxSaveNameLength} characters long")
                 .OverridePropertyName(nameof(RenameSaveRequestDTO.Name));
         }
     }

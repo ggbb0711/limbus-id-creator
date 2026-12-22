@@ -5,10 +5,11 @@ using Server.Shared.Http;
 
 namespace Server.Shared.Repository
 {
-    public class Repository<T>(ServerDbContext ctx) : IRepository<T> where  T: class
+    public class Repository<T>(ServerDbContext ctx) : IRepository<T> where T : class
     {
         protected readonly ServerDbContext _ctx = ctx;
         protected readonly DbSet<T> Set = ctx.Set<T>();
+        protected virtual IQueryable<T> Query => Set;
 
         public async Task<T> AddAsync(T entity)
         {
@@ -22,9 +23,9 @@ namespace Server.Shared.Repository
             return entities;
         }
 
-        public  Task<IEnumerable<T>> FindAsync(RepositoryGetParams<T> param)
+        public async Task<IEnumerable<T>> FindAsync(RepositoryGetParams<T> param)
         {
-            IQueryable<T> query = Set;
+            IQueryable<T> query = Query;
 
             if (param.Filter is not null)
             {
@@ -44,7 +45,7 @@ namespace Server.Shared.Repository
 
             query = query.Skip(param.Skip).Take(param.Take);
 
-            return Task.FromResult(query.AsEnumerable());
+            return await query.ToListAsync();
         }
 
         public Task<int> CountAsync(Expression<Func<T, bool>>? filter = null)
@@ -54,7 +55,7 @@ namespace Server.Shared.Repository
 
         public async Task<T?> GetByIdAsync(Guid id)
         {
-            return await _ctx.FindAsync<T>(id);
+            return await Query.FirstOrDefaultAsync(entity => EF.Property<Guid>(entity, "Id") == id);
         }
 
         public Task<T> UpdateAsync(T entity)
@@ -67,7 +68,7 @@ namespace Server.Shared.Repository
         public Task<IEnumerable<T>> UpdateBulkAsync(IEnumerable<T> entities)
         {
             Set.AttachRange(entities);
-            foreach(var entity in entities)
+            foreach (var entity in entities)
             {
                 _ctx.Entry(entity).State = EntityState.Modified;
             }

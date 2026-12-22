@@ -13,7 +13,7 @@ namespace Server.Tests.Features.Post.Repository
             var targetPostId = Guid.NewGuid();
             var otherPostId = Guid.NewGuid();
 
-            db.PostView.AddRange(
+            db.PostViews.AddRange(
                 new PostView { PostId = targetPostId, UserId = Guid.NewGuid() },
                 new PostView { PostId = targetPostId, UserId = Guid.NewGuid() },
                 new PostView { PostId = targetPostId, UserId = null },
@@ -36,7 +36,7 @@ namespace Server.Tests.Features.Post.Repository
             var noViewsPostId = Guid.NewGuid();
             var otherPostId = Guid.NewGuid();
 
-            db.PostView.AddRange(
+            db.PostViews.AddRange(
                 new PostView { PostId = firstPostId, UserId = Guid.NewGuid() },
                 new PostView { PostId = firstPostId, UserId = null },
                 new PostView { PostId = secondPostId, UserId = Guid.NewGuid() },
@@ -58,7 +58,7 @@ namespace Server.Tests.Features.Post.Repository
         public async Task GetViewCounts_ReturnsEmpty_WhenNoPostIdsGiven()
         {
             var db = MockDatabase.CreateDbConnection();
-            db.PostView.Add(new PostView { PostId = Guid.NewGuid(), UserId = Guid.NewGuid() });
+            db.PostViews.Add(new PostView { PostId = Guid.NewGuid(), UserId = Guid.NewGuid() });
             await db.SaveChangesAsync();
 
             var repository = new PostViewRepository(db);

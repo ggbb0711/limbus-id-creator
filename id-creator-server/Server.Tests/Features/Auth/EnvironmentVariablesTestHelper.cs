@@ -12,31 +12,31 @@ namespace Server.Tests.Features.Auth
             string googleClientSecret = "test-google-client-secret",
             string googleRedirectUri = "https://example.com/oauth/callback",
             string? frontendPreviewUri = null) => new()
-        {
-            FrontendUri = "https://example.com",
-            FrontendPreviewUri = frontendPreviewUri,
-            Mode = "Test",
-            DefaultConnection = "test-connection",
-            RemoteConnection = null,
-            JWTSecret = jwtSecret,
-            ListenOn = null,
-            CookieSessionProtectorSecret = cookieSessionProtectorSecret,
-            TokenEndpoint = "https://example.com/token",
-            AwsS3BucketName = "test-bucket",
-            AwsAccessKey = "test-access-key",
-            AwsSecretKey = "test-secret-key",
-            SessionExpiredDay = sessionExpiredDay,
-            GoogleClientId = googleClientId,
-            GoogleClientSecret = googleClientSecret,
-            GoogleRedirectUri = googleRedirectUri,
-            RabbitMq = new RabbitMqOptions
             {
-                Host = "localhost",
-                UserName = "guest",
-                Password = "guest",
-                VirtualHost = "/",
-                RequestedHeartbeatSeconds = 150,
-            },
-        };
+                FrontendUri = "https://example.com",
+                FrontendPreviewUri = frontendPreviewUri,
+                Mode = "Test",
+                DefaultConnection = "test-connection",
+                RemoteConnection = null,
+                JWTSecret = jwtSecret,
+                ListenOn = null,
+                CookieSessionProtectorSecret = cookieSessionProtectorSecret,
+                TokenEndpoint = "https://example.com/token",
+                AwsS3BucketName = "test-bucket",
+                AwsAccessKey = "test-access-key",
+                AwsSecretKey = "test-secret-key",
+                SessionExpiredDay = sessionExpiredDay,
+                GoogleClientId = googleClientId,
+                GoogleClientSecret = googleClientSecret,
+                GoogleRedirectUri = googleRedirectUri,
+                RabbitMq = new RabbitMqOptions
+                {
+                    Host = "localhost",
+                    UserName = "guest",
+                    Password = "guest",
+                    VirtualHost = "/",
+                    RequestedHeartbeatSeconds = 150,
+                },
+            };
     }
 }

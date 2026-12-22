@@ -1,12 +1,12 @@
 import { TagKey } from "features/post/utils/TagList"
 import { PostAuthor } from "./PostAuthor"
 
-export type PostCardKind = "Identity" | "Ego"
+export type PostCardType = "Identity" | "Ego"
 
 export interface IPostCardSnapshot {
     id: string
     position: number
-    kind: PostCardKind
+    type: PostCardType
     imageUrl: string
     saveId?: string | null
     saveInfo: unknown

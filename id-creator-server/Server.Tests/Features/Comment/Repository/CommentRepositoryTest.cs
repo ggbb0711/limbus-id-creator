@@ -13,7 +13,7 @@ namespace Server.Tests.Features.Comment.Repository
             var targetPostId = Guid.NewGuid();
             var otherPostId = Guid.NewGuid();
 
-            db.Comment.AddRange(
+            db.Comments.AddRange(
                 new CommentModel { PostId = targetPostId, UserId = Guid.NewGuid() },
                 new CommentModel { PostId = targetPostId, UserId = Guid.NewGuid() },
                 new CommentModel { PostId = targetPostId, UserId = Guid.NewGuid() },
@@ -36,7 +36,7 @@ namespace Server.Tests.Features.Comment.Repository
             var noCommentsPostId = Guid.NewGuid();
             var otherPostId = Guid.NewGuid();
 
-            db.Comment.AddRange(
+            db.Comments.AddRange(
                 new CommentModel { PostId = firstPostId, UserId = Guid.NewGuid() },
                 new CommentModel { PostId = firstPostId, UserId = Guid.NewGuid() },
                 new CommentModel { PostId = firstPostId, UserId = Guid.NewGuid() },
@@ -59,13 +59,32 @@ namespace Server.Tests.Features.Comment.Repository
         public async Task GetCommentCounts_ReturnsEmpty_WhenNoPostIdsGiven()
         {
             var db = MockDatabase.CreateDbConnection();
-            db.Comment.Add(new CommentModel { PostId = Guid.NewGuid(), UserId = Guid.NewGuid() });
+            db.Comments.Add(new CommentModel { PostId = Guid.NewGuid(), UserId = Guid.NewGuid() });
             await db.SaveChangesAsync();
 
             var repository = new CommentRepository(db);
             var result = await repository.GetCommentCounts([]);
 
             Assert.Empty(result);
+        }
+
+        [Fact]
+        public async Task GetByIdAsync_LoadsTheAuthorAndTheirIcon()
+        {
+            var db = MockDatabase.CreateDbConnection();
+            var comment = new CommentModel
+            {
+                PostId = Guid.NewGuid(),
+                User = new Server.Shared.Model.User { UserName = "Author", UserIcon = new Server.Shared.Model.ImageObj { SourceUrl = "icon" } },
+            };
+            db.Comments.Add(comment);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var loaded = await new CommentRepository(db).GetByIdAsync(comment.Id);
+
+            Assert.Equal("Author", loaded!.User.UserName);
+            Assert.Equal("icon", loaded.User.UserIcon.Url);
         }
     }
 }

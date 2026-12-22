@@ -8,7 +8,7 @@ namespace Server.Features.Images
         public const string CacheControl = "public, max-age=31536000, immutable";
         public const string StaticImagePrefix = "/Images/";
         public const int MaxItemsPerRequest = 50;
-        public const int MaxUnclaimedPerUser = 50;
+        public const int MaxUnclaimedPerUser = 100;
         public const int RequestsPerHour = 60;
         public const string RateLimitPolicy = "image-uploads";
         public static readonly TimeSpan PresignExpiry = TimeSpan.FromMinutes(5);

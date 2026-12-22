@@ -41,6 +41,14 @@ describe('migrateSkill', () => {
         expect(migrateSkill(legacy as SkillDetail)).toMatchObject({ skillFrame: '1' })
     })
 
+    it.each([
+        [{}, 'Sanity Effects'],
+        [{ name: 'Panic' }, 'Panic'],
+    ])('gives mental effects a name, keeping a saved one (%j)', (saved, name) => {
+        const migrated = migrateSkill({ type: 'MentalEffect', inputId: 'a', effect: 'calm', ...saved } as SkillDetail)
+        expect(migrated).toMatchObject({ name, effect: 'calm' })
+    })
+
     it('leaves skills of an unknown type untouched', () => {
         const unknown = { type: 'Unknown', inputId: 'x' } as unknown as SkillDetail
         expect(migrateSkill(unknown)).toBe(unknown)

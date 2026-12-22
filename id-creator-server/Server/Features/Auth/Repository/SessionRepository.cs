@@ -1,6 +1,3 @@
-
-
-
 using Microsoft.EntityFrameworkCore;
 using Server.Shared.Database;
 using Server.Shared.Model;
@@ -8,21 +5,16 @@ using Server.Shared.Repository;
 
 namespace Server.Features.Auth.Repository
 {
-    public class SessionRepository(ServerDbContext ctx) :Repository<Session>(ctx), ISessionRepository
+    public class SessionRepository(ServerDbContext ctx) : Repository<Session>(ctx), ISessionRepository
     {
-        public async Task<List<Session>> DeleteExpiredSessions()
+        protected override IQueryable<Session> Query => Set.Include(s => s.User).ThenInclude(u => u.UserIcon);
+
+        public async Task<int> DeleteExpiredSessions(DateTime now)
         {
-            var expiredSessions = await _ctx.Session
-                .Where(session=>session.Expired<=DateTime.Now)
-                .ToListAsync();
-
-            if(expiredSessions.Count>0)
-            {
-                _ctx.Session.RemoveRange(expiredSessions);
-                await _ctx.SaveChangesAsync();
-            }
-
-            return expiredSessions;
+            var expired = await _ctx.Sessions.Where(session => session.ExpiresAt <= now).ToListAsync();
+            _ctx.Sessions.RemoveRange(expired);
+            await _ctx.SaveChangesAsync();
+            return expired.Count;
         }
     }
 }

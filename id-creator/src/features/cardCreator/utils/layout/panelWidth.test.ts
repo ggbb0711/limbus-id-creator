@@ -13,11 +13,11 @@ describe('parseSavedWidth', () => {
 
 describe('clampPanelWidth', () => {
     it('closes the panel below the minimum', () => {
-        expect(clampPanelWidth(239)).toEqual({ kind: 'close' })
+        expect(clampPanelWidth(239)).toEqual({ type: 'close' })
     })
 
     it('caps the width at the maximum', () => {
-        expect(clampPanelWidth(500)).toEqual({ kind: 'resize', width: 500 })
-        expect(clampPanelWidth(1200)).toEqual({ kind: 'resize', width: 700 })
+        expect(clampPanelWidth(500)).toEqual({ type: 'resize', width: 500 })
+        expect(clampPanelWidth(1200)).toEqual({ type: 'resize', width: 700 })
     })
 })

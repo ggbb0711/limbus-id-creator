@@ -36,7 +36,7 @@ const post = (cards: NonNullable<IPost['slides']>[number]['card'][]) => ({
 }) as unknown as IPost
 
 const card = (id: string, position: number, saveId: string | null = `save-${id}`) =>
-    ({ id, position, kind: 'Identity' as const, imageUrl: `${id}.png`, saveId, saveInfo: {} })
+    ({ id, position, type: 'Identity' as const, imageUrl: `${id}.png`, saveId, saveInfo: {} })
 
 const twoCards = () => post([card('c1', 0), card('c2', 1)])
 
@@ -109,7 +109,7 @@ describe('NewPostPage in edit mode', () => {
             body: {
                 description: 'New text',
                 tags: ['Burn', 'Identity'],
-                cards: [{ saveId: 'save-c1', kind: 'Identity' }, { cardId: 'c3' }],
+                cards: [{ saveId: 'save-c1', type: 'Identity' }, { cardId: 'c3' }],
             },
         })
         expect(mockRevalidate).toHaveBeenCalledWith('p1', 'author')
@@ -148,7 +148,7 @@ describe('NewPostPage in create mode', () => {
         await user.click(screen.getByRole('button', { name: 'Pick save' }))
         await user.click(screen.getByRole('button', { name: 'Post' }))
 
-        expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ title: 'Title', cards: [{ saveId: 'picked', kind: 'Identity' }] }))
+        expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ title: 'Title', cards: [{ saveId: 'picked', type: 'Identity' }] }))
         expect(mockPush).toHaveBeenCalledWith('/post/new')
     })
 })

@@ -1,3 +1,4 @@
+using Server.Features.SaveInfo;
 using Server.Features.SaveInfo.DTO;
 using Server.Features.SaveInfo.DTO.Skills;
 using Server.Features.SaveInfo.Enum;
@@ -97,6 +98,48 @@ namespace Server.Tests.Features.SaveInfo.DTO
             var result = await Validator.ValidateAsync(save);
 
             Assert.Equal(valid, !result.Errors.Any(e => e.ErrorMessage == DuplicateInputIdMessage));
+        }
+
+        [Theory]
+        [InlineData(40, true)]
+        [InlineData(41, false)]
+        public async Task Validate_LimitsTheNumberOfSkills(int count, bool valid)
+        {
+            var save = CreateSave();
+            save.SkillDetails = [.. Enumerable.Range(0, count).Select(_ => (SkillRequestBase)new RequestMentalEffect { InputId = Guid.NewGuid() })];
+
+            var result = await Validator.ValidateAsync(save);
+
+            Assert.Equal(valid, !result.Errors.Any(e => e.ErrorMessage == SaveRules.TooManySkillsMessage));
+        }
+
+        [Theory]
+        [InlineData(200, true)]
+        [InlineData(201, false)]
+        public async Task Validate_LimitsSkillNameLength(int length, bool valid)
+        {
+            var save = CreateSave();
+            save.SkillDetails = [new RequestCustomEffect { InputId = Guid.NewGuid(), Name = new string('a', length) }];
+
+            var result = await Validator.ValidateAsync(save);
+
+            Assert.Equal(valid, !result.Errors.Any(e => e.ErrorMessage == SaveRules.SkillNameMessage));
+        }
+
+        [Theory]
+        [InlineData(20_000, 0, true)]
+        [InlineData(20_001, 0, false)]
+        [InlineData(19_900, 500_000, true)]
+        public async Task Validate_LimitsEffectLength_WithoutCountingEmbeddedImages(int textLength, int imageLength, bool valid)
+        {
+            var image = imageLength == 0 ? "" : $"<img src=\"data:image/png;base64,{new string('A', imageLength)}\">";
+            var text = new string('a', textLength - (image.Length == 0 ? 0 : "<img src=\"\">".Length));
+            var save = CreateSave();
+            save.SkillDetails = [new RequestOffenseSkill { InputId = Guid.NewGuid(), SkillEffect = text + image }];
+
+            var result = await Validator.ValidateAsync(save);
+
+            Assert.Equal(valid, !result.Errors.Any(e => e.ErrorMessage == SaveRules.EffectLengthMessage));
         }
     }
 }

@@ -1,16 +1,16 @@
 'use client'
 import dynamic from "next/dynamic";
 import Spinner from "components/ui/spinner/Spinner";
-import { CardKind } from "features/cardCreator/editors/CardEditorDefinition";
+import { CardType } from "features/cardCreator/editors/CardEditorDefinition";
 
 function Loading() {
     return <div className="center-element-vertically" style={{ flex: 1 }}><Spinner /></div>
 }
 
-const KindEditor = dynamic(() => import("./KindEditor"), { ssr: false, loading: Loading })
+const CardTypeEditor = dynamic(() => import("./CardTypeEditor"), { ssr: false, loading: Loading })
 
-const editorFor = (kind: CardKind) => function Creator() {
-    return <KindEditor kind={kind} />
+const editorFor = (type: CardType) => function Creator() {
+    return <CardTypeEditor type={type} />
 }
 
 export const IdCreator = editorFor("id")

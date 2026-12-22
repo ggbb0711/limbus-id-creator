@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Server.Features.Auth.Background;
 using Server.Features.Auth.Service;
-using Server.Shared.Model;
 
 namespace Server.Tests.Features.Auth.Background
 {
@@ -12,7 +11,7 @@ namespace Server.Tests.Features.Auth.Background
         public async Task DoWork_CallsSessionServiceDeleteExpiredSessions()
         {
             var sessionService = new Mock<ISessionService>();
-            sessionService.Setup(s => s.DeleteExpiredSessions()).ReturnsAsync(new List<Session>());
+            sessionService.Setup(s => s.DeleteExpiredSessions()).ReturnsAsync(0);
 
             var provider = new ServiceCollection()
                 .AddSingleton(sessionService.Object)

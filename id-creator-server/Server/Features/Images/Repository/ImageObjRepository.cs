@@ -70,15 +70,11 @@ namespace Server.Features.Images.Repository
 
         private IQueryable<ImageObj> Unreferenced() =>
             _ctx.ImageObjs.Where(i =>
-                !_ctx.SavedIDInfos.Any(s => s.ImageAttachId == i.Id)
-                && !_ctx.SavedEGOInfos.Any(s => s.ImageAttachId == i.Id)
-                && !_ctx.SavedId.Any(s => s.SplashArtId == i.Id || s.SinnerIconId == i.Id)
-                && !_ctx.SavedEgo.Any(s => s.SplashArtId == i.Id || s.SinnerIconId == i.Id)
-                && !_ctx.OffenseSkill.Any(s => s.ImageAttachId == i.Id)
-                && !_ctx.DefenseSkill.Any(s => s.ImageAttachId == i.Id)
-                && !_ctx.CustomEffect.Any(s => s.ImageAttachId == i.Id)
+                !_ctx.SaveCards.Any(c => c.SplashArtId == i.Id || c.SinnerIconId == i.Id)
+                && !_ctx.Skills.Any(s => s.ImageId == i.Id)
+                && !_ctx.SavePages.Any(p => p.PreviewId == i.Id)
                 && !_ctx.Users.Any(u => u.UserIconId == i.Id)
-                && !_ctx.PostCard.Any(c => c.PreviewId == i.Id)
+                && !_ctx.PostCards.Any(c => c.PreviewId == i.Id)
                 && !_ctx.PostImages.Any(p => p.ImageObjId == i.Id)
                 && !_ctx.PostCardImages.Any(p => p.ImageObjId == i.Id));
     }

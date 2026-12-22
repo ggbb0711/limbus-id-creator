@@ -7,7 +7,7 @@ import { EgoStatsSection } from "features/cardCreator/components/inputTab/inputS
 import { defineCardEditor } from "./CardEditorDefinition"
 
 export const egoEditor = defineCardEditor<IEgoInfo>({
-    kind: "ego",
+    type: "ego",
     label: "E.G.O",
     generalSectionTitle: "Ego General Info",
     saveMode: "EGO",

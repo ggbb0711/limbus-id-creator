@@ -13,9 +13,9 @@ namespace Server.Features.Comment.Service
         private readonly ICommentRepository _commentRepository = commentRepository;
         public async Task<CommentModel?> CreateComment(CommentModel comment)
         {
-            var addedComment = await _commentRepository.AddAsync(comment);
+            await _commentRepository.AddAsync(comment);
             await _commentRepository.SaveChangeAsync();
-            return addedComment;
+            return await _commentRepository.GetByIdAsync(comment.Id);
         }
 
         public async Task<CommentModel?> GetCommentById(Guid commentId)
@@ -27,7 +27,7 @@ namespace Server.Features.Comment.Service
             return [.. await _commentRepository.FindAsync(new RepositoryGetParams<CommentModel>()
             {
                 Filter = c => c.PostId == option.PostId,
-                OrderBy = q=>q.OrderBy(c=>c.Created),
+                OrderBy = q => q.OrderBy(c => c.CreatedAt).ThenBy(c => c.Id),
                 Skip = option.Page*option.Limit,
                 Take = option.Limit
             })];

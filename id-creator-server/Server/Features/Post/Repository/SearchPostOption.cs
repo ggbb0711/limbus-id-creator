@@ -11,7 +11,7 @@ namespace Server.Features.Post.Repository
         public List<Guid> SaveIds { get; set; } = [];
         public bool IncludeCards { get; set; } = false;
         public Guid UserId { get; set; }
-        public bool IncludeComment { get; set; } =false;
+        public bool IncludeComment { get; set; } = false;
         public PostSortOption SortedBy { get; set; } = PostSortOption.Latest;
         public int page { get; set; } = 0;
         public int limit { get; set; } = 10;

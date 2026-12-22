@@ -6,22 +6,31 @@ using Server.Shared.Repository;
 
 namespace Server.Features.Post.Repository
 {
-    public class PostRepository(ServerDbContext ctx): Repository<PostModel>(ctx), IPostRepository
+    public class PostRepository(ServerDbContext ctx) : Repository<PostModel>(ctx), IPostRepository
     {
+        protected override IQueryable<PostModel> Query => Set
+            .Include(p => p.User).ThenInclude(u => u.UserIcon)
+            .Include(p => p.Images).ThenInclude(i => i.Image)
+            .Include(p => p.Tags)
+            .AsSplitQuery();
+
+        public Task<PostModel?> GetWithCards(Guid id) =>
+            Query.Include(p => p.Cards).ThenInclude(c => c.Preview).FirstOrDefaultAsync(p => p.Id == id);
+
         public int GetPostCount(SearchPostOption option)
         {
             IQueryable<PostModel> query;
-            query = _ctx.Post.Where(p=>(string.IsNullOrEmpty(option.Title)||p.Title.Contains(option.Title))
-            &&(option.UserId == Guid.Empty||option.UserId==p.UserId)
-            &&(option.Tag.Count<1||option.Tag.All(t=>p.Tags.Select(t=>t.TagName).Contains(t)))
-            &&(option.ExcludeIds.Count<1||!option.ExcludeIds.Contains(p.Id))
+            query = _ctx.Posts.Where(p => (string.IsNullOrEmpty(option.Title) || p.Title.Contains(option.Title))
+            && (option.UserId == Guid.Empty || option.UserId == p.UserId)
+            && (option.Tag.Count < 1 || option.Tag.All(t => p.Tags.Select(t => t.TagName).Contains(t)))
+            && (option.ExcludeIds.Count < 1 || !option.ExcludeIds.Contains(p.Id))
             && !p.IsRemoved && p.IsActive);
 
             return query.Count();
         }
 
         public async Task<IReadOnlyCollection<Guid>> GetPostIdsWithCards(IReadOnlyCollection<Guid> postIds) =>
-            await _ctx.PostCard
+            await _ctx.PostCards
                 .Where(c => postIds.Contains(c.PostId))
                 .Select(c => c.PostId)
                 .Distinct()

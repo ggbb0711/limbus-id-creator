@@ -12,16 +12,16 @@ import { CARD_EDITORS } from 'features/cardCreator/editors/cardEditors'
 import { setCredentials } from 'stores/slices/AuthSlice'
 import { SaveLocation } from 'features/cardCreator/constants'
 import { idEditor } from 'features/cardCreator/editors/idEditor'
-import { CardKind } from 'features/cardCreator/editors/CardEditorDefinition'
+import { CardType } from 'features/cardCreator/editors/CardEditorDefinition'
 
 jest.mock('config/env.client', () => {
     const actual = jest.requireActual('config/env.client')
     return { ...actual, appConfig: { ...actual.appConfig, timing: { ...actual.appConfig.timing, autosaveDebounceMs: 20 } } }
 })
 
-const setup = (kind: CardKind, store = makeStore()) => {
+const setup = (type: CardType, store = makeStore()) => {
     const wrapper = ({ children }: { children: React.ReactNode }) => <Provider store={store}>{children}</Provider>
-    const hook = renderHook(() => usePersistCurrentCard(CARD_EDITORS[kind]), { wrapper })
+    const hook = renderHook(() => usePersistCurrentCard(CARD_EDITORS[type]), { wrapper })
     return { store, ...hook }
 }
 

@@ -1,120 +1,90 @@
 using Moq;
 using Server.Features.Auth.Repository;
 using Server.Features.Auth.Service;
-using Server.Shared.Http;
 using Server.Shared.Model;
+using Server.Tests.Shared;
 
 namespace Server.Tests.Features.Auth.Service
 {
     public class SessionServiceTest
     {
-        [Fact]
-        public async Task GetSessionById_ReturnsRepositoryResult()
+        private static readonly DateTime Now = new(2026, 12, 22, 3, 0, 0, DateTimeKind.Utc);
+        private readonly Mock<ISessionRepository> _repository = new();
+
+        private SessionService CreateService(int sessionDays = 14) =>
+            new(_repository.Object, EnvironmentVariablesTestHelper.Create(sessionExpiredDay: sessionDays), new FixedClock(Now));
+
+        private Session StoredSession(DateTime expiresAt, bool userActive = true)
         {
-            var session = new Session { Id = Guid.NewGuid() };
-            var repository = new Mock<ISessionRepository>();
-            repository.Setup(r => r.GetByIdAsync(session.Id)).ReturnsAsync(session);
-
-            var service = new SessionService(repository.Object, EnvironmentVariablesTestHelper.Create());
-            var result = await service.GetSessionById(session.Id);
-
-            Assert.Same(session, result);
+            var session = new Session { Id = Guid.NewGuid(), ExpiresAt = expiresAt, User = new Server.Shared.Model.User { IsActive = userActive } };
+            _repository.Setup(r => r.GetByIdAsync(session.Id)).ReturnsAsync(session);
+            return session;
         }
 
         [Fact]
-        public async Task AddSession_PersistsAndReturnsSession_WithExpiryBasedOnEnvironment()
+        public async Task GetActiveSession_ReturnsTheSession_BeforeItExpires()
+        {
+            var session = StoredSession(Now.AddSeconds(1));
+
+            Assert.Same(session, await CreateService().GetActiveSession(session.Id));
+        }
+
+        [Theory]
+        [InlineData(0, true)]
+        [InlineData(-60, true)]
+        [InlineData(60, false)]
+        public async Task GetActiveSession_ReturnsNull_WhenExpiredOrTheUserIsInactive(int secondsLeft, bool userActive)
+        {
+            var session = StoredSession(Now.AddSeconds(secondsLeft), userActive);
+
+            Assert.Null(await CreateService().GetActiveSession(session.Id));
+        }
+
+        [Fact]
+        public async Task GetActiveSession_ReturnsNull_WhenMissing()
+        {
+            Assert.Null(await CreateService().GetActiveSession(Guid.NewGuid()));
+        }
+
+        [Fact]
+        public async Task AddSession_ExpiresAfterTheConfiguredDays_InUtc()
         {
             var userId = Guid.NewGuid();
-            var env = EnvironmentVariablesTestHelper.Create(sessionExpiredDay: 7);
-            var repository = new Mock<ISessionRepository>();
-            repository.Setup(r => r.AddAsync(It.IsAny<Session>())).ReturnsAsync((Session s) => s);
-            repository.Setup(r => r.SaveChangeAsync()).Returns(Task.CompletedTask);
+            _repository.Setup(r => r.AddAsync(It.IsAny<Session>())).ReturnsAsync((Session s) => s);
 
-            var service = new SessionService(repository.Object, env);
-            var before = DateTime.Now;
-            var result = await service.AddSession(userId);
-            var after = DateTime.Now;
+            var result = await CreateService(sessionDays: 7).AddSession(userId);
 
             Assert.NotEqual(Guid.Empty, result.Id);
             Assert.Equal(userId, result.UserId);
-            Assert.InRange(result.Expired, before.AddDays(7).AddSeconds(-5), after.AddDays(7).AddSeconds(5));
-            repository.Verify(r => r.AddAsync(It.IsAny<Session>()), Times.Once);
-            repository.Verify(r => r.SaveChangeAsync(), Times.Once);
+            Assert.Equal(Now.AddDays(7), result.ExpiresAt);
+            Assert.Equal(DateTimeKind.Utc, result.ExpiresAt.Kind);
+            _repository.Verify(r => r.SaveChangeAsync(), Times.Once);
         }
 
         [Fact]
         public async Task DeleteSessionById_RemovesAndReturnsSession_WhenFound()
         {
-            var session = new Session { Id = Guid.NewGuid() };
-            var repository = new Mock<ISessionRepository>();
-            repository.Setup(r => r.GetByIdAsync(session.Id)).ReturnsAsync(session);
-            repository.Setup(r => r.RemoveAsync(session)).Returns(Task.CompletedTask);
+            var session = StoredSession(Now.AddDays(1));
 
-            var service = new SessionService(repository.Object, EnvironmentVariablesTestHelper.Create());
-            var result = await service.DeleteSessionById(session.Id);
+            var result = await CreateService().DeleteSessionById(session.Id);
 
             Assert.Same(session, result);
-            repository.Verify(r => r.RemoveAsync(session), Times.Once);
-            repository.Verify(r => r.SaveChangeAsync(), Times.Never);
+            _repository.Verify(r => r.RemoveAsync(session), Times.Once);
         }
 
         [Fact]
         public async Task DeleteSessionById_ReturnsNull_WhenNotFound()
         {
-            var id = Guid.NewGuid();
-            var repository = new Mock<ISessionRepository>();
-            repository.Setup(r => r.GetByIdAsync(id)).ReturnsAsync((Session?)null);
-
-            var service = new SessionService(repository.Object, EnvironmentVariablesTestHelper.Create());
-            var result = await service.DeleteSessionById(id);
-
-            Assert.Null(result);
-            repository.Verify(r => r.RemoveAsync(It.IsAny<Session>()), Times.Never);
+            Assert.Null(await CreateService().DeleteSessionById(Guid.NewGuid()));
+            _repository.Verify(r => r.RemoveAsync(It.IsAny<Session>()), Times.Never);
         }
 
         [Fact]
-        public async Task DeleteSessionByUserId_RemovesAndReturnsSession_WhenFound()
+        public async Task DeleteExpiredSessions_DeletesSessionsExpiredByNow()
         {
-            var userId = Guid.NewGuid();
-            var session = new Session { Id = Guid.NewGuid(), UserId = userId };
-            var repository = new Mock<ISessionRepository>();
-            repository
-                .Setup(r => r.FindAsync(It.IsAny<RepositoryGetParams<Session>>()))
-                .ReturnsAsync((RepositoryGetParams<Session> p) =>
-                    new List<Session> { session }.AsQueryable().Where(p.Filter!).AsEnumerable());
-            repository.Setup(r => r.RemoveAsync(session)).Returns(Task.CompletedTask);
+            _repository.Setup(r => r.DeleteExpiredSessions(Now)).ReturnsAsync(3);
 
-            var service = new SessionService(repository.Object, EnvironmentVariablesTestHelper.Create());
-            var result = await service.DeleteSessionByUserId(userId);
-
-            Assert.Same(session, result);
-            repository.Verify(r => r.RemoveAsync(session), Times.Once);
-        }
-
-        [Fact]
-        public async Task DeleteSessionByUserId_Throws_WhenNoSessionMatches()
-        {
-            var repository = new Mock<ISessionRepository>();
-            repository
-                .Setup(r => r.FindAsync(It.IsAny<RepositoryGetParams<Session>>()))
-                .ReturnsAsync(Enumerable.Empty<Session>());
-
-            var service = new SessionService(repository.Object, EnvironmentVariablesTestHelper.Create());
-
-            await Assert.ThrowsAsync<InvalidOperationException>(() => service.DeleteSessionByUserId(Guid.NewGuid()));
-        }
-
-        [Fact]
-        public async Task DeleteExpiredSessions_ReturnsRepositoryResult()
-        {
-            var expired = new List<Session> { new() { Id = Guid.NewGuid() } };
-            var repository = new Mock<ISessionRepository>();
-            repository.Setup(r => r.DeleteExpiredSessions()).ReturnsAsync(expired);
-
-            var service = new SessionService(repository.Object, EnvironmentVariablesTestHelper.Create());
-            var result = await service.DeleteExpiredSessions();
-
-            Assert.Same(expired, result);
+            Assert.Equal(3, await CreateService().DeleteExpiredSessions());
         }
     }
 }

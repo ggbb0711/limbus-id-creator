@@ -23,9 +23,9 @@ namespace Server.Features.User.Service
                 Filter = u => u.UserEmail == googlePayload.Email
             })).FirstOrDefault();
 
-            if(user != null && user.IsBanned()) return null;
+            if (user != null && user.IsBanned()) return null;
 
-            if(user ==null)
+            if (user == null)
             {
                 var icon = new ImageObj { Id = Guid.NewGuid(), SourceUrl = googlePayload.Picture ?? "", Status = ImageStatus.Stored };
                 var newUser = new UserModel()
@@ -34,7 +34,6 @@ namespace Server.Features.User.Service
                     UserName = googlePayload.Name,
                     UserIconId = icon.Id,
                     UserIcon = icon,
-                    CreatedAt = DateTime.Now,
                 };
 
                 user = await userRepository.AddAsync(newUser);
@@ -47,9 +46,9 @@ namespace Server.Features.User.Service
         public async Task<UserModel?> UpdateUser(Guid userId, UpdateUserProfileDTO updateUserProfileDTO)
         {
             var updatedUser = await userRepository.GetByIdAsync(userId);
-            if(updatedUser == null) return null;
+            if (updatedUser == null) return null;
 
-            if(!updateUserProfileDTO.UserName.IsNullOrEmpty()) updatedUser.UserName = updateUserProfileDTO.UserName;
+            if (!updateUserProfileDTO.UserName.IsNullOrEmpty()) updatedUser.UserName = updateUserProfileDTO.UserName;
             if (updateUserProfileDTO.UserIconId is { } iconId && iconId != updatedUser.UserIconId)
             {
                 updatedUser.UserIcon = await imageResolveService.ResolveFile(userId, iconId, ImagePurpose.UserIcon);

@@ -10,8 +10,8 @@ import { egoEditor } from './egoEditor'
 import { idEditor } from './idEditor'
 
 describe('card editor definitions', () => {
-    it('registers each editor under its own kind', () => {
-        expect(Object.entries(CARD_EDITORS).map(([kind, editor]) => [kind, editor.kind])).toEqual([['id', 'id'], ['ego', 'ego']])
+    it('registers each editor under its own type', () => {
+        expect(Object.entries(CARD_EDITORS).map(([type, editor]) => [type, editor.type])).toEqual([['id', 'id'], ['ego', 'ego']])
     })
 
     it('describes what differs between the editors', () => {

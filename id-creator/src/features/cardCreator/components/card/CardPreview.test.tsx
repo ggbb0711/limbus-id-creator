@@ -55,7 +55,7 @@ describe('CardPreview', () => {
         expect(container.querySelector('.sinner-stats')).toBeNull()
     })
 
-    it.each([idEditor, egoEditor])('sizes a horizontal card by its height for %s.kind', (editor) => {
+    it.each([idEditor, egoEditor])('sizes a horizontal card by its height for %s.type', (editor) => {
         const store = makeStore()
         store.dispatch(editor.setInfo({ ...editor.selectInfo(store.getState()), cardHeight: 1200, cardWidth: 3000 }))
         const { container } = renderPreview(editor, store)
@@ -66,7 +66,7 @@ describe('CardPreview', () => {
         expect(container.querySelector('.skill-detail-container')).not.toHaveClass('vertical')
     })
 
-    it.each([idEditor, egoEditor])('sizes a vertical card by its width and moves the sinner icon for %s.kind', (editor) => {
+    it.each([idEditor, egoEditor])('sizes a vertical card by its width and moves the sinner icon for %s.type', (editor) => {
         const store = makeStore()
         store.dispatch(editor.setInfo({ ...editor.selectInfo(store.getState()), cardLayout: 'Vertical', cardHeight: 1200, cardWidth: 3000 }))
         const { container } = renderPreview(editor, store)

@@ -7,6 +7,6 @@ namespace Server.Features.Auth.Repository
 {
     public interface ISessionRepository : IRepository<Session>
     {
-        Task<List<Session>> DeleteExpiredSessions();
+        Task<int> DeleteExpiredSessions(DateTime now);
     }
 }

@@ -1,20 +1,33 @@
-using AutoFixture;
 using Server.Shared.Http;
 using Server.Shared.Model;
 using Server.Shared.Repository;
+using Server.Features.SaveInfo.Enum;
 using Server.Tests.Features.SaveInfo;
 
 namespace Server.Tests.Shared.Repository
 {
     public class RepositoryTest
     {
+        private static Save NewSave(string name)
+        {
+            var id = Guid.NewGuid();
+            return new Save
+            {
+                Id = id,
+                UserId = Guid.NewGuid(),
+                Type = SaveType.Identity,
+                Name = name,
+                SaveTime = DateTime.UtcNow,
+                Card = new SaveCard { SaveId = id, Title = $"{name} title" },
+            };
+        }
+
         [Fact]
         public async Task AddAsync_PersistsEntity_AfterSaveChangeAsync()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
-            var entry = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Effect");
+            var repo = new Repository<Save>(db);
+            var entry = NewSave("Effect");
 
             var result = await repo.AddAsync(entry);
             await repo.SaveChangeAsync();
@@ -30,10 +43,9 @@ namespace Server.Tests.Shared.Repository
         public async Task AddBulkAsync_PersistsAllEntities_AfterSaveChangeAsync()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
-            var entry1 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "A");
-            var entry2 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "B");
+            var repo = new Repository<Save>(db);
+            var entry1 = NewSave("A");
+            var entry2 = NewSave("B");
 
             await repo.AddBulkAsync([entry1, entry2]);
             await repo.SaveChangeAsync();
@@ -47,10 +59,9 @@ namespace Server.Tests.Shared.Repository
         public async Task GetByIdAsync_ReturnsEntity_WhenFound()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
-            var entry = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Effect");
-            db.SavedIDInfos.Add(entry);
+            var repo = new Repository<Save>(db);
+            var entry = NewSave("Effect");
+            db.Saves.Add(entry);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
@@ -64,7 +75,7 @@ namespace Server.Tests.Shared.Repository
         public async Task GetByIdAsync_ReturnsNull_WhenNotFound()
         {
             var db = MockDatabase.CreateDbConnection();
-            var repo = new Repository<SavedIDInfo>(db);
+            var repo = new Repository<Save>(db);
 
             var result = await repo.GetByIdAsync(Guid.NewGuid());
 
@@ -75,10 +86,9 @@ namespace Server.Tests.Shared.Repository
         public async Task UpdateAsync_PersistsChanges_AfterSaveChangeAsync()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
-            var entry = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Effect");
-            db.SavedIDInfos.Add(entry);
+            var repo = new Repository<Save>(db);
+            var entry = NewSave("Effect");
+            db.Saves.Add(entry);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
@@ -99,11 +109,10 @@ namespace Server.Tests.Shared.Repository
         public async Task UpdateBulkAsync_PersistsChanges_ForAllEntities()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
-            var entry1 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "A");
-            var entry2 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "B");
-            db.SavedIDInfos.AddRange(entry1, entry2);
+            var repo = new Repository<Save>(db);
+            var entry1 = NewSave("A");
+            var entry2 = NewSave("B");
+            db.Saves.AddRange(entry1, entry2);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
@@ -129,10 +138,9 @@ namespace Server.Tests.Shared.Repository
         public async Task RemoveAsync_DeletesEntity_AfterSaveChangeAsync()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
-            var entry = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Effect");
-            db.SavedIDInfos.Add(entry);
+            var repo = new Repository<Save>(db);
+            var entry = NewSave("Effect");
+            db.Saves.Add(entry);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
@@ -150,16 +158,15 @@ namespace Server.Tests.Shared.Repository
         public async Task FindAsync_WithNoFilter_AppliesSkipAndTake()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
-            var entry1 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "A");
-            var entry2 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "B");
-            var entry3 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "C");
-            db.SavedIDInfos.AddRange(entry1, entry2, entry3);
+            var repo = new Repository<Save>(db);
+            var entry1 = NewSave("A");
+            var entry2 = NewSave("B");
+            var entry3 = NewSave("C");
+            db.Saves.AddRange(entry1, entry2, entry3);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
-            var result = await repo.FindAsync(new RepositoryGetParams<SavedIDInfo> { Skip = 0, Take = 1 });
+            var result = await repo.FindAsync(new RepositoryGetParams<Save> { Skip = 0, Take = 1 });
 
             Assert.Single(result);
         }
@@ -168,21 +175,20 @@ namespace Server.Tests.Shared.Repository
         public async Task FindAsync_WithFilter_AppliesWhereSkipAndTake()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
+            var repo = new Repository<Save>(db);
             var userId = Guid.NewGuid();
-            var matching1 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "A");
+            var matching1 = NewSave("A");
             matching1.UserId = userId;
-            var matching2 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "B");
+            var matching2 = NewSave("B");
             matching2.UserId = userId;
-            var matching3 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "C");
+            var matching3 = NewSave("C");
             matching3.UserId = userId;
-            var nonMatching = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "D");
-            db.SavedIDInfos.AddRange(matching1, matching2, matching3, nonMatching);
+            var nonMatching = NewSave("D");
+            db.Saves.AddRange(matching1, matching2, matching3, nonMatching);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
-            var result = await repo.FindAsync(new RepositoryGetParams<SavedIDInfo>
+            var result = await repo.FindAsync(new RepositoryGetParams<Save>
             {
                 Filter = s => s.UserId == userId,
                 Skip = 1,
@@ -196,23 +202,22 @@ namespace Server.Tests.Shared.Repository
         public async Task FindAsync_AppliesOrderByBeforeSkipAndTake()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
+            var repo = new Repository<Save>(db);
 
-            var first = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Effect");
+            var first = NewSave("Effect");
             first.Name = "First";
             first.SaveTime = new DateTime(2020, 1, 1);
-            var second = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Effect");
+            var second = NewSave("Effect");
             second.Name = "Second";
             second.SaveTime = new DateTime(2024, 1, 1);
-            var third = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Effect");
+            var third = NewSave("Effect");
             third.Name = "Third";
             third.SaveTime = new DateTime(2022, 1, 1);
-            db.SavedIDInfos.AddRange(first, second, third);
+            db.Saves.AddRange(first, second, third);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
-            var result = await repo.FindAsync(new RepositoryGetParams<SavedIDInfo>
+            var result = await repo.FindAsync(new RepositoryGetParams<Save>
             {
                 Filter = _ => true,
                 Skip = 0,
@@ -229,54 +234,51 @@ namespace Server.Tests.Shared.Repository
         }
 
         [Fact]
-        public async Task FindAsync_WithoutIncludeProperties_LeavesSavedNavigationNull()
+        public async Task FindAsync_WithoutIncludeProperties_LeavesCardNavigationNull()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
-            var entry = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Effect");
-            db.SavedIDInfos.Add(entry);
+            var repo = new Repository<Save>(db);
+            var entry = NewSave("Effect");
+            db.Saves.Add(entry);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
-            var result = await repo.FindAsync(new RepositoryGetParams<SavedIDInfo> { Filter = s => s.Id == entry.Id });
+            var result = await repo.FindAsync(new RepositoryGetParams<Save> { Filter = s => s.Id == entry.Id });
 
             var found = Assert.Single(result);
-            Assert.Null(found.Saved);
+            Assert.Null(found.Card);
         }
 
         [Fact]
-        public async Task FindAsync_WithIncludeProperties_PopulatesSavedNavigation()
+        public async Task FindAsync_WithIncludeProperties_PopulatesCardNavigation()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
-            var entry = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "Effect");
-            db.SavedIDInfos.Add(entry);
+            var repo = new Repository<Save>(db);
+            var entry = NewSave("Effect");
+            db.Saves.Add(entry);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
-            var result = await repo.FindAsync(new RepositoryGetParams<SavedIDInfo>
+            var result = await repo.FindAsync(new RepositoryGetParams<Save>
             {
                 Filter = s => s.Id == entry.Id,
-                IncludeProperties = "Saved",
+                IncludeProperties = "Card",
             });
 
             var found = Assert.Single(result);
-            Assert.NotNull(found.Saved);
-            Assert.Equal(entry.Saved.Title, found.Saved.Title);
+            Assert.NotNull(found.Card);
+            Assert.Equal(entry.Card!.Title, found.Card.Title);
         }
 
         [Fact]
         public async Task CountAsync_CountsAllEntities_WithoutFilter()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
+            var repo = new Repository<Save>(db);
             await repo.AddBulkAsync([
-                MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "A"),
-                MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "B"),
-                MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "C"),
+                NewSave("A"),
+                NewSave("B"),
+                NewSave("C"),
             ]);
             await repo.SaveChangeAsync();
 
@@ -287,12 +289,11 @@ namespace Server.Tests.Shared.Repository
         public async Task CountAsync_CountsOnlyMatchingEntities_WithFilter()
         {
             var db = MockDatabase.CreateDbConnection();
-            var fixture = new Fixture();
-            var repo = new Repository<SavedIDInfo>(db);
+            var repo = new Repository<Save>(db);
             var userId = Guid.NewGuid();
-            var mine1 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "A");
-            var mine2 = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "B");
-            var other = MockSaveData.CreateSavedIdEntry(fixture, Guid.NewGuid(), "C");
+            var mine1 = NewSave("A");
+            var mine2 = NewSave("B");
+            var other = NewSave("C");
             mine1.UserId = userId;
             mine2.UserId = userId;
             await repo.AddBulkAsync([mine1, mine2, other]);

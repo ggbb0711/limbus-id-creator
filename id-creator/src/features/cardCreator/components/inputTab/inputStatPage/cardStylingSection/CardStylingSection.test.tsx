@@ -26,7 +26,7 @@ function renderPage(editor: CardEditorDefinition) {
 }
 
 describe('CardStylingSection', () => {
-    it.each([idEditor, egoEditor])('shows the layout options and size sliders for %s.kind', (editor) => {
+    it.each([idEditor, egoEditor])('shows the layout options and size sliders for %s.type', (editor) => {
         renderPage(editor)
         expect(screen.getByRole('button', { name: 'Card Styling' })).toBeInTheDocument()
         expect(screen.getByRole('radio', { name: 'Horizontal' })).toBeChecked()
@@ -35,7 +35,7 @@ describe('CardStylingSection', () => {
         expect(screen.getByRole('slider', { name: /Card height/ })).toHaveValue('1000')
     })
 
-    it.each([idEditor, egoEditor])('switches the layout in the store for %s.kind', (editor) => {
+    it.each([idEditor, egoEditor])('switches the layout in the store for %s.type', (editor) => {
         const store = renderPage(editor)
         fireEvent.click(screen.getByRole('radio', { name: 'Vertical' }))
         expect(editor.selectInfo(store.getState()).cardLayout).toBe('Vertical')
@@ -43,7 +43,7 @@ describe('CardStylingSection', () => {
         expect(editor.selectInfo(store.getState()).cardLayout).toBe('Horizontal')
     })
 
-    it.each([idEditor, egoEditor])('only lets the height change in horizontal layout for %s.kind', (editor) => {
+    it.each([idEditor, egoEditor])('only lets the height change in horizontal layout for %s.type', (editor) => {
         const store = renderPage(editor)
         const width = screen.getByRole('slider', { name: /Card width/ })
         const height = screen.getByRole('slider', { name: /Card height/ })
@@ -55,7 +55,7 @@ describe('CardStylingSection', () => {
         expect(screen.getByText('1200px')).toBeInTheDocument()
     })
 
-    it.each([idEditor, egoEditor])('only lets the width change in vertical layout for %s.kind', (editor) => {
+    it.each([idEditor, egoEditor])('only lets the width change in vertical layout for %s.type', (editor) => {
         const store = renderPage(editor)
         fireEvent.click(screen.getByRole('radio', { name: 'Vertical' }))
         const width = screen.getByRole('slider', { name: /Card width/ })

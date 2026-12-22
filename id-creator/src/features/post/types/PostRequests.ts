@@ -13,7 +13,7 @@ export interface GetPostsParams extends GetPostsFilter {
     limit: number
 }
 
-export type PostCardUpdate = { cardId: string } | { saveId: string, kind: "Identity" | "Ego" }
+export type PostCardUpdate = { cardId: string } | { saveId: string, type: "Identity" | "Ego" }
 
 export interface IUpdatePostBody {
     description: string
@@ -24,6 +24,6 @@ export interface IUpdatePostBody {
 export interface ICreatePostBody {
     title: string
     description: string
-    cards: { saveId: string, kind: "Identity" | "Ego" }[]
+    cards: { saveId: string, type: "Identity" | "Ego" }[]
     tags: string[]
 }

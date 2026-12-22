@@ -7,20 +7,20 @@ import { ISplashArtTranslation } from "features/cardCreator/types/ICardInfoBase"
 import { staticImageUrl } from "utils/image/staticImageUrl";
 
 interface SummarySplashArtProps {
-    kind: "Identity" | "Ego"
+    type: "Identity" | "Ego"
     name: string
     splashArt: string
     splashArtScale: number
     splashArtTranslation: ISplashArtTranslation
 }
 
-export default function SummarySplashArt({ kind, name, splashArt, splashArtScale, splashArtTranslation }: SummarySplashArtProps): ReactElement {
+export default function SummarySplashArt({ type, name, splashArt, splashArtScale, splashArtTranslation }: SummarySplashArtProps): ReactElement {
     const [isViewing, setIsViewing] = useState(false)
     const carousel = useCarouselIndex(1)
 
     return <div className="card-summary-splash-below">
-        <button type="button" className={`card-summary-splash-button ${kind === "Ego" ? "ego" : ""}`} aria-label="View splash art" onClick={() => setIsViewing(true)}>
-            {kind === "Ego"
+        <button type="button" className={`card-summary-splash-button ${type === "Ego" ? "ego" : ""}`} aria-label="View splash art" onClick={() => setIsViewing(true)}>
+            {type === "Ego"
                 ? <span className="card-summary-ego-circle">
                     <SplashArt variant="ego" alt={`${name} splash art`} splashArt={splashArt} splashArtScale={splashArtScale} splashArtTranslation={splashArtTranslation}/>
                 </span>

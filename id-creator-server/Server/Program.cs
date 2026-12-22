@@ -20,6 +20,7 @@ using Server.Features.Images.Repository;
 using Server.Features.Images.Service;
 using Server.Features.Post.Repository;
 using Server.Features.Post.Service;
+using Server.Features.SaveInfo.DTO;
 using Server.Features.SaveInfo.JsonConverter;
 using Server.Features.SaveInfo.Repository;
 using Server.Features.SaveInfo.Service;
@@ -42,10 +43,10 @@ builder.Services.AddDistributedMemoryCache();
 
 builder.Services.AddDataProtection();
 
-builder.Services.AddCors(options=>
+builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowOrigin",
-    policy=>
+    policy =>
     {
         policy.WithOrigins(env.AllowedOrigins)
             .AllowAnyHeader()
@@ -58,59 +59,61 @@ builder.Services.AddCors(options=>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddControllers()
-    .AddJsonOptions(options=>{
+    .AddJsonOptions(options =>
+    {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         options.JsonSerializerOptions.Converters.Add(new SkillRequestBaseSystemTextJsonConverter());
         options.JsonSerializerOptions.Converters.Add(new TraitTagSystemTextJsonConverter());
     });
 builder.Services.AddSwaggerGen();
-if(env.Mode.Equals("Published")) builder.Services.AddDbContext<ServerDbContext>(options =>options.UseNpgsql(
-    env.RemoteConnection, 
-    builder =>
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<TimestampInterceptor>();
+var published = env.Mode.Equals("Published");
+builder.Services.AddDbContext<ServerDbContext>((services, options) => options
+    .UseNpgsql(published ? env.RemoteConnection : env.DefaultConnection, npgsql =>
     {
-        builder.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null);
-    }));
-else builder.Services.AddDbContext<ServerDbContext>(options => options.UseNpgsql(env.DefaultConnection));
-builder.Services.Configure<ApiBehaviorOptions>(options=>
+        if (published) npgsql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null);
+    })
+    .AddInterceptors(services.GetRequiredService<TimestampInterceptor>()));
+builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.InvalidModelStateResponseFactory = context =>
     {
         var kvp = context.ModelState
-            .First(kvp => kvp.Value?.Errors.Count>0);
-        var message = string.Join(" ", kvp.Value!.Errors.Select(e=>e.ErrorMessage));
+            .First(kvp => kvp.Value?.Errors.Count > 0);
+        var message = string.Join(" ", kvp.Value!.Errors.Select(e => e.ErrorMessage));
         throw new Server.Shared.Exception.ValidationException($"{Server.Shared.Exception.ApiErrors.ValidationFailed.Message}: {message}");
     };
 });
 
 builder.Services.AddSingleton(env);
-builder.Services.AddScoped<IUserRepository,UserRepository>();
-builder.Services.AddScoped<ISessionRepository,SessionRepository>();
-builder.Services.AddScoped<IImageObjRepository,ImageObjRepository>();
-builder.Services.AddScoped<ISaveInfoRepository<SavedIDInfo,SavedId>,SaveInfoRepository<SavedIDInfo,SavedId>>();
-builder.Services.AddScoped<ISaveInfoRepository<SavedEGOInfo,SavedEgo>,SaveInfoRepository<SavedEGOInfo,SavedEgo>>();
-builder.Services.AddScoped<ISavedInfoService<SavedIDInfo,SavedId>,SavedInfoService<SavedIDInfo,SavedId>>();
-builder.Services.AddScoped<ISavedInfoService<SavedEGOInfo,SavedEgo>,SavedInfoService<SavedEGOInfo,SavedEgo>>();
-builder.Services.AddScoped<ISavedSkillRepository,SavedSkillRepository>();
-builder.Services.AddScoped<IPostRepository,PostRepository>();
-builder.Services.AddScoped<ICommentRepository,CommentRepository>();
-builder.Services.AddScoped<IPostViewRepository,PostViewRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<ISessionRepository, SessionRepository>();
+builder.Services.AddScoped<IImageObjRepository, ImageObjRepository>();
+builder.Services.AddScoped<ISaveRepository, SaveRepository>();
+builder.Services.AddScoped<ISaveService, SaveService>();
+builder.Services.AddSingleton<ISaveDtoMapper<SavedIDRequestDTO>, IdentitySaveMapper>();
+builder.Services.AddSingleton<ISaveDtoMapper<SavedEgoRequestDTO>, EgoSaveMapper>();
+builder.Services.AddScoped<IPostRepository, PostRepository>();
+builder.Services.AddScoped<ICommentRepository, CommentRepository>();
+builder.Services.AddScoped<IPostViewRepository, PostViewRepository>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
-builder.Services.AddScoped<IUserService,UserService>();
-builder.Services.AddScoped<IOAuthService<GoogleJsonWebSignature.Payload>,GoogleOAuthService>();
-builder.Services.AddScoped<ISessionService,SessionService>();
-builder.Services.AddScoped<ICookieSessionService,CookieSessionService>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IOAuthService<GoogleJsonWebSignature.Payload>, GoogleOAuthService>();
+builder.Services.AddScoped<ISessionService, SessionService>();
+builder.Services.AddScoped<ICookieSessionService, CookieSessionService>();
 builder.Services.AddSingleton<AWSS3Service>();
 builder.Services.AddSingleton<IUploadService>(sp => sp.GetRequiredService<AWSS3Service>());
 builder.Services.AddSingleton<IDeleteService>(sp => sp.GetRequiredService<AWSS3Service>());
 builder.Services.AddSingleton<IImageStorage>(sp => sp.GetRequiredService<AWSS3Service>());
-builder.Services.AddSingleton<IAuthorizationHandler,SameUserAuthorizationHandler>();
-builder.Services.AddScoped<IImageObjService,ImageObjService>();
+builder.Services.AddSingleton<IAuthorizationHandler, SameUserAuthorizationHandler>();
+builder.Services.AddScoped<IImageObjService, ImageObjService>();
 builder.Services.AddScoped<IImageUploadService, ImageUploadService>();
 builder.Services.AddScoped<IImageResolveService, ImageResolveService>();
-builder.Services.AddScoped<IPostService,PostService>();
-builder.Services.AddScoped<IPostCardBuilder,PostCardBuilder>();
-builder.Services.AddScoped<ICommentService,CommentService>();
-builder.Services.AddScoped<IPostViewService,PostViewService>();
+builder.Services.AddScoped<IPostService, PostService>();
+builder.Services.AddScoped<IPostCardBuilder, PostCardBuilder>();
+builder.Services.AddScoped<ICommentService, CommentService>();
+builder.Services.AddScoped<IPostViewService, PostViewService>();
 builder.Services.AddHostedService<DeleteExpiredSessionsBackgroundService>();
 builder.Services.AddHostedService<UploadImagesBackgroundService>();
 builder.Services.AddHostedService<DeleteImagesBackgroundService>();
@@ -118,7 +121,7 @@ builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddLogging();
 builder.Services.AddAuthentication()
-    .AddJwtBearer(config=>
+    .AddJwtBearer(config =>
     {
         config.SaveToken = true;
         config.MapInboundClaims = false;
@@ -141,18 +144,18 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = ImageUploadRules.RequestsPerHour, Window = TimeSpan.FromHours(1) }));
 });
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("SameUser", policy =>policy.Requirements.Add(new SameUserRequirement()));
+    .AddPolicy("SameUser", policy => policy.Requirements.Add(new SameUserRequirement()));
 
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-if(!env.ListenOn.IsNullOrEmpty())builder.WebHost.UseUrls(env.ListenOn??"");
+if (!env.ListenOn.IsNullOrEmpty()) builder.WebHost.UseUrls(env.ListenOn ?? "");
 
 var app = builder.Build();
 ImageHost.BaseUrl = app.Services.GetRequiredService<IImageStorage>().PublicUrlOf("");
 
-if(env.Mode.Equals("Dev"))
+if (env.Mode.Equals("Dev"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();

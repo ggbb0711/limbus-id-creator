@@ -7,7 +7,7 @@ import { IdGeneralFields, IdStatsSection } from "features/cardCreator/components
 import { defineCardEditor } from "./CardEditorDefinition"
 
 export const idEditor = defineCardEditor<IIdInfo>({
-    kind: "id",
+    type: "id",
     label: "Identity",
     generalSectionTitle: "Sinner General Info",
     saveMode: "ID",

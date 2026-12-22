@@ -10,7 +10,7 @@ import { noActiveSaves, type ActiveSave, type ActiveSaves, type CardField, type 
 import { migrateLegacyStatusEffects } from "features/cardCreator/utils/keywords/legacyStatusEffects"
 import { hashCard } from "features/cardCreator/utils/save/hashCard"
 
-export type CardKind = "id" | "ego"
+export type CardType = "id" | "ego"
 
 export type BaseCardField = CardField<ICardInfoBase>
 
@@ -30,7 +30,7 @@ export interface StatFieldsProps<T extends CardInfo> {
 }
 
 export interface CardEditorConfig<T extends CardInfo> {
-    kind: CardKind
+    type: CardType
     label: string
     generalSectionTitle: string
     saveMode: SaveMode
@@ -45,7 +45,7 @@ export interface CardEditorConfig<T extends CardInfo> {
 }
 
 export interface CardEditorDefinition {
-    kind: CardKind
+    type: CardType
     label: string
     generalSectionTitle: string
     saveMode: SaveMode
@@ -87,7 +87,7 @@ export function defineCardEditor<T extends CardInfo>(config: CardEditorConfig<T>
         return location === SaveLocation.Cloud && active?.userId !== state.auth.user?.id ? null : active
     }
     return {
-        kind: config.kind,
+        type: config.type,
         label: config.label,
         generalSectionTitle: config.generalSectionTitle,
         saveMode: config.saveMode,

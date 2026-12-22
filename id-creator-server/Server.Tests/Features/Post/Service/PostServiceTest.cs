@@ -14,15 +14,15 @@ namespace Server.Tests.Features.Post.Service
         private static PostModel CreatePost(
             string title = "Some Title", Guid? userId = null, bool isActive = true, bool isRemoved = false,
             DateTime? created = null, List<Tag>? tags = null) => new()
-        {
-            Id = Guid.NewGuid(),
-            Title = title,
-            UserId = userId ?? Guid.NewGuid(),
-            IsActive = isActive,
-            IsRemoved = isRemoved,
-            Created = created ?? DateTime.Now,
-            Tags = tags ?? [],
-        };
+            {
+                Id = Guid.NewGuid(),
+                Title = title,
+                UserId = userId ?? Guid.NewGuid(),
+                IsActive = isActive,
+                IsRemoved = isRemoved,
+                CreatedAt = created ?? DateTime.Now,
+                Tags = tags ?? [],
+            };
 
         private static void SetupFindAsync(Mock<IPostRepository> repository, List<PostModel> allPosts)
         {
@@ -43,9 +43,9 @@ namespace Server.Tests.Features.Post.Service
             var post = CreatePost();
             var postRepository = new Mock<IPostRepository>();
             var commentRepository = new Mock<ICommentRepository>();
-            postRepository.Setup(r => r.GetByIdAsync(post.Id)).ReturnsAsync(post);
+            postRepository.Setup(r => r.GetWithCards(post.Id)).ReturnsAsync(post);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.GetPostById(post.Id);
 
             Assert.Same(post, result);
@@ -57,9 +57,9 @@ namespace Server.Tests.Features.Post.Service
             var id = Guid.NewGuid();
             var postRepository = new Mock<IPostRepository>();
             var commentRepository = new Mock<ICommentRepository>();
-            postRepository.Setup(r => r.GetByIdAsync(id)).ReturnsAsync((PostModel?)null);
+            postRepository.Setup(r => r.GetWithCards(id)).ReturnsAsync((PostModel?)null);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.GetPostById(id);
 
             Assert.Null(result);
@@ -72,10 +72,11 @@ namespace Server.Tests.Features.Post.Service
             var addedPost = CreatePost();
             var postRepository = new Mock<IPostRepository>();
             var commentRepository = new Mock<ICommentRepository>();
-            postRepository.Setup(r => r.AddAsync(newPost)).ReturnsAsync(addedPost);
+            postRepository.Setup(r => r.AddAsync(newPost)).ReturnsAsync(newPost);
+            postRepository.Setup(r => r.GetWithCards(newPost.Id)).ReturnsAsync(addedPost);
             postRepository.Setup(r => r.SaveChangeAsync()).Returns(Task.CompletedTask);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.CreatePost(newPost);
 
             Assert.Same(addedPost, result);
@@ -91,7 +92,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             postRepository.Setup(r => r.GetPostCount(option)).Returns(7);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = service.GetPostCount(option);
 
             Assert.Equal(7, result);
@@ -106,7 +107,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             SetupFindAsync(postRepository, [matching, nonMatching]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { limit = 10 });
 
             Assert.Equal(2, result.Count);
@@ -122,7 +123,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             SetupFindAsync(postRepository, [excluded, kept, alsoExcluded]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { ExcludeIds = [excluded.Id, alsoExcluded.Id], limit = 10 });
 
             var found = Assert.Single(result);
@@ -138,7 +139,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             SetupFindAsync(postRepository, [first, second]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { ExcludeIds = [], limit = 10 });
 
             Assert.Equal(2, result.Count);
@@ -154,7 +155,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             SetupFindAsync(postRepository, [excluded, second, third]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { ExcludeIds = [excluded.Id], limit = 2 });
 
             Assert.Equal([second.Id, third.Id], result.Select(p => p.Id));
@@ -170,7 +171,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             SetupFindAsync(postRepository, [owned, other]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { UserId = targetUserId, limit = 10 });
 
             var found = Assert.Single(result);
@@ -186,7 +187,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             SetupFindAsync(postRepository, [withBothTags, withOnlyOneTag]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { Tag = ["wrath", "gloom"], limit = 10 });
 
             var found = Assert.Single(result);
@@ -203,7 +204,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             SetupFindAsync(postRepository, [active, removed, inactive]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { limit = 10 });
 
             var found = Assert.Single(result);
@@ -220,7 +221,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             SetupFindAsync(postRepository, posts);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { SortedBy = PostSortOption.Earliest, page = 1, limit = 2 });
 
             Assert.Equal([posts[2].Id, posts[3].Id], result.Select(p => p.Id));
@@ -236,7 +237,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             SetupFindAsync(postRepository, [postB, postA, postC]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { SortedBy = PostSortOption.Title, limit = 10 });
 
             Assert.Equal([postA.Id, postB.Id, postC.Id], result.Select(p => p.Id));
@@ -251,7 +252,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             SetupFindAsync(postRepository, [newest, oldest]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { SortedBy = PostSortOption.Earliest, limit = 10 });
 
             Assert.Equal([oldest.Id, newest.Id], result.Select(p => p.Id));
@@ -267,7 +268,7 @@ namespace Server.Tests.Features.Post.Service
             var commentRepository = new Mock<ICommentRepository>();
             SetupFindAsync(postRepository, [oldest, newest]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { SortedBy = sortOption, limit = 10 });
 
             Assert.Equal([newest.Id, oldest.Id], result.Select(p => p.Id));
@@ -284,7 +285,7 @@ namespace Server.Tests.Features.Post.Service
             commentRepository.Setup(r => r.GetCommentCount(mostCommented.Id)).Returns(5);
             SetupFindAsync(postRepository, [lessCommented, mostCommented]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { SortedBy = PostSortOption.MostCommented, limit = 10 });
 
             Assert.Equal([mostCommented.Id, lessCommented.Id], result.Select(p => p.Id));
@@ -301,7 +302,7 @@ namespace Server.Tests.Features.Post.Service
             postRepository.Setup(r => r.GetPostCount(option)).Returns(3);
             SetupFindAsync(postRepository, [post1, post2]);
 
-            var service = new PostService(postRepository.Object, commentRepository.Object);
+            var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
             var result = await service.FindPosts(option);
 
             Assert.Equal(2, result.Count);
@@ -328,7 +329,7 @@ namespace Server.Tests.Features.Post.Service
             var postRepository = new Mock<IPostRepository>();
             SetupFindAsync(postRepository, [using1, other, noCards]);
 
-            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object);
+            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object, TimeProvider.System);
             var result = await service.FindPosts(new SearchPostOption { SaveIds = [save] });
 
             Assert.Equal([using1.Id], result.Select(p => p.Id));
@@ -350,7 +351,7 @@ namespace Server.Tests.Features.Post.Service
             var postRepository = new Mock<IPostRepository>();
             SetupFindAsync(postRepository, [older, newer, removed, inactive]);
 
-            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object);
+            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object, TimeProvider.System);
             var result = await service.FindPostsBySave([saveA, saveB]);
 
             Assert.Equal(["Newer", "Older"], result[saveA].Select(p => p.Title));
@@ -366,7 +367,7 @@ namespace Server.Tests.Features.Post.Service
             var postRepository = new Mock<IPostRepository>();
             SetupFindAsync(postRepository, [post]);
 
-            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object);
+            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object, TimeProvider.System);
             var result = await service.FindPostsBySave([save]);
 
             Assert.Single(result[save]);
@@ -377,7 +378,7 @@ namespace Server.Tests.Features.Post.Service
         {
             var postRepository = new Mock<IPostRepository>();
 
-            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object);
+            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object, TimeProvider.System);
             var result = await service.FindPostsBySave([]);
 
             Assert.Empty(result);
@@ -390,7 +391,7 @@ namespace Server.Tests.Features.Post.Service
             var postRepository = new Mock<IPostRepository>();
             SetupFindAsync(postRepository, []);
 
-            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object);
+            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object, TimeProvider.System);
             var result = await service.FindPostsBySave([Guid.NewGuid()]);
 
             Assert.Empty(result);
@@ -411,7 +412,7 @@ namespace Server.Tests.Features.Post.Service
             var postRepository = new Mock<IPostRepository>();
             SetupFindAsync(postRepository, [post, removed]);
 
-            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object);
+            var service = new PostService(postRepository.Object, new Mock<ICommentRepository>().Object, TimeProvider.System);
             await service.UnlinkSave(save);
 
             Assert.Null(linked.SaveId);

@@ -4,7 +4,7 @@ using Server.Features.SaveInfo.Enum;
 
 namespace Server.Features.SaveInfo.DTO
 {
-    public class SavedIDRequestDTO
+    public class SavedIDRequestDTO : ICardRequestDTO
     {
         public string Title { get; set; } = "";
         public string Name { get; set; } = "";
@@ -30,22 +30,7 @@ namespace Server.Features.SaveInfo.DTO
         public Dictionary<string, Guid> ImageIds { get; set; } = [];
     }
 
-    public class SavedIDRequestDTOValidator : AbstractValidator<SavedIDRequestDTO>
+    public class SavedIDRequestDTOValidator : CardRequestValidator<SavedIDRequestDTO>
     {
-        public SavedIDRequestDTOValidator()
-        {
-
-            RuleFor(s => s.CardLayout).IsInEnum()
-                .WithMessage(CardStyleRules.LayoutMessage);
-
-            RuleFor(s => s.CardWidth).InclusiveBetween(CardStyleRules.MinWidth, CardStyleRules.MaxWidth)
-                .WithMessage(CardStyleRules.WidthMessage);
-
-            RuleFor(s => s.CardHeight).InclusiveBetween(CardStyleRules.MinHeight, CardStyleRules.MaxHeight)
-                .WithMessage(CardStyleRules.HeightMessage);
-
-            RuleFor(s => s.SkillDetails).Must(SkillRules.HaveUniqueInputIds)
-                .WithMessage(SkillRules.DuplicateInputIdMessage);
-        }
     }
 }

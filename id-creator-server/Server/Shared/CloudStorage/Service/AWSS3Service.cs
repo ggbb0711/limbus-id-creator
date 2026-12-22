@@ -13,7 +13,8 @@ namespace Server.Shared.CloudStorage.Service
         private readonly IAmazonS3 _amazonS3Client;
         private readonly ITransferUtility _transferUtility;
         private readonly string AWS_S3_BUCKET_NAME;
-        public AWSS3Service(EnvironmentVariables env){
+        public AWSS3Service(EnvironmentVariables env)
+        {
             var AWS_ACCESS_KEY = env.AwsAccessKey;
             var AWS_SECRET_KEY = env.AwsSecretKey;
             var credentials = new BasicAWSCredentials(AWS_ACCESS_KEY, AWS_SECRET_KEY);

@@ -16,7 +16,7 @@ namespace Server.Features.Comment
 {
     [Route("API/[controller]")]
     [EnableCors("AllowOrigin")]
-    public class CommentController(ICommentService commentService, IMapper mapper):Controller
+    public class CommentController(ICommentService commentService, IMapper mapper) : Controller
     {
 
         [HttpPost("")]
@@ -33,7 +33,7 @@ namespace Server.Features.Comment
         }
 
         [HttpGet("post/{postId}")]
-        public async Task<ActionResult<List<CommentResponseDTO>>> GetComments(Guid postId,[FromQuery] int page=0, [FromQuery] int limit=10)
+        public async Task<ActionResult<List<CommentResponseDTO>>> GetComments(Guid postId, [FromQuery] int page = 0, [FromQuery] int limit = 10)
         {
             var comments = await commentService.FindComments(new SearchCommentOption()
             {
@@ -41,7 +41,7 @@ namespace Server.Features.Comment
                 Limit = limit,
                 Page = page,
             });
-            return Ok(ApiResponse<List<CommentResponseDTO>>.Ok([.. comments.Select(c=>mapper.Map<CommentResponseDTO>(c))]));
+            return Ok(ApiResponse<List<CommentResponseDTO>>.Ok([.. comments.Select(c => mapper.Map<CommentResponseDTO>(c))]));
         }
     }
 }

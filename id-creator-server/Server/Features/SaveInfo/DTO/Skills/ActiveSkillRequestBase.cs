@@ -1,6 +1,6 @@
 namespace Server.Features.SaveInfo.DTO.Skills
 {
-    public abstract class ActiveSkillRequestBase: SkillRequestBase
+    public abstract class ActiveSkillRequestBase : SkillRequestBase
     {
         public string Name { get; set; } = "";
         public string SkillAffinity { get; set; } = "Wrath";
@@ -12,5 +12,8 @@ namespace Server.Features.SaveInfo.DTO.Skills
         public string SkillLabel { get; set; } = "SKILL";
         public string SkillFrame { get; set; } = "1";
         public Guid SkillImageId { get; set; } = Guid.NewGuid();
+
+        public override string SkillName() => Name;
+        public override string EffectText() => SkillEffect;
     }
 }

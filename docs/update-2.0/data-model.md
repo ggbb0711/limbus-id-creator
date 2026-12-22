@@ -215,6 +215,14 @@ class MentalEffectData { string Effect; }
 - `Position` has no index and is not unique: a save has few pages and skills, and a unique position would break while two items swap.
 - Post tables (`Post`, `PostCard`, `PostSlide`) and their indexes are in [sharing-and-posts.md](sharing-and-posts.md).
 
+### Entity standards
+
+- Every table except `PageSkill` and `PostCardImage` has `CreatedAt` and `UpdatedAt` from `TimestampedEntity`, set by `TimestampInterceptor`. `SaveTime` stays separate: it only moves when the content is saved, so a rename does not cause a false save conflict.
+- All times are UTC in `timestamp with time zone` columns.
+- Table names are plural: `Posts`, `PostCards`, `PostViews`, `Comments`, `Sessions`, `Tags`.
+- Renamed columns: `Post.Created` to `CreatedAt`, `Post.Updated` to `EditedAt`, `Comment.Created` to `CreatedAt`, `Session.Created` to `CreatedAt`, `Session.Expired` to `ExpiresAt`. API field names do not change.
+- `PostView.UserId` is null for anonymous views instead of an empty id, with foreign keys to `Posts` (cascade) and `Users` (set null).
+
 ## Size limits
 
 ### What a save can reach
@@ -275,6 +283,30 @@ Read-only queries on production. Effect text sizes come from random samples, so 
 - Local saves (IndexedDB), exported card files and old post snapshots upgrade in the browser through `utils/save/migrateCardInfo.ts`.
 - Before the switch, measure load time, save time and table size of old and new tables with the same generated data.
 - Use `MigrationRehearsalConnection` to rehearse the migration. Never test it on the live database.
+
+### What the first migration does
+
+`Migrations/*_SaveTables.cs` covers steps 1 to 3 and part of step 5 in SQL:
+
+- An EGO save whose id is already used by an ID save gets a new id, and the post cards that point at it follow.
+- A skill id used twice in one save gets a new id. A custom effect keeps its id, since effect text refers to it.
+- Empty image slots become null.
+- The migration stops if any count of old and new rows differs, and logs the copied counts and the values that fell back to a default as warnings.
+- `PostCard.Kind` becomes the text column `PostCard.Type`.
+- `CustomEffect.IsCoinType` exists in the database but no migration file creates it, so the copy reads it as optional.
+- The old tables stay as a backup, but no entity maps them. Their foreign keys to `ImageObjs` are dropped, so image cleanup only looks at the new tables. A later raw SQL migration drops the old tables.
+- Going down removes the new tables and restores those foreign keys as `NOT VALID`, since some images may be gone by then. Remapped EGO post cards stay on their new ids.
+
+`Migrations/*_EntityStandards.cs` runs after it:
+
+- Renames the tables, columns, keys and indexes in place, without copying data.
+- Converts every time column to `timestamp with time zone`, reading old values as UTC. The live server and API host both use UTC, and with the session time zone at UTC Postgres changes the type without rewriting the table.
+- Fills the new `CreatedAt` and `UpdatedAt` columns: from the row's own time where it has one, from the post for tags, cards, images and views, and from `SaveTime` for the save tables (done in `SaveTables` itself, so the 9 GB skill data is not rewritten twice).
+- Clears empty and unknown `PostView.UserId` values, deletes views of missing posts, then adds the foreign keys and the `PostId` index.
+- Drops the duplicate `IX_Users_Id` and adds `IX_Sessions_ExpiresAt`.
+- Down reverses all of it, except the cleaned view rows.
+
+The API keeps its old request and response shape until phase 2: each save reads and writes its first page. Step 4, the 3 MB request limit, the page limit and splash scale range in `PageRules`, and the page editing in `migrateCardInfo.ts` come later, and their constants are added with them.
 
 ## Tests for this phase
 

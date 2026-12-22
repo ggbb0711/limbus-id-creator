@@ -3,15 +3,15 @@ import { Provider } from 'react-redux'
 import { makeStore } from 'stores/AppStore'
 import CardEditorContext from 'features/cardCreator/editors/CardEditorContext'
 import { CARD_EDITORS } from 'features/cardCreator/editors/cardEditors'
-import { CardKind } from 'features/cardCreator/editors/CardEditorDefinition'
+import { CardType } from 'features/cardCreator/editors/CardEditorDefinition'
 import { SINNERS } from 'features/cardCreator/constants'
 import SinnerIconPicker from './SinnerIconPicker'
 
-function setup(kind: CardKind) {
+function setup(type: CardType) {
     const store = makeStore()
     const view = render(
         <Provider store={store}>
-            <CardEditorContext.Provider value={CARD_EDITORS[kind]}>
+            <CardEditorContext.Provider value={CARD_EDITORS[type]}>
                 <SinnerIconPicker/>
             </CardEditorContext.Provider>
         </Provider>

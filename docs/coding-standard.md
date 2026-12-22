@@ -12,6 +12,16 @@ A document for the coding standard of the project
 - Keep one source of truth for shared data. When something is used in many places (a custom status effect, an image), store it once and store only its id or url everywhere else. Do not copy its data into each place that uses it.
 - Compute data that can be derived from other data (for example where a custom effect is used) when it is needed, instead of storing it and keeping it in sync.
 
+## Backend:
+
+### Entities:
+- Entities are plain classes with no data annotations. Keys, indexes, conversions, JSON columns and relationships go in `Shared/Database/Configuration/<Entity>Configuration.cs`.
+- Every table inherits `TimestampedEntity` (`CreatedAt`, `UpdatedAt`), which `TimestampInterceptor` fills. Pure link tables are the only exception. A time with a meaning of its own gets its own column (`Post.EditedAt`, `Save.SaveTime`, `Session.ExpiresAt`).
+- Times are UTC `DateTime` stored as `timestamp with time zone`. Read the time from an injected `TimeProvider`, never `DateTime.Now` or `DateTime.UtcNow`, so tests can fix it.
+- Table names are plural and come from the `DbSet` name.
+- No lazy loading. A repository includes what its callers need by overriding `Query`.
+- Store enums as text, except old columns where converting would rewrite a large table (`ImageObj.Status`).
+
 ## Frontend:
 
 ### Do not use type 'any':

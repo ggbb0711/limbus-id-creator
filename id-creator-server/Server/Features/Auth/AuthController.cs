@@ -16,28 +16,27 @@ namespace Server.Features.Auth
     [Route("API/[controller]")]
     [EnableCors("AllowOrigin")]
     public class AuthController(IOAuthService<GoogleJsonWebSignature.Payload> oauthService,
-    IUserService userService, 
-    ISessionService sessionService, 
-    ICookieSessionService cookieSessionService, 
+    IUserService userService,
+    ISessionService sessionService,
+    ICookieSessionService cookieSessionService,
     IJwtTokenService jwtTokenService,
-    
+
     IMapper mapper) : Controller
     {
         [HttpPost("logout")]
         [EnableCors("AllowOrigin")]
         [Authorize]
-        public async Task<ActionResult<ApiResponse<Session>>> Logout()
+        public async Task<ActionResult<ApiResponse<Guid>>> Logout()
         {
             var refreshTokenId = cookieSessionService.GetSessionCookie(Request);
-            if(string.IsNullOrEmpty(refreshTokenId) || !Guid.TryParse(refreshTokenId, out var sessionId))
+            if (string.IsNullOrEmpty(refreshTokenId) || !Guid.TryParse(refreshTokenId, out var sessionId))
                 throw new UnauthorizedException(ApiErrors.InvalidRefreshToken);
-            
-            var session = await sessionService.GetSessionById(sessionId);
-            if(session==null || session.Expired<=DateTime.Now || session.User?.IsActive != true)
-                throw new UnauthorizedException(ApiErrors.SessionExpired);
+
+            var session = await sessionService.GetActiveSession(sessionId)
+                ?? throw new UnauthorizedException(ApiErrors.SessionExpired);
             await sessionService.DeleteSessionById(session.Id);
-            cookieSessionService.DeleteSessionCookie(Request,Response);
-            return Ok(ApiResponse<Session>.Ok(session,"Deleted successfully"));
+            cookieSessionService.DeleteSessionCookie(Request, Response);
+            return Ok(ApiResponse<Guid>.Ok(session.Id, "Deleted successfully"));
         }
 
         [HttpGet("status")]
@@ -58,17 +57,17 @@ namespace Server.Features.Auth
 
         [HttpPost("oauth/google")]
         [EnableCors("AllowOrigin")]
-        public async Task<ActionResult<ApiResponse<AuthResponseDTO>>> Google([FromBody]string code)
-        {   
+        public async Task<ActionResult<ApiResponse<AuthResponseDTO>>> Google([FromBody] string code)
+        {
             var tokenResponse = await oauthService.ExchangeTokenInfoAsync(code) ?? throw new BadRequestException(ApiErrors.GoogleTokenFailed);
             var registerUser = await userService.Login(tokenResponse) ?? throw new ForbiddenException(ApiErrors.UserBanned);
-            var session = await  sessionService.AddSession(registerUser.Id);
+            var session = await sessionService.AddSession(registerUser.Id);
 
-            cookieSessionService.DeleteSessionCookie(Request,Response);
-            cookieSessionService.AddSessionCookie(Response,session.Id, session.Expired);
-            var accessToken = jwtTokenService.CreateAccessToken(session.User);
+            cookieSessionService.DeleteSessionCookie(Request, Response);
+            cookieSessionService.AddSessionCookie(Response, session.Id, session.ExpiresAt);
+            var accessToken = jwtTokenService.CreateAccessToken(registerUser);
             return Ok(ApiResponse<AuthResponseDTO>.Ok(
-                new AuthResponseDTO(accessToken, mapper.Map<UserSessionProfileDTO>(session.User))
+                new AuthResponseDTO(accessToken, mapper.Map<UserSessionProfileDTO>(registerUser))
             ));
         }
 
@@ -78,17 +77,16 @@ namespace Server.Features.Auth
         public async Task<IActionResult> Refresh()
         {
             var refreshTokenId = cookieSessionService.GetSessionCookie(Request);
-            if(string.IsNullOrEmpty(refreshTokenId) || !Guid.TryParse(refreshTokenId, out var sessionId))
+            if (string.IsNullOrEmpty(refreshTokenId) || !Guid.TryParse(refreshTokenId, out var sessionId))
                 throw new UnauthorizedException(ApiErrors.InvalidRefreshToken);
-            
-            var session = await sessionService.GetSessionById(sessionId);
-            if(session==null || session.Expired<=DateTime.Now || session.User?.IsActive != true)
-                throw new UnauthorizedException(ApiErrors.SessionExpired);
+
+            var session = await sessionService.GetActiveSession(sessionId)
+                ?? throw new UnauthorizedException(ApiErrors.SessionExpired);
 
             var newSession = await sessionService.AddSession(session.UserId);
             await sessionService.DeleteSessionById(session.Id);
-            cookieSessionService.DeleteSessionCookie(Request,Response);
-            cookieSessionService.AddSessionCookie(Response,newSession.Id, newSession.Expired);
+            cookieSessionService.DeleteSessionCookie(Request, Response);
+            cookieSessionService.AddSessionCookie(Response, newSession.Id, newSession.ExpiresAt);
 
             var accessToken = jwtTokenService.CreateAccessToken(session.User);
             return Ok(ApiResponse<AuthResponseDTO>.Ok(

@@ -6,7 +6,6 @@ namespace Server.Features.Post.Service
     public interface IPostCardBuilder
     {
         Task<List<PostCard>> BuildAsync(Guid userId, IReadOnlyList<PostCardRequestDTO> cards);
-        PostCard FromIdentity(SavedIDInfo save, int position);
-        PostCard FromEgo(SavedEGOInfo save, int position);
+        PostCard FromSave(Save save, int position);
     }
 }

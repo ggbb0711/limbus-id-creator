@@ -6,9 +6,9 @@ using Server.Features.SaveInfo.Enum;
 
 namespace Server.Features.SaveInfo.DTO
 {
-    public class SavedEgoRequestDTO
+    public class SavedEgoRequestDTO : ICardRequestDTO
     {
-        public string Title { get; set; } ="";
+        public string Title { get; set; } = "";
         public string Name { get; set; } = "";
         public double SanityCost { get; set; }
         public string SplashArt { get; set; } = "";
@@ -47,22 +47,7 @@ namespace Server.Features.SaveInfo.DTO
             public double Envy { get; set; }
         }
     }
-    public class SavedEgoRequestDTODTOValidator : AbstractValidator<SavedEgoRequestDTO>
+    public class SavedEgoRequestDTODTOValidator : CardRequestValidator<SavedEgoRequestDTO>
     {
-        public SavedEgoRequestDTODTOValidator()
-        {
-
-            RuleFor(s => s.CardLayout).IsInEnum()
-                .WithMessage(CardStyleRules.LayoutMessage);
-
-            RuleFor(s => s.CardWidth).InclusiveBetween(CardStyleRules.MinWidth, CardStyleRules.MaxWidth)
-                .WithMessage(CardStyleRules.WidthMessage);
-
-            RuleFor(s => s.CardHeight).InclusiveBetween(CardStyleRules.MinHeight, CardStyleRules.MaxHeight)
-                .WithMessage(CardStyleRules.HeightMessage);
-
-            RuleFor(s => s.SkillDetails).Must(SkillRules.HaveUniqueInputIds)
-                .WithMessage(SkillRules.DuplicateInputIdMessage);
-        }
     }
 }

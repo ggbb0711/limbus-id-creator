@@ -20,22 +20,27 @@ Each UI phase starts with at least two prototypes, as `docs/prototype-feature.md
 
 See [data-model.md](docs/update-2.0/data-model.md).
 
-- [ ] New tables `Save`, `SaveCard`, `Skill`, `SavePage`, `PageSkill`, with the enums and indexes in the spec
-- [ ] Skills of every type in one `Skill` table, with `Name` as a column and the rest as JSON
-- [ ] ID and EGO stats as JSON on `SaveCard`, validated per save type
-- [ ] One save controller, service and repository instead of the ID and EGO ones
-- [ ] Free-text fixed values become enums (sin affinity, damage type, defense type, skill frame, passive requirement, rarity, EGO level)
-- [ ] Rename `kind` to `type` everywhere (`PostCard.Kind`, `PostCardKind`, `PostSaveKind`, `editor.kind`, `KindEditor.tsx`)
-- [ ] Mental effects get an editable name, "Sanity Effects" by default
+- [x] New tables `Save`, `SaveCard`, `Skill`, `SavePage`, `PageSkill`, with the enums and indexes in the spec
+- [x] Skills of every type in one `Skill` table, with `Name` as a column and the rest as JSON
+- [x] ID and EGO stats as JSON on `SaveCard`, validated per save type
+- [x] One save controller, service and repository instead of the ID and EGO ones
+- [x] Free-text fixed values become enums (sin affinity, damage type, defense type, skill frame, passive requirement, rarity, EGO level)
+- [x] Rename `kind` to `type` everywhere (`PostCard.Kind`, `PostCardKind`, `PostSaveKind`, `editor.kind`, `KindEditor.tsx`)
+- [x] Mental effects get an editable name, "Sanity Effects" by default
 - [ ] Limits in `SaveRules` and `PageRules`, checked by the server: 40 skills, 20,000 characters per skill, 50 saves per user, 6 pages, 3 MB save requests
+    - [x] 40 skills, 200-character skill names, 20,000 characters of effect text not counting `data:` images, 50 saves per user
+    - [ ] 6 pages, checked once pages can be edited in phase 2
+    - [ ] 3 MB save requests, enforced only after `data:` images move to S3, since older saves can be larger
     - [ ] Full check of production for saves over a limit before enforcing
-    - [ ] Users already over 50 saves keep and edit them, but cannot create new ones until under 50
-- [ ] Raise `ImageUploadRules.MaxUnclaimedPerUser` from 50 to 100
+    - [x] Users already over 50 saves keep and edit them, but cannot create new ones until under 50
+- [x] Raise `ImageUploadRules.MaxUnclaimedPerUser` from 50 to 100
+- [x] Entity standards: EF Core 10, `TimestampedEntity` on every table, UTC `timestamp with time zone`, plural tables, configuration classes instead of attributes, no lazy loading
+    - [ ] Rehearse `EntityStandards` with `SaveTables` on `MigrationRehearsalConnection` and time the time zone change on the large tables
 - [ ] Migration
-    - [ ] Copy every save into one page with its current layout, size and splash position
+    - [x] Copy every save into one page with its current layout, size and splash position
     - [ ] Move `data:` images in effect text to S3, including custom keywords
     - [ ] Rehearse on `MigrationRehearsalConnection`, compare counts, then switch
-    - [ ] `migrateCardInfo.ts` upgrades local saves, card files and old post snapshots
+    - [ ] `migrateCardInfo.ts` upgrades local saves, card files and old post snapshots to pages (phase 2, with the editor)
     - [ ] Measure load time, save time and size of old and new tables
     - [ ] Drop the old tables one release later, freeing most of the 17 GB the skill tables use
 - [ ] Reject `data:` images in effect text after the migration
@@ -83,11 +88,11 @@ See [sharing-and-posts.md](docs/update-2.0/sharing-and-posts.md).
 ## Phase 5: forum, moderation and community
 
 - [ ] Fix the current forum posting system, add likes and social currency
-    - Current: `Shared/Model/Reaction.cs` exists (`UserId`, `PostId`, `Value`) but is unused, it has no `DbSet`, no migration, no endpoint and no UI
+    - Current: there is no reaction entity; the unused `Reaction.cs` was removed in phase 1
     - [ ] Fix the current posting system
         - [ ] "Most viewed" sorts by the total post count, not by views (`PostService.cs:38`)
     - [ ] Likes on posts
-        - [ ] Wire up `Reaction` (or replace it with a `PostLike` entity), one like per user per post, add `DbSet` and migration
+        - [ ] Add a `PostLike` entity, one like per user per post, with `DbSet` and migration
         - [ ] Like / unlike endpoint on `PostController`
         - [ ] Like count on post page and forum list items, show whether the current user liked it
         - [ ] Sort forum by most liked (`PostSortOption`)

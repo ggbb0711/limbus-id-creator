@@ -28,7 +28,7 @@ function renderPage(editor: CardEditorDefinition, splashArt = '') {
 }
 
 describe('InfoStatPage', () => {
-    it.each([idEditor, egoEditor])('shows the shared general fields for %s.kind', (editor) => {
+    it.each([idEditor, egoEditor])('shows the shared general fields for %s.type', (editor) => {
         renderPage(editor)
         expect(screen.getByRole('button', { name: editor.generalSectionTitle })).toBeInTheDocument()
         expect(screen.getByLabelText(/Title/)).toBeInTheDocument()
@@ -53,7 +53,7 @@ describe('InfoStatPage', () => {
         expect(screen.queryByLabelText(/Health/)).not.toBeInTheDocument()
     })
 
-    it.each([idEditor, egoEditor])('writes the title to the right card for %s.kind', (editor) => {
+    it.each([idEditor, egoEditor])('writes the title to the right card for %s.type', (editor) => {
         const store = renderPage(editor)
         fireEvent.change(screen.getByLabelText(/Title/), { target: { value: 'Blade Lineage' } })
         expect(editor.selectInfo(store.getState()).title).toBe('Blade Lineage')
@@ -61,7 +61,7 @@ describe('InfoStatPage', () => {
         expect(other.selectInfo(store.getState()).title).toBe('')
     })
 
-    it.each([idEditor, egoEditor])('writes typed splash art values to the card for %s.kind', (editor) => {
+    it.each([idEditor, egoEditor])('writes typed splash art values to the card for %s.type', (editor) => {
         const store = renderPage(editor, 'data:image/webp;base64,AAAA')
         fireEvent.change(screen.getByRole('textbox', { name: 'Splash art scale' }), { target: { value: '2' } })
         fireEvent.change(screen.getByRole('textbox', { name: 'Splash art Y' }), { target: { value: '-35' } })

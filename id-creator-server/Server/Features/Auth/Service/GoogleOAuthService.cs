@@ -27,7 +27,7 @@ namespace Server.Features.Auth.Service
                 })
             );
 
-            if(!tokenResponse.IsSuccessStatusCode) return null;
+            if (!tokenResponse.IsSuccessStatusCode) return null;
 
             var payload = await tokenResponse.Content.ReadFromJsonAsync<GoogleTokenResponse>();
             return await GoogleJsonWebSignature.ValidateAsync(payload!.IdToken,

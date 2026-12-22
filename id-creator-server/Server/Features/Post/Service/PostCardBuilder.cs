@@ -1,8 +1,8 @@
 using System.Text.Json;
-using AutoMapper;
 using Server.Features.Images.Enum;
 using Server.Features.Post.DTO;
 using Server.Features.SaveInfo.DTO;
+using Server.Features.SaveInfo.Enum;
 using Server.Features.SaveInfo.Service;
 using Server.Shared.Exception;
 using Server.Shared.Model;
@@ -11,9 +11,9 @@ using Server.Shared.Model.Interface;
 namespace Server.Features.Post.Service
 {
     public class PostCardBuilder(
-        ISavedInfoService<SavedIDInfo, SavedId> idSaves,
-        ISavedInfoService<SavedEGOInfo, SavedEgo> egoSaves,
-        IMapper mapper) : IPostCardBuilder
+        ISaveService saves,
+        ISaveDtoMapper<SavedIDRequestDTO> idMapper,
+        ISaveDtoMapper<SavedEgoRequestDTO> egoMapper) : IPostCardBuilder
     {
         public async Task<List<PostCard>> BuildAsync(Guid userId, IReadOnlyList<PostCardRequestDTO> cards)
         {
@@ -21,47 +21,32 @@ namespace Server.Features.Post.Service
             for (var position = 0; position < cards.Count; position++)
             {
                 var request = cards[position];
-                built.Add(request.Kind switch
-                {
-                    PostCardKind.Identity => FromIdentity(await LoadOwned(idSaves, request.SaveId, userId), position),
-                    _ => FromEgo(await LoadOwned(egoSaves, request.SaveId, userId), position),
-                });
+                var save = await saves.FindById(request.SaveId, request.Type, true)
+                    ?? throw new NotFoundException(ApiErrors.SaveNotFound);
+                if (save.UserId != userId) throw new ForbiddenException(ApiErrors.ResourceNotOwned);
+                built.Add(FromSave(save, position));
             }
             return built;
         }
 
-        public PostCard FromIdentity(SavedIDInfo save, int position) =>
-            Build(save, PostCardKind.Identity, mapper.Map<SaveInfoResponseDTO<SavedIDRequestDTO>>(save), position);
-
-        public PostCard FromEgo(SavedEGOInfo save, int position) =>
-            Build(save, PostCardKind.Ego, mapper.Map<SaveInfoResponseDTO<SavedEgoRequestDTO>>(save), position);
-
-        public static bool HasPendingImages<TPayload>(ISavedEntry<TPayload> save) where TPayload : ISavedPayload =>
-            save.ImagesOf().Any(image => image.Image.Status == ImageStatus.Pending);
-
-        private static async Task<TEntry> LoadOwned<TEntry, TPayload>(ISavedInfoService<TEntry, TPayload> saves, Guid saveId, Guid userId)
-            where TEntry : ISavedEntry<TPayload>
-            where TPayload : ISavedPayload
+        public PostCard FromSave(Save save, int position)
         {
-            var save = await saves.FindSavedInfoById(saveId, true)
-                ?? throw new NotFoundException(ApiErrors.SaveNotFound);
-            if (save.UserId != userId) throw new ForbiddenException(ApiErrors.ResourceNotOwned);
-            return save;
-        }
+            var card = save.Card!;
+            var images = card.ImagesOf().Select(image => image.Image).ToList();
+            if (images.Any(image => image.Status == ImageStatus.Pending)) throw new ConflictException(ApiErrors.SaveImagesPending);
 
-        private static PostCard Build<TPayload, TDto>(ISavedEntry<TPayload> save, PostCardKind kind, SaveInfoResponseDTO<TDto> mapped, int position)
-            where TPayload : ISavedPayload
-        {
-            if (HasPendingImages(save)) throw new ConflictException(ApiErrors.SaveImagesPending);
+            object? saveInfo = save.Type == SaveType.Identity ? idMapper.ToResponse(save).SaveInfo : egoMapper.ToResponse(save).SaveInfo;
+            var preview = card.Pages.OrderBy(p => p.Position).FirstOrDefault()?.Preview
+                ?? throw new BadRequestException(ApiErrors.SavePreviewMissing);
             return new PostCard
             {
-                Kind = kind,
+                Type = save.Type,
                 SaveId = save.Id,
-                PreviewId = save.ImageAttach.Id,
-                Preview = save.ImageAttach,
+                PreviewId = preview.Id,
+                Preview = preview,
                 Position = position,
-                SaveInfo = JsonSerializer.Serialize(mapped.SaveInfo, PostCardJson.Options),
-                Images = [.. save.ImagesOf().Select(image => image.Image.Id).Distinct().Select(imageId => new PostCardImage { ImageObjId = imageId })],
+                SaveInfo = JsonSerializer.Serialize(saveInfo, saveInfo!.GetType(), PostCardJson.Options),
+                Images = [.. images.Select(image => image.Id).Distinct().Select(imageId => new PostCardImage { ImageObjId = imageId })],
             };
         }
     }

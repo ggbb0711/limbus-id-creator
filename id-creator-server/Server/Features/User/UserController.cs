@@ -25,11 +25,11 @@ namespace Server.Features.User
                 ?? throw new NotFoundException(ApiErrors.UserNotFound);
             if (foundUser.IsBanned())
                 throw new GoneException(ApiErrors.UserBanned);
-            
+
             var profile = mapper.Map<UserProfileResponseDTO>(foundUser);
-            if(User.Identity?.IsAuthenticated == true)
+            if (User.Identity?.IsAuthenticated == true)
             {
-                if(User.TryGetUserId(out var callerId) && callerId == profile.Id)
+                if (User.TryGetUserId(out var callerId) && callerId == profile.Id)
                     profile.Owned = true;
             }
 

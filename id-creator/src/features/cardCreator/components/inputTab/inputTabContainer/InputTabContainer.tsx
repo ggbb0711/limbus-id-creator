@@ -60,7 +60,7 @@ export default function InputTabContainer({
             const containerRect = containerRef.current.getBoundingClientRect()
             const newWidth = e.clientX - containerRect.left
             const resize = clampPanelWidth(newWidth)
-            if (resize.kind === "close") {
+            if (resize.type === "close") {
                 isDragging.current = false
                 document.body.style.cursor = ""
                 document.body.style.userSelect = ""

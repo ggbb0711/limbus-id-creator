@@ -6,20 +6,22 @@ using Server.Shared.Model;
 
 namespace Server.Features.Post.DTO
 {
-    public class PostProfile:Profile
+    public class PostProfile : Profile
     {
         public PostProfile()
         {
-            CreateMap<PostRequestDTO,PostModel>()
+            CreateMap<PostRequestDTO, PostModel>()
                 .ForMember(dest => dest.Images, opt => opt.Ignore())
-                .ForMember(dest=>dest.Cards, opt=>opt.Ignore())
-                .ForMember(dest=>dest.Tags, opt=> opt.MapFrom(p=>p.Tags.Select(t=>
+                .ForMember(dest => dest.Cards, opt => opt.Ignore())
+                .ForMember(dest => dest.Tags, opt => opt.MapFrom(p => p.Tags.Select(t =>
                     new Tag()
                     {
                         TagName = t,
                     })));
 
             CreateMap<PostModel, PostListItemDTO>()
+                .ForMember(dest => dest.Created, opt => opt.MapFrom(p => p.CreatedAt))
+                .ForMember(dest => dest.Updated, opt => opt.MapFrom(p => p.EditedAt))
                 .ForMember(dest => dest.ImagesAttach, opt => opt.MapFrom(p => VisibleImageUrls(p)))
                 .ForMember(dest => dest.UserIcon, opt => opt.MapFrom(p => p.User.UserIcon.Url))
                 .ForMember(dest => dest.UserName, opt => opt.MapFrom(p => p.User.UserName))
@@ -31,11 +33,11 @@ namespace Server.Features.Post.DTO
                 .ForMember(dest => dest.HasCards, opt => opt.MapFrom(p => p.Cards.Count > 0))
                 .ForMember(dest => dest.Slides, opt => opt.MapFrom((p, _, _, context) => MergeCardInfoAndImages(p, context)));
 
-            CreateMap<PostModel,LinkedPostDTO>();
+            CreateMap<PostModel, LinkedPostDTO>();
 
-            CreateMap<PostCard,PostCardResponseDTO>()
+            CreateMap<PostCard, PostCardResponseDTO>()
                 .ForMember(dest => dest.ImageUrl, opt => opt.MapFrom(c => c.Preview == null ? "" : c.Preview.Url))
-                .ForMember(dest=>dest.SaveInfo, opt=>opt.MapFrom(c=>JsonSerializer.Deserialize<JsonElement>(c.SaveInfo, (JsonSerializerOptions?)null)));
+                .ForMember(dest => dest.SaveInfo, opt => opt.MapFrom(c => JsonSerializer.Deserialize<JsonElement>(c.SaveInfo, (JsonSerializerOptions?)null)));
         }
 
         public const string PostIdsWithCards = nameof(PostIdsWithCards);

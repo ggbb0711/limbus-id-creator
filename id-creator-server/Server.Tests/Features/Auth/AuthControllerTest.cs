@@ -19,14 +19,13 @@ namespace Server.Tests.Features.Auth
     public class AuthControllerTest
     {
         private static Session CreateSession(
-            Guid? userId = null, bool userActive = true, DateTime? expired = null) => new()
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId ?? Guid.NewGuid(),
-            Created = DateTime.Now,
-            Expired = expired ?? DateTime.Now.AddDays(7),
-            User = new UserModel { Id = userId ?? Guid.NewGuid(), IsActive = userActive },
-        };
+            Guid? userId = null) => new()
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId ?? Guid.NewGuid(),
+                ExpiresAt = DateTime.UtcNow.AddDays(7),
+                User = new UserModel { Id = userId ?? Guid.NewGuid() },
+            };
 
         private static AuthController CreateController(
             Mock<IOAuthService<GoogleJsonWebSignature.Payload>> oauthService,
@@ -70,7 +69,7 @@ namespace Server.Tests.Features.Auth
             var controller = CreateController(oauth, userService, sessionService, cookieService, jwtService, mapper);
 
             await Assert.ThrowsAsync<UnauthorizedException>(() => controller.Logout());
-            sessionService.Verify(s => s.GetSessionById(It.IsAny<Guid>()), Times.Never);
+            sessionService.Verify(s => s.GetActiveSession(It.IsAny<Guid>()), Times.Never);
         }
 
         [Fact]
@@ -90,7 +89,7 @@ namespace Server.Tests.Features.Auth
             var sessionId = Guid.NewGuid();
             var (oauth, userService, sessionService, cookieService, jwtService, mapper) = CreateMocks();
             cookieService.Setup(s => s.GetSessionCookie(It.IsAny<HttpRequest>())).Returns(sessionId.ToString());
-            sessionService.Setup(s => s.GetSessionById(sessionId)).ReturnsAsync((Session?)null);
+            sessionService.Setup(s => s.GetActiveSession(sessionId)).ReturnsAsync((Session?)null);
 
             var controller = CreateController(oauth, userService, sessionService, cookieService, jwtService, mapper);
 
@@ -98,38 +97,12 @@ namespace Server.Tests.Features.Auth
         }
 
         [Fact]
-        public async Task Logout_ThrowsUnauthorizedException_WhenSessionExpired()
-        {
-            var session = CreateSession(expired: DateTime.Now.AddDays(-1));
-            var (oauth, userService, sessionService, cookieService, jwtService, mapper) = CreateMocks();
-            cookieService.Setup(s => s.GetSessionCookie(It.IsAny<HttpRequest>())).Returns(session.Id.ToString());
-            sessionService.Setup(s => s.GetSessionById(session.Id)).ReturnsAsync(session);
-
-            var controller = CreateController(oauth, userService, sessionService, cookieService, jwtService, mapper);
-
-            await Assert.ThrowsAsync<UnauthorizedException>(() => controller.Logout());
-        }
-
-        [Fact]
-        public async Task Logout_ThrowsUnauthorizedException_WhenUserInactive()
-        {
-            var session = CreateSession(userActive: false);
-            var (oauth, userService, sessionService, cookieService, jwtService, mapper) = CreateMocks();
-            cookieService.Setup(s => s.GetSessionCookie(It.IsAny<HttpRequest>())).Returns(session.Id.ToString());
-            sessionService.Setup(s => s.GetSessionById(session.Id)).ReturnsAsync(session);
-
-            var controller = CreateController(oauth, userService, sessionService, cookieService, jwtService, mapper);
-
-            await Assert.ThrowsAsync<UnauthorizedException>(() => controller.Logout());
-        }
-
-        [Fact]
-        public async Task Logout_DeletesSessionAndReturnsIt_WhenValid()
+        public async Task Logout_DeletesSessionAndReturnsItsId_WhenValid()
         {
             var session = CreateSession();
             var (oauth, userService, sessionService, cookieService, jwtService, mapper) = CreateMocks();
             cookieService.Setup(s => s.GetSessionCookie(It.IsAny<HttpRequest>())).Returns(session.Id.ToString());
-            sessionService.Setup(s => s.GetSessionById(session.Id)).ReturnsAsync(session);
+            sessionService.Setup(s => s.GetActiveSession(session.Id)).ReturnsAsync(session);
             sessionService.Setup(s => s.DeleteSessionById(session.Id)).ReturnsAsync(session);
 
             var controller = CreateController(oauth, userService, sessionService, cookieService, jwtService, mapper);
@@ -137,7 +110,7 @@ namespace Server.Tests.Features.Auth
             var result = await controller.Logout();
 
             var okResult = Assert.IsType<OkObjectResult>(result.Result);
-            Assert.Equivalent(ApiResponse<Session>.Ok(session, "Deleted successfully"), okResult.Value);
+            Assert.Equivalent(ApiResponse<Guid>.Ok(session.Id, "Deleted successfully"), okResult.Value);
             sessionService.Verify(s => s.DeleteSessionById(session.Id), Times.Once);
         }
 
@@ -233,8 +206,8 @@ namespace Server.Tests.Features.Auth
             oauth.Setup(s => s.ExchangeTokenInfoAsync("code")).ReturnsAsync(payload);
             userService.Setup(s => s.Login(payload)).ReturnsAsync(registeredUser);
             sessionService.Setup(s => s.AddSession(registeredUser.Id)).ReturnsAsync(session);
-            jwtService.Setup(s => s.CreateAccessToken(session.User)).Returns("access-token");
-            mapper.Setup(m => m.Map<UserSessionProfileDTO>(session.User)).Returns(profile);
+            jwtService.Setup(s => s.CreateAccessToken(registeredUser)).Returns("access-token");
+            mapper.Setup(m => m.Map<UserSessionProfileDTO>(registeredUser)).Returns(profile);
 
             var controller = CreateController(oauth, userService, sessionService, cookieService, jwtService, mapper);
 
@@ -245,7 +218,7 @@ namespace Server.Tests.Features.Auth
                 ApiResponse<AuthResponseDTO>.Ok(new AuthResponseDTO("access-token", profile)),
                 okResult.Value);
             cookieService.Verify(
-                s => s.AddSessionCookie(It.IsAny<HttpResponse>(), session.Id, session.Expired),
+                s => s.AddSessionCookie(It.IsAny<HttpResponse>(), session.Id, session.ExpiresAt),
                 Times.Once);
         }
 
@@ -261,32 +234,6 @@ namespace Server.Tests.Features.Auth
         }
 
         [Fact]
-        public async Task Refresh_ThrowsUnauthorizedException_WhenSessionExpired()
-        {
-            var session = CreateSession(expired: DateTime.Now.AddMinutes(-1));
-            var (oauth, userService, sessionService, cookieService, jwtService, mapper) = CreateMocks();
-            cookieService.Setup(s => s.GetSessionCookie(It.IsAny<HttpRequest>())).Returns(session.Id.ToString());
-            sessionService.Setup(s => s.GetSessionById(session.Id)).ReturnsAsync(session);
-
-            var controller = CreateController(oauth, userService, sessionService, cookieService, jwtService, mapper);
-
-            await Assert.ThrowsAsync<UnauthorizedException>(() => controller.Refresh());
-        }
-
-        [Fact]
-        public async Task Refresh_ThrowsUnauthorizedException_WhenUserInactive()
-        {
-            var session = CreateSession(userActive: false);
-            var (oauth, userService, sessionService, cookieService, jwtService, mapper) = CreateMocks();
-            cookieService.Setup(s => s.GetSessionCookie(It.IsAny<HttpRequest>())).Returns(session.Id.ToString());
-            sessionService.Setup(s => s.GetSessionById(session.Id)).ReturnsAsync(session);
-
-            var controller = CreateController(oauth, userService, sessionService, cookieService, jwtService, mapper);
-
-            await Assert.ThrowsAsync<UnauthorizedException>(() => controller.Refresh());
-        }
-
-        [Fact]
         public async Task Refresh_RotatesSessionAndReturnsToken_UsingOldSessionUserForAccessToken()
         {
             var oldSession = CreateSession();
@@ -294,7 +241,7 @@ namespace Server.Tests.Features.Auth
             var profile = new UserSessionProfileDTO { Id = oldSession.UserId };
             var (oauth, userService, sessionService, cookieService, jwtService, mapper) = CreateMocks();
             cookieService.Setup(s => s.GetSessionCookie(It.IsAny<HttpRequest>())).Returns(oldSession.Id.ToString());
-            sessionService.Setup(s => s.GetSessionById(oldSession.Id)).ReturnsAsync(oldSession);
+            sessionService.Setup(s => s.GetActiveSession(oldSession.Id)).ReturnsAsync(oldSession);
             sessionService.Setup(s => s.AddSession(oldSession.UserId)).ReturnsAsync(newSession);
             sessionService.Setup(s => s.DeleteSessionById(oldSession.Id)).ReturnsAsync(oldSession);
             jwtService.Setup(s => s.CreateAccessToken(oldSession.User)).Returns("new-access-token");
@@ -311,7 +258,7 @@ namespace Server.Tests.Features.Auth
             sessionService.Verify(s => s.AddSession(oldSession.UserId), Times.Once);
             sessionService.Verify(s => s.DeleteSessionById(oldSession.Id), Times.Once);
             cookieService.Verify(
-                s => s.AddSessionCookie(It.IsAny<HttpResponse>(), newSession.Id, newSession.Expired),
+                s => s.AddSessionCookie(It.IsAny<HttpResponse>(), newSession.Id, newSession.ExpiresAt),
                 Times.Once);
             jwtService.Verify(s => s.CreateAccessToken(oldSession.User), Times.Once);
             jwtService.Verify(s => s.CreateAccessToken(newSession.User), Times.Never);

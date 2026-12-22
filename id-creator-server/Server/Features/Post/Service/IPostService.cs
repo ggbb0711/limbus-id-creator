@@ -11,7 +11,7 @@ namespace Server.Features.Post.Service
     {
         public Task<PostModel?> GetPostById(Guid postId);
         public Task<List<PostModel>> FindPosts(SearchPostOption option);
-        public Task<PostModel> CreatePost (PostModel newPost);
+        public Task<PostModel> CreatePost(PostModel newPost);
         public int GetPostCount(SearchPostOption option);
         public Task<IReadOnlyCollection<Guid>> GetPostIdsWithCards(IReadOnlyCollection<Guid> postIds);
         public Task<Dictionary<Guid, List<PostModel>>> FindPostsBySave(IReadOnlyCollection<Guid> saveIds);

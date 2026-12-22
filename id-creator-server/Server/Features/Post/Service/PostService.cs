@@ -7,18 +7,18 @@ using Server.Shared.Model;
 
 namespace Server.Features.Post.Service
 {
-    public class PostService(IPostRepository postRepository, ICommentRepository commentRepository) : IPostService
+    public class PostService(IPostRepository postRepository, ICommentRepository commentRepository, TimeProvider clock) : IPostService
     {
         public async Task<PostModel> CreatePost(PostModel newPost)
         {
-            var res = await postRepository.AddAsync(newPost);
+            await postRepository.AddAsync(newPost);
             await postRepository.SaveChangeAsync();
-            return res;
+            return await postRepository.GetWithCards(newPost.Id) ?? newPost;
         }
 
         public async Task<PostModel?> GetPostById(Guid postId)
         {
-            return await postRepository.GetByIdAsync(postId);
+            return await postRepository.GetWithCards(postId);
         }
 
         public async Task<List<PostModel>> FindPosts(SearchPostOption option)
@@ -32,14 +32,14 @@ namespace Server.Features.Post.Service
                     &&(option.SaveIds.Count<1||p.Cards.Any(c=>c.SaveId != null && option.SaveIds.Contains(c.SaveId.Value)))
                     && !p.IsRemoved && p.IsActive,
                 IncludeProperties = option.IncludeCards ? "Cards" : "",
-                OrderBy = query => option.SortedBy switch
+                OrderBy = query => (option.SortedBy switch
                     {
                         PostSortOption.Title => query.OrderBy(p => p.Title),
                         PostSortOption.MostViewed => query.OrderByDescending(post=> postRepository.GetPostCount(option)),
                         PostSortOption.MostCommented => query.OrderByDescending(p => commentRepository.GetCommentCount(p.Id)),
-                        PostSortOption.Earliest => query.OrderBy(p => p.Created),
-                        _ => query.OrderByDescending(p => p.Created),
-                    },
+                        PostSortOption.Earliest => query.OrderBy(p => p.CreatedAt),
+                        _ => query.OrderByDescending(p => p.CreatedAt),
+                    }).ThenBy(p => p.Id),
                 Skip = option.limit * option.page,
                 Take = option.limit
             })];
@@ -79,7 +79,7 @@ namespace Server.Features.Post.Service
         public async Task<PostModel> UpdatePost(PostModel post, string description, IReadOnlyList<string> tags, IReadOnlyList<PostCard> cards)
         {
             post.Description = description;
-            post.Updated = DateTime.Now;
+            post.EditedAt = clock.GetUtcNow().UtcDateTime;
             ReplaceTags(post, tags);
             ReplaceCards(post, cards);
             ReplaceImages(post, cards);

@@ -1,4 +1,3 @@
-using AutoFixture;
 using Microsoft.EntityFrameworkCore;
 using Server.Features.Images.Enum;
 using Server.Features.Images.Repository;
@@ -11,7 +10,7 @@ namespace Server.Tests.Features.Images.Repository
 {
     public class ImageObjRepositoryTest
     {
-        public enum ReferenceType { IdSave, EgoSave, User, PostCardPreview, PostImage, PostCardImage }
+        public enum ReferenceType { Save, User, PostCardPreview, PostImage, PostCardImage }
 
         private static readonly DateTime Now = DateTime.UtcNow;
         private readonly string _databaseName = Guid.NewGuid().ToString();
@@ -23,7 +22,6 @@ namespace Server.Tests.Features.Images.Repository
         }
 
         private ServerDbContext CreateDb() => new(new DbContextOptionsBuilder<ServerDbContext>().UseInMemoryDatabase(_databaseName).Options);
-        private readonly Fixture _fixture = new();
 
         private ImageObjRepository Repository => new(_db);
 
@@ -38,21 +36,13 @@ namespace Server.Tests.Features.Images.Repository
         {
             switch (type)
             {
-                case ReferenceType.IdSave:
+                case ReferenceType.Save:
                     {
-                        var save = MockSaveData.CreateSavedIdEntry(_fixture, Guid.NewGuid(), "Effect",
-                            offenseSkills: MockSaveData.CreateOffenseSkills(_fixture, 0),
-                            defenseSkills: MockSaveData.CreateDefenseSkills(_fixture, 1),
-                            customEffects: MockSaveData.CreateCustomEffects(_fixture, 2));
-                        _db.SavedIDInfos.Add(save);
-                        return save.ImagesOf().Select(slot => slot.Image);
-                    }
-                case ReferenceType.EgoSave:
-                    {
-                        var save = MockSaveData.CreateSavedEgoEntry(_fixture, Guid.NewGuid(), "Effect",
-                            offenseSkills: MockSaveData.CreateOffenseSkills(_fixture, 0));
-                        _db.SavedEGOInfos.Add(save);
-                        return save.ImagesOf().Select(slot => slot.Image);
+                        var save = SaveTestData.StoredSave(SaveTestData.IdMapper.ToSave(SaveTestData.IdRequest()), Guid.NewGuid());
+                        var images = save.Card!.ImagesOf().Select(slot => slot.Image).ToList();
+                        foreach (var image in images) image.StorageKey = $"img/{image.Id}.webp";
+                        _db.Saves.Add(save);
+                        return images;
                     }
                 case ReferenceType.User:
                     {
@@ -63,7 +53,7 @@ namespace Server.Tests.Features.Images.Repository
                 case ReferenceType.PostCardPreview:
                     {
                         var preview = AddImage();
-                        _db.PostCard.Add(new PostCard { Id = Guid.NewGuid(), PreviewId = preview.Id, Preview = preview });
+                        _db.PostCards.Add(new PostCard { Id = Guid.NewGuid(), PreviewId = preview.Id, Preview = preview });
                         return [preview];
                     }
                 case ReferenceType.PostImage:
@@ -82,8 +72,7 @@ namespace Server.Tests.Features.Images.Repository
         }
 
         [Theory]
-        [InlineData(ReferenceType.IdSave)]
-        [InlineData(ReferenceType.EgoSave)]
+        [InlineData(ReferenceType.Save)]
         [InlineData(ReferenceType.User)]
         [InlineData(ReferenceType.PostCardPreview)]
         [InlineData(ReferenceType.PostImage)]

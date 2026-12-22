@@ -1,35 +1,61 @@
 using System.ComponentModel.DataAnnotations;
+using FluentValidation;
 using Server.Features.SaveInfo.DTO.Skills;
+using Server.Features.SaveInfo.Enum;
 
 namespace Server.Features.SaveInfo.DTO
 {
-    public class SavedInfoRequestDTO<SaveType>
+    public class SavedInfoRequestDTO<TSaveInfo>
     {
         public Guid Id { get; set; }
         public string Name { get; set; } = "";
         public DateTime? ExpectedSaveTime { get; set; }
         [Required(ErrorMessage = "SaveInfo is required.")]
-        public required SaveType SaveInfo { get; set; }
+        public required TSaveInfo SaveInfo { get; set; }
         public string PreviewImg { get; set; } = "";
     }
 
-    public static class CardStyleRules
+    public interface ICardRequestDTO
     {
-        public const int MinWidth = 900;
-        public const int MaxWidth = 3200;
-        public const int MinHeight = 700;
-        public const int MaxHeight = 3000;
-        public const string LayoutMessage = "Card layout must be Horizontal or Vertical";
-        public static readonly string WidthMessage = $"Card width must be between {MinWidth} and {MaxWidth}";
-        public static readonly string HeightMessage = $"Card height must be between {MinHeight} and {MaxHeight}";
+        string Title { get; set; }
+        string Name { get; set; }
+        string SinnerColor { get; set; }
+        string SplashArt { get; set; }
+        string SinnerIcon { get; set; }
+        double SplashArtScale { get; set; }
+        SplashArtTranslationObj SplashArtTranslation { get; set; }
+        CardLayout CardLayout { get; set; }
+        int CardWidth { get; set; }
+        int CardHeight { get; set; }
+        List<SkillRequestBase> SkillDetails { get; set; }
+        Dictionary<string, Guid> ImageIds { get; set; }
     }
 
-    public static class SkillRules
+    public abstract class CardRequestValidator<T> : AbstractValidator<T> where T : ICardRequestDTO
     {
-        public const string DuplicateInputIdMessage = "Every skill must have a different input id";
+        protected CardRequestValidator()
+        {
+            RuleFor(s => s.CardLayout).IsInEnum()
+                .WithMessage(PageRules.LayoutMessage);
 
-        public static bool HaveUniqueInputIds(List<SkillRequestBase> skills) =>
-            skills.Select(skill => skill.InputId).Distinct().Count() == skills.Count;
+            RuleFor(s => s.CardWidth).InclusiveBetween(PageRules.MinWidth, PageRules.MaxWidth)
+                .WithMessage(PageRules.WidthMessage);
+
+            RuleFor(s => s.CardHeight).InclusiveBetween(PageRules.MinHeight, PageRules.MaxHeight)
+                .WithMessage(PageRules.HeightMessage);
+
+            RuleFor(s => s.SkillDetails).Must(skills => skills.Count <= SaveRules.MaxSkills)
+                .WithMessage(SaveRules.TooManySkillsMessage);
+
+            RuleFor(s => s.SkillDetails).Must(skills => skills.Select(skill => skill.InputId).Distinct().Count() == skills.Count)
+                .WithMessage(SaveRules.DuplicateInputIdMessage);
+
+            RuleFor(s => s.SkillDetails).Must(skills => skills.All(skill => skill.SkillName().Length <= SaveRules.MaxSkillNameLength))
+                .WithMessage(SaveRules.SkillNameMessage);
+
+            RuleFor(s => s.SkillDetails).Must(skills => skills.All(skill => SaveRules.EffectLength(skill.EffectText()) <= SaveRules.MaxEffectLength))
+                .WithMessage(SaveRules.EffectLengthMessage);
+        }
     }
 
     public class SplashArtTranslationObj

@@ -1,5 +1,5 @@
 import { CARD_FILE_FORMAT } from 'features/cardCreator/constants'
-import { CardKind } from 'features/cardCreator/editors/CardEditorDefinition'
+import { CardType } from 'features/cardCreator/editors/CardEditorDefinition'
 import { CardInfo } from 'features/cardCreator/types/CardInfo'
 import { createEgoInfo } from 'features/cardCreator/types/IEgoInfo'
 import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
@@ -8,7 +8,7 @@ import { idEditor } from 'features/cardCreator/editors/idEditor'
 import { CardFileError, cardFileName, parseCardFile, serializeCardFile } from './cardFile'
 
 describe('serializeCardFile and parseCardFile', () => {
-    it.each<[CardKind, CardInfo]>([
+    it.each<[CardType, CardInfo]>([
         ['id', { ...createIdInfo(), name: 'Yi Sang', splashArt: 'data:image/webp;base64,AAAA' }],
         ['ego', { ...createEgoInfo(), name: 'Crow\'s Eye View' }],
     ])('reads back the %s card it wrote', (cardType, info) => {

@@ -16,7 +16,7 @@ namespace Server.Features.Post
 {
     [Route("API/[controller]")]
     [EnableCors("AllowOrigin")]
-    public class PostController(IPostService postService,IPostViewService postViewService, ICommentService commentService, IPostCardBuilder postCardBuilder, IMapper mapper):Controller
+    public class PostController(IPostService postService, IPostViewService postViewService, ICommentService commentService, IPostCardBuilder postCardBuilder, IMapper mapper) : Controller
     {
 
         [HttpPost("")]
@@ -38,19 +38,19 @@ namespace Server.Features.Post
         [HttpGet("{PostId}")]
         public async Task<ActionResult<PostResponseDTO>> GetPost(Guid postId)
         {
-            User.TryGetUserId(out var userId);
-            
+            Guid? viewerId = User.TryGetUserId(out var userId) ? userId : null;
+
             var foundPost = await postService.GetPostById(postId)
                 ?? throw new NotFoundException(ApiErrors.PostNotFound);
             if (foundPost.IsHidden())
                 throw new GoneException(ApiErrors.PostRemoved);
-            if (foundPost.User?.IsBanned() == true)
+            if (foundPost.User.IsBanned())
                 throw new GoneException(ApiErrors.PostAuthorBanned);
             var postResponse = mapper.Map<PostResponseDTO>(foundPost);
             postResponse.ViewCount = await postViewService.LogView(new PostView()
             {
                 PostId = postResponse.Id,
-                UserId = userId
+                UserId = viewerId
             });
             postResponse.CommentCount = commentService.GetCommentCount(postResponse.Id);
             return Ok(ApiResponse<PostResponseDTO>.Ok(postResponse));
@@ -73,7 +73,7 @@ namespace Server.Features.Post
                         ?? throw new BadRequestException(ApiErrors.PostCardNotFound));
                     continue;
                 }
-                var built = await postCardBuilder.BuildAsync(userId, [new PostCardRequestDTO { SaveId = request.SaveId!.Value, Kind = request.Kind!.Value }]);
+                var built = await postCardBuilder.BuildAsync(userId, [new PostCardRequestDTO { SaveId = request.SaveId!.Value, Type = request.Type!.Value }]);
                 cards.Add(built[0]);
             }
             var updated = await postService.UpdatePost(post, body.Description, body.Tags, cards);
@@ -123,5 +123,5 @@ namespace Server.Features.Post
             };
             return Ok(ApiResponse<PostListResponseDTO>.Ok(postListResponse));
         }
-    }   
+    }
 }

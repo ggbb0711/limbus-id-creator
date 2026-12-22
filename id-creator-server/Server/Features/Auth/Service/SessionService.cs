@@ -7,24 +7,24 @@ using Server.Shared.Model;
 
 namespace Server.Features.Auth.Service
 {
-    public class SessionService(ISessionRepository sessionRepository, EnvironmentVariables env) : ISessionService
+    public class SessionService(ISessionRepository sessionRepository, EnvironmentVariables env, TimeProvider clock) : ISessionService
     {
-        public async Task<Session?> GetSessionById(Guid sessionId)
+        private DateTime Now => clock.GetUtcNow().UtcDateTime;
+
+        public async Task<Session?> GetActiveSession(Guid sessionId)
         {
-            return await sessionRepository.GetByIdAsync(sessionId);
+            var session = await sessionRepository.GetByIdAsync(sessionId);
+            return session != null && session.ExpiresAt > Now && session.User.IsActive ? session : null;
         }
 
         public async Task<Session> AddSession(Guid userId)
         {
-
             var newSession = new Session()
             {
                 Id = Guid.NewGuid(),
-                Created = DateTime.Now,
-                Expired = DateTime.Now.AddDays(env.SessionExpiredDay),
+                ExpiresAt = Now.AddDays(env.SessionExpiredDay),
                 UserId = userId,
             };
-
             newSession = await sessionRepository.AddAsync(newSession);
             await sessionRepository.SaveChangeAsync();
             return newSession;
@@ -38,22 +38,6 @@ namespace Server.Features.Auth.Service
             return deleteSession;
         }
 
-        public async Task<Session?> DeleteSessionByUserId(Guid userId)
-        {
-            var deleteSession = (await sessionRepository.FindAsync(new RepositoryGetParams<Session>()
-            {
-                Filter = s=>s.UserId == userId,
-            })).First();
-            if(deleteSession == null) return null;
-            await sessionRepository.RemoveAsync(deleteSession);
-            return deleteSession;
-        }
-
-
-        public async Task<List<Session>> DeleteExpiredSessions()
-        {
-            return await sessionRepository.DeleteExpiredSessions();
-        }
-
+        public Task<int> DeleteExpiredSessions() => sessionRepository.DeleteExpiredSessions(Now);
     }
 }

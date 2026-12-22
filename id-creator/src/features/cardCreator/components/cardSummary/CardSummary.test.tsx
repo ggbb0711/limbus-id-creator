@@ -30,7 +30,7 @@ describe('CardSummary', () => {
     })
 
     it('shows the name, stats and every group of skills in the HTML', () => {
-        const { container } = render(<CardSummary card={{ kind: 'Identity', info: identity() }}/>)
+        const { container } = render(<CardSummary card={{ type: 'Identity', info: identity() }}/>)
 
         expect(screen.getByRole('region', { name: 'LCB Sinner Faust' })).toBeInTheDocument()
         expect(container).toHaveTextContent('123')
@@ -43,7 +43,7 @@ describe('CardSummary', () => {
     })
 
     it('shows the identity stats as one flat strip', () => {
-        const { container } = render(<CardSummary card={{ kind: 'Identity', info: identity() }}/>)
+        const { container } = render(<CardSummary card={{ type: 'Identity', info: identity() }}/>)
         const stats = container.querySelector('.card-summary-stats .sinner-stats')
         expect(stats).toBeInTheDocument()
         expect(stats?.querySelectorAll('.stat-container')).toHaveLength(1)
@@ -53,7 +53,7 @@ describe('CardSummary', () => {
 
     it('shows one tab per non-empty group and switches between them', async () => {
         const user = userEvent.setup()
-        render(<CardSummary card={{ kind: 'Identity', info: identity() }}/>)
+        render(<CardSummary card={{ type: 'Identity', info: identity() }}/>)
         const panelOf = (name: string) => document.getElementById(screen.getByRole('tab', { name }).getAttribute('aria-controls')!)!
 
         expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Skills', 'Passives', 'Effects'])
@@ -69,7 +69,7 @@ describe('CardSummary', () => {
 
     it('shows the identity splash art below the header', () => {
         const info = { ...identity(), splashArt: 'https://example.com/splash.webp' }
-        const { container } = render(<CardSummary card={{ kind: 'Identity', info }}/>)
+        const { container } = render(<CardSummary card={{ type: 'Identity', info }}/>)
 
         expect(container.querySelector('.card-summary-splash-below .card-summary-splash-art')).toHaveAttribute('src', 'https://example.com/splash.webp')
         expect(container.querySelector('.card-summary-header .card-summary-splash-art')).toBeNull()
@@ -77,7 +77,7 @@ describe('CardSummary', () => {
     })
 
     it('leaves out the splash art when there is none', () => {
-        const { container } = render(<CardSummary card={{ kind: 'Identity', info: identity() }}/>)
+        const { container } = render(<CardSummary card={{ type: 'Identity', info: identity() }}/>)
 
         expect(container.querySelector('.card-summary-splash-below')).toBeNull()
         expect(screen.queryByRole('button', { name: 'View splash art' })).not.toBeInTheDocument()
@@ -86,7 +86,7 @@ describe('CardSummary', () => {
 
     it('shows the ego splash art in a circle framed like the editor', () => {
         const info = createEgoInfo({ title: 'E.G.O', name: 'Faust', splashArt: 'https://example.com/ego.webp', splashArtScale: 1.5, splashArtTranslation: { x: 12, y: -8 } })
-        const { container } = render(<CardSummary card={{ kind: 'Ego', info }}/>)
+        const { container } = render(<CardSummary card={{ type: 'Ego', info }}/>)
         const image = container.querySelector('.card-summary-ego-circle .egoSplashArtImg')
 
         expect(image).toHaveAttribute('src', 'https://example.com/ego.webp')
@@ -95,7 +95,7 @@ describe('CardSummary', () => {
 
     it('leaves out the ego circle when there is no splash art', () => {
         const info = createEgoInfo({ title: 'E.G.O', name: 'Faust' })
-        const { container } = render(<CardSummary card={{ kind: 'Ego', info }}/>)
+        const { container } = render(<CardSummary card={{ type: 'Ego', info }}/>)
 
         expect(container.querySelector('.card-summary-ego-circle')).toBeNull()
     })
@@ -103,7 +103,7 @@ describe('CardSummary', () => {
     it('opens the splash art in the image viewer and closes it', async () => {
         const user = userEvent.setup()
         const info = { ...identity(), splashArt: 'https://example.com/splash.webp' }
-        render(<CardSummary card={{ kind: 'Identity', info }}/>)
+        render(<CardSummary card={{ type: 'Identity', info }}/>)
 
         await user.click(screen.getByRole('button', { name: 'View splash art' }))
         const dialog = screen.getByRole('dialog', { name: 'Image viewer' })
@@ -115,7 +115,7 @@ describe('CardSummary', () => {
 
     it('leaves out tabs with nothing in them', () => {
         const info = createEgoInfo({ title: 'E.G.O', name: 'Faust', skillDetails: [createOffenseSkill({ name: 'Strike' })] })
-        render(<CardSummary card={{ kind: 'Ego', info }}/>)
+        render(<CardSummary card={{ type: 'Ego', info }}/>)
 
         expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Skills'])
     })
@@ -133,7 +133,7 @@ describe('CardSummary', () => {
                 blank,
             ],
         })
-        const { container } = render(<CardSummary card={{ kind: 'Identity', info }}/>)
+        const { container } = render(<CardSummary card={{ type: 'Identity', info }}/>)
         const [fanaticSpan, blankSpan] = Array.from(container.querySelectorAll('[role="tabpanel"] [data-status-effect]'))
 
         await user.click(blankSpan)
@@ -144,20 +144,20 @@ describe('CardSummary', () => {
     })
 
     it('names the sinner icon and splash art after the card', () => {
-        render(<CardSummary card={{ kind: 'Identity', info: { ...identity(), splashArt: '/splash.webp' } }}/>)
+        render(<CardSummary card={{ type: 'Identity', info: { ...identity(), splashArt: '/splash.webp' } }}/>)
 
         expect(screen.getByAltText('LCB Sinner Faust sinner icon')).toBeInTheDocument()
         expect(screen.getByAltText('LCB Sinner Faust splash art')).toHaveAttribute('src', '/splash.webp')
     })
 
     it('names the E.G.O splash art after the card', () => {
-        render(<CardSummary card={{ kind: 'Ego', info: createEgoInfo({ title: 'Fluid Sac', name: 'Heathcliff', splashArt: '/ego.webp' }) }}/>)
+        render(<CardSummary card={{ type: 'Ego', info: createEgoInfo({ title: 'Fluid Sac', name: 'Heathcliff', splashArt: '/ego.webp' }) }}/>)
 
         expect(screen.getByAltText('Fluid Sac Heathcliff splash art')).toHaveAttribute('src', '/ego.webp')
     })
 
     it('labels stats and sin icons in readable words', () => {
-        render(<CardSummary card={{ kind: 'Identity', info: identity() }}/>)
+        render(<CardSummary card={{ type: 'Identity', info: identity() }}/>)
 
         expect(screen.getByAltText('Speed')).toBeInTheDocument()
         expect(screen.getByAltText('Slash resistance')).toBeInTheDocument()

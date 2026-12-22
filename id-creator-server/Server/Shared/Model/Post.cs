@@ -1,61 +1,21 @@
-using System.ComponentModel.DataAnnotations.Schema;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-
 namespace Server.Shared.Model
 {
-    [PrimaryKey(nameof(Id))]
-    public class Post
+    public class Post : TimestampedEntity
     {
-        private ICollection<PostImage>? _images = new List<PostImage>();
-        private ICollection<Tag>? _tags = new List<Tag>();
-        private ICollection<PostCard>? _cards = new List<PostCard>();
-        private User? _user;
-        private ILazyLoader LazyLoader { get; set; } = null!;
-
-        public Post() { }
-
-        private Post(ILazyLoader lazyLoader)
-        {
-            LazyLoader = lazyLoader;
-        }
-
         public Guid Id { get; set; }
         public string Title { get; set; } = "";
         public string Description { get; set; } = "";
-        public DateTime Created { get; set; } = DateTime.Now;
-        public DateTime? Updated { get; set; }
-
-        public virtual ICollection<PostImage> Images
-        {
-            get => LazyLoader.Load(this, ref _images) ?? new List<PostImage>();
-            set => _images = value;
-        }
-
-        public ICollection<Comment> Comments {get; set;} =[];
-        public int ViewCount { get; set; } = 0;
+        public DateTime? EditedAt { get; set; }
+        public int ViewCount { get; set; }
         public bool IsActive { get; set; } = true;
-        public bool IsRemoved { get; set; } = false;
-        public bool IsHidden() => !IsActive || IsRemoved;
-
-        [ForeignKey(nameof(User))]
+        public bool IsRemoved { get; set; }
         public Guid UserId { get; set; }
-        public virtual User User
-        {
-            get => LazyLoader.Load(this, ref _user)!;
-            set => _user = value;
-        }
+        public User User { get; set; } = null!;
+        public ICollection<PostImage> Images { get; set; } = [];
+        public ICollection<PostCard> Cards { get; set; } = [];
+        public ICollection<Tag> Tags { get; set; } = [];
+        public ICollection<Comment> Comments { get; set; } = [];
 
-        public virtual ICollection<PostCard> Cards
-        {
-            get => LazyLoader.Load(this, ref _cards) ?? new List<PostCard>();
-            set => _cards = value;
-        }
-
-        public virtual ICollection<Tag> Tags
-        {
-            get => LazyLoader.Load(this, ref _tags) ?? new List<Tag>();
-            set => _tags = value;
-        }
+        public bool IsHidden() => !IsActive || IsRemoved;
     }
 }

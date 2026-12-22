@@ -46,7 +46,7 @@ function IdentityTop({ info, name }: { info: IIdInfo, name: string }): ReactElem
         <SummaryHeader name={name} sinnerColor={info.sinnerColor} sinnerIcon={info.sinnerIcon}>
             <IdHeader title={info.title} name={info.name} sinnerColor={info.sinnerColor} rarity={info.rarity} traits={info.traits ?? []}/>
         </SummaryHeader>
-        {info.splashArt && <SummarySplashArt kind="Identity" name={name} splashArt={info.splashArt} splashArtScale={info.splashArtScale} splashArtTranslation={info.splashArtTranslation}/>}
+        {info.splashArt && <SummarySplashArt type="Identity" name={name} splashArt={info.splashArt} splashArtScale={info.splashArtScale} splashArtTranslation={info.splashArtTranslation}/>}
         <div className="card-summary-stats">
             <SinnerStats minSpeed={info.minSpeed} maxSpeed={info.maxSpeed} hp={info.hp} staggerResist={info.staggerResist} defenseLevel={info.defenseLevel}
                 slashResistant={info.slashResistant} pierceResistant={info.pierceResistant} bluntResistant={info.bluntResistant} sinnerColor={info.sinnerColor}/>
@@ -59,7 +59,7 @@ function EgoTop({ info, name }: { info: IEgoInfo, name: string }): ReactElement 
         <SummaryHeader name={name} sinnerColor={info.sinnerColor} sinnerIcon={info.sinnerIcon}>
             <EgoHeader title={info.title} name={info.name} egoLevel={info.egoLevel} sanityCost={info.sanityCost} sinnerColor={info.sinnerColor}/>
         </SummaryHeader>
-        {info.splashArt && <SummarySplashArt kind="Ego" name={name} splashArt={info.splashArt} splashArtScale={info.splashArtScale} splashArtTranslation={info.splashArtTranslation}/>}
+        {info.splashArt && <SummarySplashArt type="Ego" name={name} splashArt={info.splashArt} splashArtScale={info.splashArtScale} splashArtTranslation={info.splashArtTranslation}/>}
         <div className="card-summary-stats ego">
             <SinCost sinCost={info.sinCost}/>
             <SinResistant sinResistant={info.sinResistant}/>
@@ -68,13 +68,13 @@ function EgoTop({ info, name }: { info: IEgoInfo, name: string }): ReactElement 
 }
 
 export type SummaryCard =
-    | { kind: "Identity", info: IIdInfo }
-    | { kind: "Ego", info: IEgoInfo }
+    | { type: "Identity", info: IIdInfo }
+    | { type: "Ego", info: IEgoInfo }
 
-export const summaryCardName = ({ kind, info }: SummaryCard): string => [info.title, info.name].filter(Boolean).join(" ") || kind
+export const summaryCardName = ({ type, info }: SummaryCard): string => [info.title, info.name].filter(Boolean).join(" ") || type
 
 export const summaryCardAlt = (card: SummaryCard, author: string): string =>
-    `${summaryCardName(card)} custom ${card.kind === "Ego" ? "E.G.O" : "Identity"} card by ${author}`
+    `${summaryCardName(card)} custom ${card.type === "Ego" ? "E.G.O" : "Identity"} card by ${author}`
 
 export default function CardSummary({ card }: { card: SummaryCard }): ReactElement {
     const { info } = card
@@ -86,7 +86,7 @@ export default function CardSummary({ card }: { card: SummaryCard }): ReactEleme
 
     return <StatusEffectPopupProvider customEffects={info.skillDetails.filter(isSkillType("CustomEffect"))}>
         <section className="card-summary" aria-label={name}>
-            {card.kind === "Identity" ? <IdentityTop info={card.info} name={name}/> : <EgoTop info={card.info} name={name}/>}
+            {card.type === "Identity" ? <IdentityTop info={card.info} name={name}/> : <EgoTop info={card.info} name={name}/>}
             {tabs.length > 0 && <Tabs className="card-summary-tabs" tabs={tabs} label={`${name} details`}/>}
         </section>
     </StatusEffectPopupProvider>

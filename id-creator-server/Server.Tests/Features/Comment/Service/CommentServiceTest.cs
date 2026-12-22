@@ -12,7 +12,7 @@ namespace Server.Tests.Features.Comment.Service
         {
             Id = Guid.NewGuid(),
             PostId = postId ?? Guid.NewGuid(),
-            Created = created ?? DateTime.Now,
+            CreatedAt = created ?? DateTime.Now,
         };
 
         private static void SetupFindAsync(Mock<ICommentRepository> repository, List<CommentModel> allComments)
@@ -55,12 +55,13 @@ namespace Server.Tests.Features.Comment.Service
         }
 
         [Fact]
-        public async Task CreateComment_AddsAndSaves_ReturnsAddedComment()
+        public async Task CreateComment_AddsSaves_AndReturnsTheCommentReloadedWithItsAuthor()
         {
             var newComment = CreateComment();
             var addedComment = CreateComment();
             var repository = new Mock<ICommentRepository>();
-            repository.Setup(r => r.AddAsync(newComment)).ReturnsAsync(addedComment);
+            repository.Setup(r => r.AddAsync(newComment)).ReturnsAsync(newComment);
+            repository.Setup(r => r.GetByIdAsync(newComment.Id)).ReturnsAsync(addedComment);
             repository.Setup(r => r.SaveChangeAsync()).Returns(Task.CompletedTask);
 
             var service = new CommentService(repository.Object);

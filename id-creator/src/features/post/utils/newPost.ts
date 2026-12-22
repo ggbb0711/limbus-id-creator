@@ -4,22 +4,22 @@ import { ITag, getTag } from "./TagList"
 import { IPost } from "features/post/types/IPost"
 import { PostCardUpdate } from "features/post/types/PostRequests"
 
-export const POST_SAVE_KINDS = ["Identity", "Ego"] as const
-export type PostSaveKind = typeof POST_SAVE_KINDS[number]
+export const POST_SAVE_TYPES = ["Identity", "Ego"] as const
+export type PostSaveType = typeof POST_SAVE_TYPES[number]
 
 export interface ChosenSave {
     saveId: string | null
     previewUrl: string
-    kind: PostSaveKind
+    type: PostSaveType
     cardId?: string
     original?: ChosenSave
 }
 
-export const isSameSave = (a: ChosenSave, b: ChosenSave) => a.saveId !== null && a.saveId === b.saveId && a.kind === b.kind
+export const isSameSave = (a: ChosenSave, b: ChosenSave) => a.saveId !== null && a.saveId === b.saveId && a.type === b.type
 
-export const chosenSaveKey = (save: ChosenSave) => save.cardId ?? `${save.kind}-${save.saveId}`
+export const chosenSaveKey = (save: ChosenSave) => save.cardId ?? `${save.type}-${save.saveId}`
 
-export const SAVE_MODE_BY_KIND: Record<PostSaveKind, SaveMode> = { Identity: "ID", Ego: "EGO" }
+export const SAVE_MODE_BY_TYPE: Record<PostSaveType, SaveMode> = { Identity: "ID", Ego: "EGO" }
 
 export interface NewPostLimits {
     maxTitleLength: number
@@ -45,8 +45,8 @@ export type UploadTagsResult = { tags: string[] } | { error: string }
 
 export function buildUploadTags(tags: readonly ITag[], saves: readonly ChosenSave[], maxUserTags: number): UploadTagsResult {
     const names = [...new Set(tags.map(tag => tag.tagName))]
-    POST_SAVE_KINDS.forEach(kind => {
-        if (saves.some(save => save.kind === kind) && !names.includes(kind)) names.push(kind)
+    POST_SAVE_TYPES.forEach(type => {
+        if (saves.some(save => save.type === type) && !names.includes(type)) names.push(type)
     })
     const maxTotal = maxUserTags + 1
     if (names.length > maxTotal) return { error: `Post cannot have more than ${maxTotal} tags (including the Identity/Ego tag)` }
@@ -60,7 +60,7 @@ export function addChosenSave(saves: readonly ChosenSave[], save: ChosenSave, ma
 
 export function chosenSavesFromPost(post: IPost): ChosenSave[] {
     return (post.slides ?? []).flatMap(({ card }) => card
-        ? [{ cardId: card.id, saveId: card.saveId ?? null, kind: card.kind, previewUrl: card.imageUrl }]
+        ? [{ cardId: card.id, saveId: card.saveId ?? null, type: card.type, previewUrl: card.imageUrl }]
         : [])
 }
 
@@ -71,7 +71,7 @@ export type ChosenSaveStatus = "kept" | "updating" | "replaced" | "new"
 export function chosenSaveStatus(save: ChosenSave): ChosenSaveStatus {
     if (save.cardId) return "kept"
     if (!save.original) return "new"
-    return save.original.saveId === save.saveId && save.original.kind === save.kind ? "updating" : "replaced"
+    return save.original.saveId === save.saveId && save.original.type === save.type ? "updating" : "replaced"
 }
 
 const replaceAt = (saves: readonly ChosenSave[], index: number, save: ChosenSave) =>
@@ -80,14 +80,14 @@ const replaceAt = (saves: readonly ChosenSave[], index: number, save: ChosenSave
 export function markForUpdate(saves: readonly ChosenSave[], index: number): readonly ChosenSave[] {
     const save = saves[index]
     if (!save || !canUpdateSave(save)) return saves
-    return replaceAt(saves, index, { saveId: save.saveId, previewUrl: save.previewUrl, kind: save.kind, original: save })
+    return replaceAt(saves, index, { saveId: save.saveId, previewUrl: save.previewUrl, type: save.type, original: save })
 }
 
 export function replaceChosenSave(saves: readonly ChosenSave[], index: number, save: ChosenSave): readonly ChosenSave[] {
     const current = saves[index]
     if (!current || saves.some((existing, i) => i !== index && isSameSave(existing, save))) return saves
     const original = current.original ?? (current.cardId ? current : undefined)
-    return replaceAt(saves, index, { saveId: save.saveId, previewUrl: save.previewUrl, kind: save.kind, original })
+    return replaceAt(saves, index, { saveId: save.saveId, previewUrl: save.previewUrl, type: save.type, original })
 }
 
 export function undoChosenSave(saves: readonly ChosenSave[], index: number): readonly ChosenSave[] {
@@ -100,14 +100,14 @@ export const canRemoveSave = (saves: readonly ChosenSave[]) => saves.length > 1
 export function toCardRequests(saves: readonly ChosenSave[]): PostCardUpdate[] {
     return saves.flatMap((save): PostCardUpdate[] => {
         if (save.cardId) return [{ cardId: save.cardId }]
-        return save.saveId ? [{ saveId: save.saveId, kind: save.kind }] : []
+        return save.saveId ? [{ saveId: save.saveId, type: save.type }] : []
     })
 }
 
-const isPostSaveKind = (tag: string): tag is PostSaveKind => (POST_SAVE_KINDS as readonly string[]).includes(tag)
+const isPostSaveType = (tag: string): tag is PostSaveType => (POST_SAVE_TYPES as readonly string[]).includes(tag)
 
 export function userTagsFromPost(tags: readonly string[]): ITag[] {
-    return tags.filter(tag => !isPostSaveKind(tag)).flatMap(tag => {
+    return tags.filter(tag => !isPostSaveType(tag)).flatMap(tag => {
         const known = getTag(tag)
         return known ? [known] : []
     })

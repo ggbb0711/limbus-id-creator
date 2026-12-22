@@ -9,7 +9,7 @@ using Server.Shared.Config;
 
 namespace Server.Features.Auth.Service
 {
-    public class CookieSessionService:ICookieSessionService
+    public class CookieSessionService : ICookieSessionService
     {
         private const string SessionCookiePath = "/API/Auth";
 
@@ -20,9 +20,9 @@ namespace Server.Features.Auth.Service
             _dataProtector = dataProtector.CreateProtector(env.CookieSessionProtectorSecret);
         }
 
-        public void AddSessionCookie(HttpResponse res,Guid sessionId,DateTime expireDate)
+        public void AddSessionCookie(HttpResponse res, Guid sessionId, DateTime expireDate)
         {
-            var cookie = new CookieHeaderValue("Session-id",_dataProtector.Protect(sessionId.ToString()));
+            var cookie = new CookieHeaderValue("Session-id", _dataProtector.Protect(sessionId.ToString()));
             var cookieOptions = new CookieOptions
             {
                 Secure = true,
@@ -32,7 +32,7 @@ namespace Server.Features.Auth.Service
                 Path = SessionCookiePath
             };
 
-            res.Cookies.Append("Session-Cookie",cookie.ToString(),cookieOptions);
+            res.Cookies.Append("Session-Cookie", cookie.ToString(), cookieOptions);
 
             return;
         }
@@ -43,7 +43,7 @@ namespace Server.Features.Auth.Service
             string sessionId = "";
             try
             {
-                if(!sessionCookie.IsNullOrEmpty()) sessionId = _dataProtector.Unprotect(sessionCookie!.Split('=')[1]);
+                if (!sessionCookie.IsNullOrEmpty()) sessionId = _dataProtector.Unprotect(sessionCookie!.Split('=')[1]);
             }
             catch (Exception ex)
             {
@@ -56,11 +56,11 @@ namespace Server.Features.Auth.Service
 
         public void DeleteSessionCookie(HttpRequest req, HttpResponse res)
         {
-            if(!req.Cookies["Session-Cookie"].IsNullOrEmpty())
+            if (!req.Cookies["Session-Cookie"].IsNullOrEmpty())
             {
                 //Backward compatability for people that didn't have cookie with the scope cookie path
                 res.Cookies.Delete("Session-Cookie");
-                
+
                 res.Cookies.Delete("Session-Cookie", new CookieOptions { Path = SessionCookiePath });
             }
             return;

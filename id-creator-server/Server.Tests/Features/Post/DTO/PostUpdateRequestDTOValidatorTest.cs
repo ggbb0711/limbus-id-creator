@@ -1,3 +1,4 @@
+using Server.Features.SaveInfo.Enum;
 using Server.Features.Post.DTO;
 using Server.Shared.Model;
 
@@ -11,12 +12,12 @@ namespace Server.Tests.Features.Post.DTO
 
         private static PostCardUpdateDTO Keep(Guid? id = null) => new() { CardId = id ?? Guid.NewGuid() };
 
-        private static PostCardUpdateDTO FromSave(PostCardKind? kind = PostCardKind.Identity) => new() { SaveId = Guid.NewGuid(), Kind = kind };
+        private static PostCardUpdateDTO FromSave(SaveType? kind = SaveType.Identity) => new() { SaveId = Guid.NewGuid(), Type = kind };
 
         [Fact]
         public async Task Validate_Passes_WithKeptAndNewCards()
         {
-            var result = await Validator.ValidateAsync(Update(Keep(), FromSave(PostCardKind.Ego)));
+            var result = await Validator.ValidateAsync(Update(Keep(), FromSave(SaveType.Ego)));
 
             Assert.True(result.IsValid, string.Join(" ", result.Errors.Select(e => e.ErrorMessage)));
         }
@@ -36,11 +37,11 @@ namespace Server.Tests.Features.Post.DTO
         public static TheoryData<PostCardUpdateDTO> InvalidCards => new()
         {
             new PostCardUpdateDTO(),
-            new PostCardUpdateDTO { CardId = Guid.NewGuid(), SaveId = Guid.NewGuid(), Kind = PostCardKind.Identity },
+            new PostCardUpdateDTO { CardId = Guid.NewGuid(), SaveId = Guid.NewGuid(), Type = SaveType.Identity },
             new PostCardUpdateDTO { CardId = Guid.Empty },
-            new PostCardUpdateDTO { SaveId = Guid.Empty, Kind = PostCardKind.Identity },
+            new PostCardUpdateDTO { SaveId = Guid.Empty, Type = SaveType.Identity },
             new PostCardUpdateDTO { SaveId = Guid.NewGuid() },
-            new PostCardUpdateDTO { SaveId = Guid.NewGuid(), Kind = (PostCardKind)7 },
+            new PostCardUpdateDTO { SaveId = Guid.NewGuid(), Type = (SaveType)7 },
         };
 
         [Theory]

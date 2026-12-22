@@ -1,3 +1,4 @@
+using Server.Features.SaveInfo.Enum;
 using Server.Features.Post.DTO;
 using Server.Shared.Model;
 
@@ -17,12 +18,12 @@ namespace Server.Tests.Features.Post.DTO
             Cards = [.. cards],
         };
 
-        private static PostCardRequestDTO Card(PostCardKind kind = PostCardKind.Identity) => new() { SaveId = Guid.NewGuid(), Kind = kind };
+        private static PostCardRequestDTO Card(SaveType kind = SaveType.Identity) => new() { SaveId = Guid.NewGuid(), Type = kind };
 
         [Fact]
         public async Task Validate_Passes_WithIdentityAndEgoCards()
         {
-            var result = await Validator.ValidateAsync(CreatePost(Card(), Card(PostCardKind.Ego)));
+            var result = await Validator.ValidateAsync(CreatePost(Card(), Card(SaveType.Ego)));
 
             Assert.True(result.IsValid, string.Join(" ", result.Errors.Select(e => e.ErrorMessage)));
         }
@@ -43,7 +44,7 @@ namespace Server.Tests.Features.Post.DTO
         [Fact]
         public async Task Validate_Fails_WhenSaveIdIsEmpty()
         {
-            var result = await Validator.ValidateAsync(CreatePost(new PostCardRequestDTO { SaveId = Guid.Empty, Kind = PostCardKind.Identity }));
+            var result = await Validator.ValidateAsync(CreatePost(new PostCardRequestDTO { SaveId = Guid.Empty, Type = SaveType.Identity }));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, e => e.ErrorMessage == SaveMessage);
@@ -52,7 +53,7 @@ namespace Server.Tests.Features.Post.DTO
         [Fact]
         public async Task Validate_Fails_WhenKindIsUnknown()
         {
-            var result = await Validator.ValidateAsync(CreatePost(new PostCardRequestDTO { SaveId = Guid.NewGuid(), Kind = (PostCardKind)7 }));
+            var result = await Validator.ValidateAsync(CreatePost(new PostCardRequestDTO { SaveId = Guid.NewGuid(), Type = (SaveType)7 }));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, e => e.ErrorMessage == KindMessage);

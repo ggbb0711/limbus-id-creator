@@ -10,11 +10,11 @@ namespace Server.Features.Auth.Service
     {
         private static readonly TimeSpan AccessTokenLifeTime = TimeSpan.FromMinutes(15);
         private readonly SymmetricSecurityKey _key =
-            new (Encoding.UTF8.GetBytes(env.JWTSecret));
+            new(Encoding.UTF8.GetBytes(env.JWTSecret));
 
         public string CreateAccessToken(UserModel user)
         {
-            var claims = new []
+            var claims = new[]
             {
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email,user.UserEmail),

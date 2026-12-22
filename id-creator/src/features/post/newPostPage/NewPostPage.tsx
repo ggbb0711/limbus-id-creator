@@ -7,7 +7,7 @@ import "./NewPostPage.css";
 import TagInput from "features/post/components/tagInput/TagInput";
 import TagsContainer from "features/post/components/tagsContainer/TagsContainer";
 import { ITag } from "features/post/utils/TagList";
-import { ChosenSave, POST_SAVE_KINDS, PostSaveKind, SAVE_MODE_BY_KIND, addChosenSave, buildUploadTags, canRemoveSave, chosenSaveKey, chosenSavesFromPost, replaceChosenSave, toCardRequests, userTagsFromPost, validateNewPost } from "features/post/utils/newPost";
+import { ChosenSave, POST_SAVE_TYPES, PostSaveType, SAVE_MODE_BY_TYPE, addChosenSave, buildUploadTags, canRemoveSave, chosenSaveKey, chosenSavesFromPost, replaceChosenSave, toCardRequests, userTagsFromPost, validateNewPost } from "features/post/utils/newPost";
 import { SearchSaveInput } from "features/cardCreator";
 import CloseIcon from "assets/icons/CloseIcon";
 import RichTextEditor from "features/post/components/richTextEditor/RichTextEditor";
@@ -34,7 +34,7 @@ export default function NewPostPage({ post }: { post?: IPost }): ReactElement {
     const [tags, setTags] = useState<ITag[]>(() => (post ? userTagsFromPost(post.tags) : []))
     const [chosenSaves, setChosenSaves] = useState<readonly ChosenSave[]>(() => (post ? chosenSavesFromPost(post) : []))
     const [replacingIndex, setReplacingIndex] = useState<number | null>(null)
-    const [saveKind, setSaveKind] = useState<PostSaveKind>("Identity")
+    const [saveType, setSaveType] = useState<PostSaveType>("Identity")
     const [description, setDescription] = useState(post?.description ?? "")
     const { user: loginUser, isInitializing } = useAuth()
     const addAlert = useAddAlert()
@@ -74,7 +74,7 @@ export default function NewPostPage({ post }: { post?: IPost }): ReactElement {
     }
 
     function chooseSave({ id, previewUrl }: { id: string, previewUrl: string }) {
-        const picked: ChosenSave = { saveId: id, previewUrl, kind: saveKind }
+        const picked: ChosenSave = { saveId: id, previewUrl, type: saveType }
         if (replacingIndex !== null) {
             setChosenSaves(saves => replaceChosenSave(saves, replacingIndex, picked))
             setReplacingIndex(null)
@@ -121,23 +121,23 @@ export default function NewPostPage({ post }: { post?: IPost }): ReactElement {
                             : `Enter ID/EGO you want to add to the post (Required) ${chosenSaves.length}/${maxImages}:`}
                     </label>
                     <div className="post-save-mode-container" role="radiogroup" aria-label="Save type">
-                        {POST_SAVE_KINDS.map(kind =>
-                            <div className="center-element" key={kind}>
-                                <label htmlFor={kind}>{kind}</label>
-                                <input type="radio" id={kind} name="saveMode" value={kind} checked={saveKind === kind} onChange={() => setSaveKind(kind)} />
+                        {POST_SAVE_TYPES.map(type =>
+                            <div className="center-element" key={type}>
+                                <label htmlFor={type}>{type}</label>
+                                <input type="radio" id={type} name="saveMode" value={type} checked={saveType === type} onChange={() => setSaveType(type)} />
                             </div>
                         )}
                     </div>
                 </div>
                 <div className="post-save-mode-input-container">
-                    <SearchSaveInput userId={loginUser.id} saveMode={SAVE_MODE_BY_KIND[saveKind]} chooseSave={chooseSave} inputId={SAVE_SEARCH_ID}/>
+                    <SearchSaveInput userId={loginUser.id} saveMode={SAVE_MODE_BY_TYPE[saveType]} chooseSave={chooseSave} inputId={SAVE_SEARCH_ID}/>
                 </div>
                 <div className="choosen-save-container">
                     {chosenSaves.map((save, i) => <div key={chosenSaveKey(save)} className={`choosen-save-img-container ${replacingIndex === i ? "replacing" : ""}`}>
                         <IconButton className="remove-btn" label={`Remove image ${i + 1}`} disabled={!canRemove} onClick={() => removeSave(i)}>
                             <CloseIcon/>
                         </IconButton>
-                        <img src={save.previewUrl} className="choosen-save-img" alt={`Chosen ${save.kind} ${i + 1}`} />
+                        <img src={save.previewUrl} className="choosen-save-img" alt={`Chosen ${save.type} ${i + 1}`} />
                         {isEditing && <ChosenSaveActions save={save} index={i} isReplacing={replacingIndex === i}
                             onChange={change => setChosenSaves(saves => change(saves, i))}
                             onReplace={() => setReplacingIndex(index => (index === i ? null : i))}/>}

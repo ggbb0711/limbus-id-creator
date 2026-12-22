@@ -19,7 +19,7 @@ namespace Server.Tests.Features.Post.Repository
             var removed = new PostModel { Title = "Ishmael Reforged", UserId = targetUserId, IsActive = true, IsRemoved = true };
             var inactive = new PostModel { Title = "Ishmael Reforged", UserId = targetUserId, IsActive = false, IsRemoved = false };
 
-            db.Post.AddRange(matching, wrongTitle, wrongUser, removed, inactive);
+            db.Posts.AddRange(matching, wrongTitle, wrongUser, removed, inactive);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
@@ -35,7 +35,7 @@ namespace Server.Tests.Features.Post.Repository
             var db = MockDatabase.CreateDbConnection();
             var excluded = new PostModel { Title = "Excluded", IsActive = true, IsRemoved = false };
             var kept = new PostModel { Title = "Kept", IsActive = true, IsRemoved = false };
-            db.Post.AddRange(excluded, kept);
+            db.Posts.AddRange(excluded, kept);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
@@ -51,7 +51,7 @@ namespace Server.Tests.Features.Post.Repository
         public async Task GetPostCount_CountsAllActivePosts_WhenTitleIsEmptyOrNull(string? title)
         {
             var db = MockDatabase.CreateDbConnection();
-            db.Post.AddRange(
+            db.Posts.AddRange(
                 new PostModel { Title = "First", IsActive = true, IsRemoved = false },
                 new PostModel { Title = "Second", IsActive = true, IsRemoved = false },
                 new PostModel { Title = "Removed", IsActive = true, IsRemoved = true });
@@ -71,8 +71,8 @@ namespace Server.Tests.Features.Post.Repository
             var withCards = new PostModel { Id = Guid.NewGuid(), Title = "With" };
             var withoutCards = new PostModel { Id = Guid.NewGuid(), Title = "Without" };
             var notRequested = new PostModel { Id = Guid.NewGuid(), Title = "Other" };
-            db.Post.AddRange(withCards, withoutCards, notRequested);
-            db.PostCard.AddRange(
+            db.Posts.AddRange(withCards, withoutCards, notRequested);
+            db.PostCards.AddRange(
                 new PostCard { Id = Guid.NewGuid(), PostId = withCards.Id, Position = 0 },
                 new PostCard { Id = Guid.NewGuid(), PostId = withCards.Id, Position = 1 },
                 new PostCard { Id = Guid.NewGuid(), PostId = notRequested.Id, Position = 0 });
@@ -83,6 +83,31 @@ namespace Server.Tests.Features.Post.Repository
             var ids = await repo.GetPostIdsWithCards([withCards.Id, withoutCards.Id]);
 
             Assert.Equal([withCards.Id], ids);
+        }
+
+        [Fact]
+        public async Task GetWithCards_LoadsTheAuthorImagesTagsAndCardPreviews()
+        {
+            var db = MockDatabase.CreateDbConnection();
+            var preview = new ImageObj { SourceUrl = "preview" };
+            var post = new PostModel
+            {
+                Title = "Post",
+                User = new Server.Shared.Model.User { UserName = "Author", UserIcon = new ImageObj { SourceUrl = "icon" } },
+                Images = [new PostImage { Image = preview }],
+                Tags = [new Tag { TagName = "Identity" }],
+                Cards = [new PostCard { Preview = preview }],
+            };
+            db.Posts.Add(post);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var loaded = await new PostRepository(db).GetWithCards(post.Id);
+
+            Assert.Equal("icon", loaded!.User.UserIcon.Url);
+            Assert.Equal("preview", Assert.Single(loaded.Images).Image.Url);
+            Assert.Equal("Identity", Assert.Single(loaded.Tags).TagName);
+            Assert.Equal("preview", Assert.Single(loaded.Cards).Preview!.Url);
         }
     }
 }

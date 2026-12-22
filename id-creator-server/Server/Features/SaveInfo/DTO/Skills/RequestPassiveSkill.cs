@@ -1,6 +1,6 @@
 namespace Server.Features.SaveInfo.DTO.Skills
 {
-    public class RequestPassiveSkill:SkillRequestBase
+    public class RequestPassiveSkill : SkillRequestBase
     {
         public string SkillLabel { get; set; } = "PASSIVE";
         public string Name { get; set; } = "";
@@ -10,9 +10,13 @@ namespace Server.Features.SaveInfo.DTO.Skills
         public int ReqNo { get; set; } = 1;
         public PassiveSinCost ReqOwn { get; set; } = new PassiveSinCost();
         public PassiveSinCost ReqRes { get; set; } = new PassiveSinCost();
+
+        public override string SkillName() => Name;
+        public override string EffectText() => SkillEffect;
     }
 
-    public class PassiveSinCost{
+    public class PassiveSinCost
+    {
         public int Wrath { get; set; } = 0;
         public int Lust { get; set; } = 0;
         public int Sloth { get; set; } = 0;

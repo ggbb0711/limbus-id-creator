@@ -16,6 +16,8 @@ export const ERROR_MESSAGES = {
     SAVE_NOT_FOUND: "This save does not exist.",
     SAVE_UPDATE_FAILED: "This save could not be updated.",
     SAVE_CONFLICT: "This save was changed somewhere else since you opened it.",
+    SAVE_LIMIT_REACHED: "You can keep at most 50 cloud saves. Delete a save to make a new one.",
+    SAVE_PREVIEW_MISSING: "This save has no preview image. Save the card again, then post it.",
     SAVE_IMAGES_PENDING: "Your save is still uploading, try again in a few seconds.",
     IMAGE_NOT_UPLOADED: "An image in this save was not uploaded through the site. Pick the image again and retry.",
     TOO_MANY_PENDING_UPLOADS: "Too many images are waiting to be saved. Finish or retry your save first.",
