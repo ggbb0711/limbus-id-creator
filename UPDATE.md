@@ -1,17 +1,129 @@
 In the 2.0 update I want to:
-- Update the save so that it can have multiple cards per save
-    - Follow the new ui design of the card in the figma folder(side tab at the bottom,...)
-        - Dual toggleable side navs + constant top toolbar
-    - Card mode, have a classic and newer(horizontal and vertical, fix the icon to have fixed size and not take up the whole thing)
-    - Add sliders for the card to adjust height and width, show/hide stat card, hide splash art, hide defense icon — all scoped
-    to whichever page is currently active, reading/writing the `Page` fields from
-    - Can right click on a skill to show a menu for delete, change type, move?
-    - Update defense skill to also have clashable guard, and clashable counter icon. Also to have the ability to remove the icon
-    - Make a new post table and archive the old one. Post now have to be link to a save, the save is going to be a snapshot, and user can choose to have live udpate whenever save or push to update the post
-    - Post need to have shorturl
-- Implement admin dash, moderation
-    - Must have an ultimate admin that can give other admins rules, and rights on what to do
-    - Can view/ban/remove post/user
-    - Can view report from post and suchs
-    - View feedbacks
-- Must have a pipeline for images to stop inapporiate images from uploading, and also have a automatic ai for text on forum things like text post, description, comment, and user name
+
+Status legend: [x] done, [~] partially done, [ ] not started
+
+Specs: [data model](docs/update-2.0/data-model.md), [editor](docs/update-2.0/editor.md), [sharing and posts](docs/update-2.0/sharing-and-posts.md). Mockup crops are in `docs/update-2.0/images/`.
+
+Each UI phase starts with at least two prototypes, as `docs/prototype-feature.md` asks.
+
+## Done before 2.0 planning
+
+- [x] Card mode: horizontal (classic) and vertical, `CardLayout` enum, rendered by `previewBodies/`
+- [x] Width and height sliders (`CardWidth`, `CardHeight` in `CardStylingSection`), to be moved onto pages in phase 1
+- [x] Hide defense icon per defense skill (`ShowDefenseIcon`)
+- [x] Right click or long press on a skill for delete, change type, move (`SkillContextMenu`, `SkillActionsDropdown`, `useSkillActions`)
+- [x] Defense skills have clashable guard and clashable counter icons (`ClashableGuard`, `ClashableCounter` in `DEFENSE_TYPES`, icons in `public/Images/defense/`)
+- [~] Posts link to saves through `PostCard` (`SaveId` + `SaveInfo` jsonb snapshot), and the editor shows linked posts (`LinkedPosts`)
+    - Decision: keep extending `Post`. The old item "archive the old post table" is dropped
+
+## Phase 1: data model
+
+See [data-model.md](docs/update-2.0/data-model.md).
+
+- [ ] New tables `Save`, `SaveCard`, `Skill`, `SavePage`, `PageSkill`, with the enums and indexes in the spec
+- [ ] Skills of every type in one `Skill` table, with `Name` as a column and the rest as JSON
+- [ ] ID and EGO stats as JSON on `SaveCard`, validated per save type
+- [ ] One save controller, service and repository instead of the ID and EGO ones
+- [ ] Free-text fixed values become enums (sin affinity, damage type, defense type, skill frame, passive requirement, rarity, EGO level)
+- [ ] Rename `kind` to `type` everywhere (`PostCard.Kind`, `PostCardKind`, `PostSaveKind`, `editor.kind`, `KindEditor.tsx`)
+- [ ] Mental effects get an editable name, "Sanity Effects" by default
+- [ ] Limits in `SaveRules` and `PageRules`, checked by the server: 40 skills, 20,000 characters per skill, 50 saves per user, 6 pages, 3 MB save requests
+    - [ ] Full check of production for saves over a limit before enforcing
+    - [ ] Users already over 50 saves keep and edit them, but cannot create new ones until under 50
+- [ ] Raise `ImageUploadRules.MaxUnclaimedPerUser` from 50 to 100
+- [ ] Migration
+    - [ ] Copy every save into one page with its current layout, size and splash position
+    - [ ] Move `data:` images in effect text to S3, including custom keywords
+    - [ ] Rehearse on `MigrationRehearsalConnection`, compare counts, then switch
+    - [ ] `migrateCardInfo.ts` upgrades local saves, card files and old post snapshots
+    - [ ] Measure load time, save time and size of old and new tables
+    - [ ] Drop the old tables one release later, freeing most of the 17 GB the skill tables use
+- [ ] Reject `data:` images in effect text after the migration
+
+## Phase 2: pages and the new editor layout
+
+See [editor.md](docs/update-2.0/editor.md).
+
+- [ ] Follow the new ui design of the card in the figma folder
+    - [ ] Top toolbar, left panel (General & Stats, Skills, Page Config), right skill panel
+    - [ ] Show or hide each side panel
+    - [ ] Page tabs at the bottom: add, switch, rename, delete, drag to reorder
+- [ ] Skills come from the shared pool; position and hidden status are per page
+- [ ] Skill grid with show/hide and delete per skill, add menu, skill search by name across every type
+- [ ] Page visibility and "Move to" in the skill panel and menu, drag and drop with keyboard alternatives
+- [ ] One preview per page on save, unchanged pages skipped; download this page or all pages
+- [ ] Mobile layout: panels as drawers
+- [ ] Verify the icon has a fixed size and does not take up the whole thing in the vertical layout
+
+## Phase 3: page display options and shortened skills
+
+See [editor.md](docs/update-2.0/editor.md).
+
+- [ ] All page settings scoped to the open page: layout, width, height
+- [ ] Splash art beside, as background, or hidden, with position and zoom per page
+- [ ] Show/hide stat card (ID), sin cost and sin resistances (EGO)
+- [ ] Shortened skills in both layouts: title, sin affinity, coins with coin type; passives and effects by title
+- [ ] "Shorten all" and "Show all in full" for the open page
+
+## Phase 4: share links and posting
+
+See [sharing-and-posts.md](docs/update-2.0/sharing-and-posts.md).
+
+- [ ] `PostSlide` replaces `PostImage`: up to 8 saves and 16 slides per post, each slide one page of one save
+- [ ] Snapshot holds only skills visible on the chosen pages, plus custom effects their text refers to (for the status effect popup)
+- [ ] Post URLs with slug and code: `/post/<slug>-<code>`, wrong slugs and old `/post/<guid>` links redirect
+- [ ] Share links as unlisted posts at `/share/<slug>-<code>`, using the post page without the recent IDs sidebar and comments
+- [ ] Share button in the editor: "Copy link", "Update link", "Post to forum" (opens the New Post page with the save chosen)
+- [ ] New post page: pick saves and their pages, drag to reorder slides
+- [ ] Push to update: user manually pushes the current save into the post snapshot ("Update post", "Update link")
+- Decision: no live update for now; saving a card never changes a post
+- [ ] Basic report and remove tools before share links launch, since they bring more user content
+- [ ] Share page keeps the two sidebar ads
+
+## Phase 5: forum, moderation and community
+
+- [ ] Fix the current forum posting system, add likes and social currency
+    - Current: `Shared/Model/Reaction.cs` exists (`UserId`, `PostId`, `Value`) but is unused, it has no `DbSet`, no migration, no endpoint and no UI
+    - [ ] Fix the current posting system
+        - [ ] "Most viewed" sorts by the total post count, not by views (`PostService.cs:38`)
+    - [ ] Likes on posts
+        - [ ] Wire up `Reaction` (or replace it with a `PostLike` entity), one like per user per post, add `DbSet` and migration
+        - [ ] Like / unlike endpoint on `PostController`
+        - [ ] Like count on post page and forum list items, show whether the current user liked it
+        - [ ] Sort forum by most liked (`PostSortOption`)
+    - [ ] Social currency
+        - [ ] Decide the currency, how it is earned (e.g. likes received on posts) and what it is used for (e.g. profile badge, rank)
+        - [ ] Store the balance on `User` or in a ledger table so it can be audited and reversed
+        - [ ] Remove currency when a like is removed, or when a post is removed by moderation
+        - [ ] Anti abuse: no self likes, limits for new/banned accounts
+        - [ ] Show the balance on the user profile
+- [ ] Implement admin dash, moderation
+    - Current: only `IsActive` / `IsRemoved` flags on `User` and `Post` plus the related `ApiErrors`, nothing can set them
+    - [ ] Must have an ultimate admin that can give other admins rules, and rights on what to do
+    - [ ] Can view/ban/remove post/user
+    - [ ] Can view report from post and suchs
+    - [ ] View feedbacks
+- [ ] Must have a pipeline for images to stop inapporiate images from uploading, and also have a automatic ai for text on forum things like text post, description, comment, and user name
+    - [ ] Image moderation pipeline in the upload flow
+    - [ ] AI text moderation for text post, description, comment, and user name
+- [ ] Add proper news and patch notes
+    - Current: only the blog exists (`features/blog/`, markdown in `content/blog/`), it has guides but no news or patch notes
+    - [ ] News page for announcements
+    - [ ] Patch notes page, one entry per release (version, date, changes)
+    - [ ] Show the latest news / patch note on the site (e.g. home page or header)
+    - [ ] Workflow to push the patch note
+        - [ ] Write the patch note in one place (e.g. a markdown file per version)
+        - [ ] GitHub Actions workflow (next to `.github/workflows/ci.yml`) that publishes the patch note on release
+        - [ ] Also post the patch note to the Discord announcements channel
+- [ ] Create and add a Discord server for better communication
+    - Current: only a personal Discord handle in `config/siteLinks.ts`, no server
+    - [ ] Create the Discord server
+        - [ ] General room
+        - [ ] Forum channel for bugs
+        - [ ] Suggestion room
+        - [ ] Announcements / patch notes channel (target of the patch note workflow)
+    - [ ] Add the Discord invite link to `config/siteLinks.ts` and show it on the site (header/footer, about, contact)
+
+## Open questions
+
+None. Add new ones here.
