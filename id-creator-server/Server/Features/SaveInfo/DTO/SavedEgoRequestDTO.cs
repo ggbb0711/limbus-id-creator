@@ -12,16 +12,12 @@ namespace Server.Features.SaveInfo.DTO
         public string Name { get; set; } = "";
         public double SanityCost { get; set; }
         public string SplashArt { get; set; } = "";
-        public double SplashArtScale { get; set; }
-        public required SplashArtTranslationObj SplashArtTranslation { get; set; }
         public required SinResistantObj SinResistant { get; set; }
         public required SinCostObj SinCost { get; set; }
         public string SinnerColor { get; set; } = "";
         public string SinnerIcon { get; set; } = "";
         public string EgoLevel { get; set; } = "";
-        public CardLayout CardLayout { get; set; } = CardLayout.Horizontal;
-        public int CardWidth { get; set; } = 1440;
-        public int CardHeight { get; set; } = 1000;
+        public List<PageRequestDTO> Pages { get; set; } = [];
         public required List<SkillRequestBase> SkillDetails { get; set; }
         public Dictionary<string, Guid> ImageIds { get; set; } = [];
 

@@ -216,3 +216,7 @@
         display: flex;
     }
 }
+
+.save-toolbar button.save-toolbar-panel-toggle[aria-pressed="true"]{
+    color: var(--hover-border-color);
+}

@@ -76,3 +76,24 @@
     gap: 4px;
     font-size: 14px;
 }
+.page-config-note{
+    margin: 0;
+    font-weight: normal;
+}
+
+.page-config-check{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.page-config-buttons{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.page-config-buttons .main-button{
+    padding: 6px 12px;
+}

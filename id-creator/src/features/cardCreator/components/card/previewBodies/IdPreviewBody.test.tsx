@@ -2,9 +2,19 @@ import React from 'react'
 import { render } from '@testing-library/react'
 import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
 import IdPreviewBody from './IdPreviewBody'
+import { CardLayout } from 'features/cardCreator/constants'
+import { viewPage } from 'features/cardCreator/utils/card/pages'
+import { ICardPage } from 'features/cardCreator/types/ICardPage'
 
 const skills = <div className="test-skills">skills</div>
-const renderBody = (overrides: Parameters<typeof createIdInfo>[0]) => render(<IdPreviewBody info={createIdInfo(overrides)} skills={skills}/>)
+const renderBody = ({ cardLayout = 'Horizontal', ...overrides }: Parameters<typeof createIdInfo>[0] & { cardLayout?: CardLayout }) => {
+    const card = createIdInfo(overrides)
+    return render(<IdPreviewBody info={viewPage(card, { ...card.pages[0], layout: cardLayout })} skills={skills}/>)
+}
+const renderPage = (page: Partial<ICardPage>) => {
+    const card = createIdInfo({ splashArt: 'data:image/png;base64,abc' })
+    return render(<IdPreviewBody info={viewPage(card, { ...card.pages[0], ...page })} skills={skills}/>)
+}
 const order = (container: HTMLElement, selectors: string[]) => {
     const all = Array.from(container.querySelectorAll(selectors.join(',')))
     return selectors.map(selector => all.findIndex(el => el.matches(selector)))
@@ -47,5 +57,18 @@ describe('IdPreviewBody', () => {
         const { container } = renderBody({ cardLayout: 'Vertical', splashArt: '' })
         expect(container.querySelector('.vertical-splash')).toBeNull()
         expect(container.querySelector('.vertical-header-flow .header-container')).toBeInTheDocument()
+    })
+
+    it('draws the splash art behind the card in background mode, and leaves it out when hidden', () => {
+        const background = renderPage({ splashArtMode: 'Background' })
+        expect(background.container.querySelector('.card-splash-background .splashArt-container')).toBeInTheDocument()
+        background.unmount()
+        const hidden = renderPage({ splashArtMode: 'Hidden' })
+        expect(hidden.container.querySelector('.splashArt-container')).toBeNull()
+    })
+
+    it('hides the stats when the page asks for it', () => {
+        const { container } = renderPage({ hideStats: true })
+        expect(container.querySelector('.sinner-stats')).toBeNull()
     })
 })

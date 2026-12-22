@@ -7,6 +7,9 @@ import { createDefenseSkill } from 'features/cardCreator/types/skills/defenseSki
 import { MAX_DRAWN_COINS } from 'features/cardCreator/utils/card/getCoinEffect'
 import { StatusEffectPopupProvider } from 'features/cardCreator/contexts/StatusEffectPopupContext'
 import { createCustomEffect } from 'features/cardCreator/types/skills/customEffect/ICustomEffect'
+import CustomSinnerEffect from '../customSinnerEffect/CustomSinnerEffect'
+import PassiveSinnerSkill from '../passiveSinnerSkill/PassiveSinnerSkill'
+import { createPassiveSkill } from 'features/cardCreator/types/skills/passiveSkill/IPassiveSkill'
 
 describe('CoinRow', () => {
     it('draws one coin per coinNo', () => {
@@ -73,5 +76,45 @@ describe('active skill sections', () => {
     it('labels a clashable counter defense icon with spaced words', () => {
         render(<DefenseSinnerSkill defenseSkill={createDefenseSkill({ defenseType: 'ClashableCounter', showDefenseIcon: true })}/>)
         expect(screen.getByAltText('Clashable Counter defense')).toBeInTheDocument()
+    })
+})
+
+describe('short skills', () => {
+    it('keeps the image, affinity, coins and title of an active skill and drops the rest', () => {
+        const skill = createOffenseSkill({ name: 'Slash', skillAffinity: 'Wrath', coinNo: 2, skillEffect: '<p>Deal damage</p>', atkWeight: 3 })
+        const { container } = render(<OffenseSinnerSkill offenseSkill={skill} display="Short"/>)
+        expect(screen.getByAltText('Wrath affinity')).toBeInTheDocument()
+        expect(screen.getAllByAltText('Coin')).toHaveLength(2)
+        expect(screen.getByText('Slash')).toBeInTheDocument()
+        expect(container.querySelector('.sin-frame')).toBeInTheDocument()
+        expect(screen.queryByText('Deal damage')).not.toBeInTheDocument()
+        expect(screen.queryByText('Atk Weight: 3')).not.toBeInTheDocument()
+    })
+
+    it('keeps only the name of the other skill types', () => {
+        const effect = createCustomEffect({ name: 'Bleed', effect: '<p>Lose HP</p>' })
+        render(<CustomSinnerEffect customEffect={effect} display="Short"/>)
+        expect(screen.getByText('Bleed')).toBeInTheDocument()
+        expect(screen.queryByText('Lose HP')).not.toBeInTheDocument()
+    })
+})
+
+describe('preview tiles', () => {
+    it('shows the label, frame, coin count and title of an active skill', () => {
+        const skill = createOffenseSkill({ name: 'Rending Arts', skillLabel: 'Skill 1', coinNo: 2, skillEffect: '<p>Deal damage</p>' })
+        const { container } = render(<OffenseSinnerSkill offenseSkill={skill} display="Preview"/>)
+        expect(screen.getByText('Skill 1')).toBeInTheDocument()
+        expect(screen.getByText('Rending Arts')).toBeInTheDocument()
+        expect(screen.getAllByAltText('Coin')).toHaveLength(2)
+        expect(container.querySelector('.preview-skill-tile .sin-frame')).toBeInTheDocument()
+        expect(screen.queryByText('Deal damage')).not.toBeInTheDocument()
+    })
+
+    it('shows the title and label of a passive', () => {
+        const passive = createPassiveSkill({ name: 'Demonfire', skillLabel: 'Passive', skillEffect: '<p>Burn</p>' })
+        render(<PassiveSinnerSkill passiveSkill={passive} display="Preview"/>)
+        expect(screen.getByText('Demonfire')).toBeInTheDocument()
+        expect(screen.getByText('Passive')).toBeInTheDocument()
+        expect(screen.queryByText('Burn')).not.toBeInTheDocument()
     })
 })

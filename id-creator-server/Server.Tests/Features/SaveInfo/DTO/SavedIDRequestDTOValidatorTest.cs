@@ -20,11 +20,8 @@ namespace Server.Tests.Features.SaveInfo.DTO
         {
             SplashArt = "splash.png",
             SinnerIcon = "sinner.png",
-            SplashArtTranslation = new SplashArtTranslationObj(),
             SkillDetails = [],
-            CardLayout = layout,
-            CardWidth = width,
-            CardHeight = height,
+            Pages = [new PageRequestDTO { Id = Guid.NewGuid(), Layout = layout, Width = width, Height = height }],
         };
 
         [Fact]
@@ -140,6 +137,83 @@ namespace Server.Tests.Features.SaveInfo.DTO
             var result = await Validator.ValidateAsync(save);
 
             Assert.Equal(valid, !result.Errors.Any(e => e.ErrorMessage == SaveRules.EffectLengthMessage));
+        }
+
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(1, true)]
+        [InlineData(6, true)]
+        [InlineData(7, false)]
+        public async Task Validate_AllowsOneToSixPages(int count, bool valid)
+        {
+            var save = CreateSave();
+            save.Pages = [.. Enumerable.Range(0, count).Select(_ => new PageRequestDTO { Id = Guid.NewGuid() })];
+
+            var result = await Validator.ValidateAsync(save);
+
+            Assert.Equal(valid, !result.Errors.Any(e => e.ErrorMessage == PageRules.PageCountMessage));
+        }
+
+        [Fact]
+        public async Task Validate_Fails_WhenTwoPagesShareAnId()
+        {
+            var save = CreateSave();
+            save.Pages = [new PageRequestDTO { Id = FirstId }, new PageRequestDTO { Id = FirstId }];
+
+            var result = await Validator.ValidateAsync(save);
+
+            Assert.Contains(result.Errors, e => e.ErrorMessage == PageRules.DuplicatePageIdMessage);
+        }
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public async Task Validate_PageSkillsMustBelongToTheCard(bool foreignSkill, bool valid)
+        {
+            var save = CreateSave();
+            save.SkillDetails = [new RequestPassiveSkill { InputId = FirstId }];
+            save.Pages[0].Skills = [new PageSkillRequestDTO { SkillId = foreignSkill ? SecondId : FirstId }];
+
+            var result = await Validator.ValidateAsync(save);
+
+            Assert.Equal(valid, !result.Errors.Any(e => e.ErrorMessage == PageRules.UnknownSkillMessage));
+        }
+
+        [Fact]
+        public async Task Validate_Fails_WhenAPageListsASkillTwice()
+        {
+            var save = CreateSave();
+            save.SkillDetails = [new RequestPassiveSkill { InputId = FirstId }];
+            save.Pages[0].Skills = [new PageSkillRequestDTO { SkillId = FirstId }, new PageSkillRequestDTO { SkillId = FirstId, Hidden = true }];
+
+            var result = await Validator.ValidateAsync(save);
+
+            Assert.Contains(result.Errors, e => e.ErrorMessage == PageRules.DuplicatePageSkillMessage);
+        }
+
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(40, true)]
+        [InlineData(41, false)]
+        public async Task Validate_ChecksPageNameLength(int length, bool valid)
+        {
+            var save = CreateSave();
+            save.Pages[0].Name = new string('a', length);
+
+            var result = await Validator.ValidateAsync(save);
+
+            Assert.Equal(valid, !result.Errors.Any(e => e.ErrorMessage == PageRules.NameMessage));
+        }
+
+        [Fact]
+        public async Task Validate_Fails_WhenSplashArtModeIsNotDefined()
+        {
+            var save = CreateSave();
+            save.Pages[0].SplashArtMode = (SplashArtMode)7;
+
+            var result = await Validator.ValidateAsync(save);
+
+            Assert.Contains(result.Errors, e => e.ErrorMessage == PageRules.SplashArtModeMessage);
         }
     }
 }

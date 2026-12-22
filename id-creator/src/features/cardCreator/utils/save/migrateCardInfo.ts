@@ -1,14 +1,16 @@
 import uuid from "react-uuid"
 import { z } from "zod"
-import { CARD_LAYOUTS, CARD_SIZE, EGO_LEVELS, SinRecord, createSinRecord, SIN_KEYS } from "features/cardCreator/constants"
+import { CARD_LAYOUTS, CARD_SIZE, EGO_LEVELS, MAX_PAGES, PAGE_NAME_MAX_LENGTH, SPLASH_ART_MODES, SinRecord, createSinRecord, SIN_KEYS } from "features/cardCreator/constants"
 import { ICardInfoBase } from "features/cardCreator/types/ICardInfoBase"
+import { ICardPage, createPage } from "features/cardCreator/types/ICardPage"
+import { syncPageSkills } from "features/cardCreator/utils/card/pages"
 import { IEgoInfo, createEgoInfo } from "features/cardCreator/types/IEgoInfo"
 import { IIdInfo, TraitTagValue, createIdInfo } from "features/cardCreator/types/IIdInfo"
 import { ISaveFile } from "features/cardCreator/types/ISaveFile"
 import { SkillDetail } from "features/cardCreator/types/SkillDetail"
 import { getSkillData, isKnownSkillType } from "features/cardCreator/skills/skillData"
 
-export const CURRENT_SCHEMA_VERSION = 4
+export const CURRENT_SCHEMA_VERSION = 5
 
 type Raw = Record<string, unknown>
 
@@ -72,17 +74,9 @@ const baseShape = (defaults: ICardInfoBase) => ({
     title: text(defaults.title),
     name: text(defaults.name),
     splashArt: text(defaults.splashArt),
-    splashArtScale: num(defaults.splashArtScale),
-    splashArtTranslation: z.object({
-        x: num(defaults.splashArtTranslation.x),
-        y: num(defaults.splashArtTranslation.y),
-    }).catch(defaults.splashArtTranslation),
     sinnerColor: text(defaults.sinnerColor),
     sinnerIcon: assetPath(defaults.sinnerIcon),
     skillDetails: z.array(z.unknown()).transform(migrateSkills).catch(defaults.skillDetails),
-    cardLayout: z.enum(CARD_LAYOUTS).catch(defaults.cardLayout),
-    cardWidth: clamped(defaults.cardWidth, CARD_SIZE.width),
-    cardHeight: clamped(defaults.cardHeight, CARD_SIZE.height),
     imageIds: z.record(z.string(), z.unknown()).optional().catch(undefined).transform(imageIdsOf),
 })
 
@@ -92,6 +86,66 @@ function parseOrDefaults<T>(schema: z.ZodType<T>, raw: unknown): T {
     const result = schema.safeParse(raw)
     return result.success ? result.data : schema.parse({})
 }
+
+const pageDefaults = createPage([])
+
+const flag = z.boolean().catch(false)
+
+const pageLayoutShape = {
+    splashArtScale: num(pageDefaults.splashArtScale),
+    splashArtTranslation: z.object({
+        x: num(pageDefaults.splashArtTranslation.x),
+        y: num(pageDefaults.splashArtTranslation.y),
+    }).catch(pageDefaults.splashArtTranslation),
+}
+
+const legacyPageSchema = z.object({
+    ...pageLayoutShape,
+    cardLayout: z.enum(CARD_LAYOUTS).catch(pageDefaults.layout),
+    cardWidth: clamped(pageDefaults.width, CARD_SIZE.width),
+    cardHeight: clamped(pageDefaults.height, CARD_SIZE.height),
+})
+
+const pageSchema = z.object({
+    ...pageLayoutShape,
+    id: z.string().regex(UUID_PATTERN).catch(() => uuid()),
+    name: z.string().transform(name => name.trim().slice(0, PAGE_NAME_MAX_LENGTH)).pipe(z.string().min(1)).catch(pageDefaults.name),
+    layout: z.enum(CARD_LAYOUTS).catch(pageDefaults.layout),
+    width: clamped(pageDefaults.width, CARD_SIZE.width),
+    height: clamped(pageDefaults.height, CARD_SIZE.height),
+    splashArtMode: z.enum(SPLASH_ART_MODES).catch(pageDefaults.splashArtMode),
+    hideStats: flag,
+    hideSinCost: flag,
+    hideSinResistance: flag,
+    isPreview: flag,
+    skills: z.array(z.object({ skillId: z.string(), hidden: flag, shortened: flag }).nullable().catch(null))
+        .transform(skills => skills.filter(skill => skill !== null))
+        .catch([]),
+})
+
+export function migratePages(raw: unknown, skillIds: readonly string[]): ICardPage[] {
+    const source = isRecord(raw) ? raw : {}
+    if (!Array.isArray(source.pages) || source.pages.length === 0) {
+        const legacy = legacyPageSchema.parse(source)
+        return [createPage(skillIds, {
+            layout: legacy.cardLayout,
+            width: legacy.cardWidth,
+            height: legacy.cardHeight,
+            splashArtScale: legacy.splashArtScale,
+            splashArtTranslation: legacy.splashArtTranslation,
+        })]
+    }
+    const usedIds = new Set<string>()
+    return source.pages.slice(0, MAX_PAGES).map(rawPage => {
+        const page = pageSchema.parse(isRecord(rawPage) ? rawPage : {})
+        const id = usedIds.has(page.id) ? uuid() : page.id
+        usedIds.add(id)
+        return { ...page, id, skills: syncPageSkills(page.skills, skillIds) }
+    })
+}
+
+const withMigratedPages = <T extends { skillDetails: SkillDetail[] }>(info: T, raw: unknown) =>
+    ({ ...info, pages: migratePages(raw, info.skillDetails.map(skill => skill.inputId)) })
 
 export function migrateIdInfo(raw: unknown): IIdInfo {
     const defaults = createIdInfo()
@@ -108,7 +162,7 @@ export function migrateIdInfo(raw: unknown): IIdInfo {
         bluntResistant: num(defaults.bluntResistant),
         rarity: assetPath(defaults.rarity),
     })
-    return { ...parseOrDefaults(schema, raw), ...versioned }
+    return { ...withMigratedPages(parseOrDefaults(schema, raw), raw), ...versioned }
 }
 
 export function migrateEgoInfo(raw: unknown): IEgoInfo {
@@ -120,7 +174,7 @@ export function migrateEgoInfo(raw: unknown): IEgoInfo {
         sinCost: sinRecord(createSinRecord(0)),
         egoLevel: z.enum(EGO_LEVELS).catch(defaults.egoLevel),
     })
-    return { ...parseOrDefaults(schema, raw), ...versioned }
+    return { ...withMigratedPages(parseOrDefaults(schema, raw), raw), ...versioned }
 }
 
 const optionalText = z.string().optional().catch(undefined)

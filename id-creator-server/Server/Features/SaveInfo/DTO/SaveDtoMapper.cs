@@ -34,16 +34,16 @@ namespace Server.Features.SaveInfo.DTO
                 SinnerIcon = Image(dto.SinnerIcon),
                 Stats = StatsOf(dto),
             };
-            var page = ToPage(request.Id, request.PreviewImg, dto);
-            card.Pages = [page];
             card.Skills = [.. dto.SkillDetails.Select(skill => ToSkill(request.Id, skill))];
-            page.Skills = [.. card.Skills.Select((skill, position) => new PageSkill { SaveId = request.Id, PageId = page.Id, SkillId = skill.Id, Position = position })];
+            var skillIds = card.Skills.Select(skill => skill.Id).ToList();
+            card.Pages = [.. dto.Pages.Select((page, position) => ToPage(request.Id, page, position, skillIds))];
             return new Save { Id = request.Id, Type = Type, Name = request.Name, Card = card };
         }
 
         public SaveInfoResponseDTO<TDto> ToResponse(Save save)
         {
-            var page = save.Card?.Pages.OrderBy(p => p.Position).FirstOrDefault();
+            var pages = save.Card?.Pages.OrderBy(p => p.Position).ToList() ?? [];
+            var page = pages.FirstOrDefault();
             var response = new SaveInfoResponseDTO<TDto>
             {
                 Id = save.Id,
@@ -64,11 +64,7 @@ namespace Server.Features.SaveInfo.DTO
             dto.SinnerColor = save.Card.SinnerColor;
             dto.SplashArt = UrlOf(save.Card.SplashArt);
             dto.SinnerIcon = UrlOf(save.Card.SinnerIcon);
-            dto.SplashArtScale = page.SplashArtScale;
-            dto.SplashArtTranslation = new SplashArtTranslationObj { X = page.SplashArtX, Y = page.SplashArtY };
-            dto.CardLayout = page.Layout;
-            dto.CardWidth = page.Width;
-            dto.CardHeight = page.Height;
+            dto.Pages = [.. pages.Select(ToPageRequest)];
             dto.SkillDetails = skills;
             dto.ImageIds = ImageIdsOf(save.Card);
             response.SaveInfo = dto;
@@ -86,18 +82,57 @@ namespace Server.Features.SaveInfo.DTO
         protected static SinValues ToSinValues(double wrath, double lust, double sloth, double gluttony, double gloom, double pride, double envy) =>
             new() { Wrath = wrath, Lust = lust, Sloth = sloth, Gluttony = gluttony, Gloom = gloom, Pride = pride, Envy = envy };
 
-        private static SavePage ToPage(Guid saveId, string previewImg, TDto dto) => new()
+        private static SavePage ToPage(Guid saveId, PageRequestDTO dto, int position, List<Guid> skillIds)
         {
-            SaveId = saveId,
-            Id = Guid.NewGuid(),
-            Position = 0,
-            Preview = Image(previewImg),
-            Layout = dto.CardLayout,
-            Width = dto.CardWidth,
-            Height = dto.CardHeight,
-            SplashArtScale = dto.SplashArtScale,
-            SplashArtX = dto.SplashArtTranslation.X,
-            SplashArtY = dto.SplashArtTranslation.Y,
+            var page = new SavePage
+            {
+                SaveId = saveId,
+                Id = dto.Id == Guid.Empty ? Guid.NewGuid() : dto.Id,
+                Name = dto.Name,
+                Position = position,
+                Preview = Image(dto.PreviewImg),
+                Layout = dto.Layout,
+                Width = dto.Width,
+                Height = dto.Height,
+                SplashArtMode = dto.SplashArtMode,
+                SplashArtScale = dto.SplashArtScale,
+                SplashArtX = dto.SplashArtTranslation.X,
+                SplashArtY = dto.SplashArtTranslation.Y,
+                HideStats = dto.HideStats,
+                HideSinCost = dto.HideSinCost,
+                HideSinResistance = dto.HideSinResistance,
+                IsPreview = dto.IsPreview,
+            };
+            var listed = dto.Skills.Where(skill => skillIds.Contains(skill.SkillId)).DistinctBy(skill => skill.SkillId).ToList();
+            var unlisted = skillIds.Where(id => listed.All(skill => skill.SkillId != id)).Select(id => new PageSkillRequestDTO { SkillId = id, Hidden = true });
+            page.Skills = [.. listed.Concat(unlisted).Select((skill, index) => new PageSkill
+            {
+                SaveId = saveId,
+                PageId = page.Id,
+                SkillId = skill.SkillId,
+                Position = index,
+                IsHidden = skill.Hidden,
+                IsShortened = skill.Shortened,
+            })];
+            return page;
+        }
+
+        private static PageRequestDTO ToPageRequest(SavePage page) => new()
+        {
+            Id = page.Id,
+            Name = page.Name,
+            Layout = page.Layout,
+            Width = page.Width,
+            Height = page.Height,
+            SplashArtMode = page.SplashArtMode,
+            SplashArtScale = page.SplashArtScale,
+            SplashArtTranslation = new SplashArtTranslationObj { X = page.SplashArtX, Y = page.SplashArtY },
+            HideStats = page.HideStats,
+            HideSinCost = page.HideSinCost,
+            HideSinResistance = page.HideSinResistance,
+            IsPreview = page.IsPreview,
+            PreviewImg = UrlOf(page.Preview),
+            Skills = [.. page.Skills.OrderBy(s => s.Position).Select(s => new PageSkillRequestDTO { SkillId = s.SkillId, Hidden = s.IsHidden, Shortened = s.IsShortened })],
         };
 
         private static readonly string[] FrameValues = ["1", "2", "3"];
@@ -305,7 +340,6 @@ namespace Server.Features.SaveInfo.DTO
             var stats = SaveJson.Read<IdentityStats>(json);
             return new SavedIDRequestDTO
             {
-                SplashArtTranslation = new SplashArtTranslationObj(),
                 SkillDetails = [],
                 HP = stats.HP,
                 MinSpeed = stats.MinSpeed,
@@ -340,7 +374,6 @@ namespace Server.Features.SaveInfo.DTO
             var resistant = stats.SinResistant;
             return new SavedEgoRequestDTO
             {
-                SplashArtTranslation = new SplashArtTranslationObj(),
                 SkillDetails = [],
                 SanityCost = stats.SanityCost,
                 EgoLevel = stats.EgoLevel.ToString(),

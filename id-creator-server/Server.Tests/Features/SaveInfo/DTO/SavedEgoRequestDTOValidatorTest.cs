@@ -21,11 +21,8 @@ namespace Server.Tests.Features.SaveInfo.DTO
             SinCost = new SavedEgoRequestDTO.SinCostObj(),
             SplashArt = "splash.png",
             SinnerIcon = "sinner.png",
-            SplashArtTranslation = new SplashArtTranslationObj(),
             SkillDetails = [],
-            CardLayout = layout,
-            CardWidth = width,
-            CardHeight = height,
+            Pages = [new PageRequestDTO { Id = Guid.NewGuid(), Layout = layout, Width = width, Height = height }],
         };
 
         [Fact]

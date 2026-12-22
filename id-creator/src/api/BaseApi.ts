@@ -72,6 +72,6 @@ export { baseQueryWithReauth, refreshSession }
 export const BaseApi = createApi({
     reducerPath: 'api',
     baseQuery: baseQueryWithReauth,
-    tagTypes: ['Post', 'Posts', 'Comment', 'User', 'SaveIDInfo', 'SaveEGOInfo'],
+    tagTypes: ['Post', 'Posts', 'Comment', 'User', 'Save'],
     endpoints: ()=>({}),
 });

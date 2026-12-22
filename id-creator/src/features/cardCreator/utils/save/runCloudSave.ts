@@ -1,4 +1,3 @@
-import { RefObject } from "react"
 import { nanoid } from "@reduxjs/toolkit"
 import { appConfig } from "config/env.client"
 import getApiErrorMessage, { getApiErrorCode } from "api/getApiErrorMessage"
@@ -16,7 +15,8 @@ import {
 import { createSaveFile } from "features/cardCreator/utils/save/createSaveFile"
 import { hashCard } from "features/cardCreator/utils/save/hashCard"
 import { savesTable } from "features/cardCreator/utils/save/indexDB"
-import { createThumbnail, prepareCloudSave } from "features/cardCreator/utils/save/prepareCloudSave"
+import { PagePreview, prepareCloudSave, previewKey } from "features/cardCreator/utils/save/prepareCloudSave"
+import { pagePreviewHash } from "features/cardCreator/utils/card/pages"
 import { safeDb } from "features/cardCreator/utils/save/safeDb"
 import { showAlert } from "stores/slices/AlertSlice"
 import type { AppDispatch, RootState } from "stores/AppStore"
@@ -27,7 +27,7 @@ type AppThunk<R = void> = (dispatch: AppDispatch, getState: () => RootState) => 
 
 interface JobContext {
     editor: CardEditorDefinition
-    thumbnail?: Blob
+    previews?: PagePreview[]
     uploaded: Record<string, UploadedImage>
     prepared?: ISaveFile<CardInfo>
 }
@@ -50,11 +50,16 @@ const IMAGE_NOT_UPLOADED = "IMAGE_NOT_UPLOADED" satisfies ErrorCode
 const OWN_MESSAGES = [EDITOR_CLOSED_MESSAGE, CARD_CHANGED_MESSAGE]
 
 const contexts = new Map<string, JobContext>()
-let captureTarget: { mode: SaveMode, ref: RefObject<HTMLElement | null> } | null = null
-let captureInFlight: Promise<unknown> | null = null
+export type RenderPage = (pageId: string) => Promise<Blob>
 
-export function registerCaptureTarget(mode: SaveMode, ref: RefObject<HTMLElement | null>): () => void {
-    const target = { mode, ref }
+let captureTarget: { mode: SaveMode, renderPage: RenderPage } | null = null
+let captureInFlight: Promise<unknown> | null = null
+let previewCache: Record<string, UploadedImage> = {}
+
+export const clearPreviewCache = () => { previewCache = {} }
+
+export function registerCaptureTarget(mode: SaveMode, renderPage: RenderPage): () => void {
+    const target = { mode, renderPage }
     captureTarget = target
     return () => { if (captureTarget === target) captureTarget = null }
 }
@@ -70,30 +75,38 @@ function pruneContexts(getState: () => RootState) {
 async function capture(job: SaveJob, context: JobContext, dispatch: AppDispatch, getState: () => RootState): Promise<CardInfo> {
     dispatch(captureStarted(job.id))
     const target = captureTarget
-    if (!target || target.mode !== job.mode || !target.ref.current) throw new Error(EDITOR_CLOSED_MESSAGE)
+    if (!target || target.mode !== job.mode) throw new Error(EDITOR_CLOSED_MESSAGE)
     if (context.editor.selectLoadId(getState()) !== job.loadId) throw new Error(CARD_CHANGED_MESSAGE)
     const snapshot = context.editor.selectInfo(getState())
-    const rendering = createThumbnail(target.ref)
+    const rendering = (async () => {
+        const previews: PagePreview[] = []
+        for (const page of snapshot.pages) {
+            const hash = pagePreviewHash(snapshot, page)
+            previews.push(previewCache[previewKey(hash)] ? { pageId: page.id, hash } : { pageId: page.id, hash, blob: await target.renderPage(page.id) })
+        }
+        return previews
+    })()
     captureInFlight = rendering
     try {
-        context.thumbnail = await rendering
+        context.previews = await rendering
     } finally {
         if (captureInFlight === rendering) captureInFlight = null
     }
-    context.uploaded = {}
+    context.uploaded = Object.fromEntries(context.previews.flatMap(preview => previewCache[previewKey(preview.hash)] ? [[previewKey(preview.hash), previewCache[previewKey(preview.hash)]]] : []))
     context.prepared = undefined
     return snapshot
 }
 
 async function runSaveJob(job: SaveJob, context: JobContext, dispatch: AppDispatch, getState: () => RootState) {
-    const snapshot = job.snapshot && context.thumbnail ? job.snapshot : await capture(job, context, dispatch, getState)
+    const snapshot = job.snapshot && context.previews ? job.snapshot : await capture(job, context, dispatch, getState)
     dispatch(uploadStarted({ id: job.id, snapshot }))
     context.prepared ??= await prepareCloudSave(
         { ...createSaveFile(snapshot, job.name), id: job.saveId },
-        context.thumbnail as Blob,
+        context.previews ?? [],
         items => dispatch(UploadApi.endpoints.createUploads.initiate(items)).unwrap(),
         { uploadCache: context.uploaded, onProgress: (done, total) => dispatch(uploadProgressed({ id: job.id, done, total })) },
     )
+    Object.entries(context.uploaded).forEach(([key, image]) => { if (key.startsWith(previewKey(""))) previewCache[key] = image })
     dispatch(commitStarted(job.id))
     const userId = getState().auth.user?.id
     const active = context.editor.selectActiveSave(getState(), SaveLocation.Cloud)
@@ -133,14 +146,16 @@ async function runJob(job: SaveJob, dispatch: AppDispatch, getState: () => RootS
         if (job.type === SaveJobType.Rename) await runRenameJob(job, context, dispatch)
         else await runSaveJob(job, context, dispatch, getState)
         if (getState().saveJobs.jobs.find(other => other.id === job.id)?.rerun) {
-            context.thumbnail = undefined
+            context.previews = undefined
             context.prepared = undefined
         }
         dispatch(jobFinished(job.id))
         pruneContexts(getState)
     } catch (error) {
         if (getApiErrorCode(error) === IMAGE_NOT_UPLOADED) {
+            clearPreviewCache()
             context.uploaded = {}
+            if (context.previews?.some(preview => !preview.blob)) context.previews = undefined
             context.prepared = undefined
         }
         if (error instanceof ImageUploadError) {

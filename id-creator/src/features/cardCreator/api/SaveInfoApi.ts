@@ -7,11 +7,13 @@ import { CardInfo } from "features/cardCreator/types/CardInfo";
 import { IEgoInfo } from "features/cardCreator/types/IEgoInfo";
 import { unwrapData } from "api/unwrapData";
 
+const SAVE_TYPES = { ID: 'Identity', EGO: 'Ego' } as const satisfies Record<SaveMode, string>
+
 function getSaveEndpoint(saveMode: SaveMode): string {
-    return saveMode === 'ID' ? 'SaveIDInfo' : 'SaveEGOInfo'
+    return `Save/${SAVE_TYPES[saveMode]}`
 }
-function getSaveTag(saveMode: SaveMode): 'SaveIDInfo' | 'SaveEGOInfo' {
-    return saveMode === 'ID' ? 'SaveIDInfo' : 'SaveEGOInfo'
+function getSaveTag(saveMode: SaveMode) {
+    return { type: 'Save' as const, id: SAVE_TYPES[saveMode] }
 }
 
 export const SaveInfoApi = BaseApi.injectEndpoints({
@@ -43,12 +45,7 @@ export const SaveInfoApi = BaseApi.injectEndpoints({
             invalidatesTags: (result, error, { saveMode }) => [getSaveTag(saveMode)],
         }),
         deleteSave: builder.mutation<void, { saveMode: SaveMode, saveId: string }>({
-            query: ({ saveMode, saveId }) => ({
-                url: `/${getSaveEndpoint(saveMode)}`,
-                method: 'DELETE',
-                headers: { 'Content-type': 'application/json' },
-                body: JSON.stringify(saveId),
-            }),
+            query: ({ saveMode, saveId }) => ({ url: `/${getSaveEndpoint(saveMode)}/${encodeURIComponent(saveId)}`, method: 'DELETE' }),
             invalidatesTags: (result, error, { saveMode }) => [getSaveTag(saveMode)],
         }),
     }),

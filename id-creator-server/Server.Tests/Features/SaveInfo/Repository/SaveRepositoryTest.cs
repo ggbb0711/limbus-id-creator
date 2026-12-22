@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Server.Features.SaveInfo.DTO;
 using Server.Features.SaveInfo.DTO.Skills;
 using Server.Features.SaveInfo.Enum;
 using Server.Features.SaveInfo.Repository;
@@ -19,9 +20,9 @@ namespace Server.Tests.Features.SaveInfo.Repository
             return (db, save);
         }
 
-        private static Save Incoming(Guid saveId, List<SkillRequestBase> skills)
+        private static Save Incoming(Guid saveId, List<SkillRequestBase> skills, List<PageRequestDTO> pages)
         {
-            var save = SaveTestData.IdMapper.ToSave(SaveTestData.IdRequest(saveId, skills));
+            var save = SaveTestData.IdMapper.ToSave(SaveTestData.IdRequest(saveId, skills, pages));
             var card = save.Card!;
             card.SplashArt = card.SinnerIcon = null;
             foreach (var skill in card.Skills) skill.Image = null;
@@ -60,7 +61,7 @@ namespace Server.Tests.Features.SaveInfo.Repository
             var added = new RequestMentalEffect { InputId = Guid.NewGuid(), Type = SkillType.MentalEffect, Effect = "new" };
             List<SkillRequestBase> next = [added, changed, originalSkills[2]];
 
-            repo.ReplaceCard(tracked, Incoming(saveId, next));
+            repo.ReplaceCard(tracked, Incoming(saveId, next, [SaveTestData.CoverPage(next, pageId)]));
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
@@ -88,7 +89,8 @@ namespace Server.Tests.Features.SaveInfo.Repository
             var repo = new SaveRepository(db);
             var tracked = (await repo.GetWithCard(saveId))!;
 
-            repo.ReplaceCard(tracked, Incoming(saveId, SaveTestData.IdMapper.ToResponse(stored).SaveInfo!.SkillDetails));
+            var skills = SaveTestData.IdMapper.ToResponse(stored).SaveInfo!.SkillDetails;
+            repo.ReplaceCard(tracked, Incoming(saveId, skills, [SaveTestData.CoverPage(skills, tracked.Card!.Pages.Single().Id)]));
             db.ChangeTracker.DetectChanges();
 
             var entry = db.Entry(tracked.Card!.Skills.Single(s => s.Id == mental.Id));
@@ -106,6 +108,40 @@ namespace Server.Tests.Features.SaveInfo.Repository
             await db.SaveChangesAsync();
 
             Assert.Equal((0, 0, 0, 0), (await db.SaveCards.CountAsync(), await db.Skills.CountAsync(), await db.SavePages.CountAsync(), await db.PageSkills.CountAsync()));
+        }
+
+        [Fact]
+        public async Task ReplaceCard_MatchesPagesById_SoTheyCanBeReorderedAddedAndRemoved()
+        {
+            var saveId = Guid.NewGuid();
+            var (db, stored) = await Seed(saveId);
+            var repo = new SaveRepository(db);
+            var tracked = (await repo.GetWithCard(saveId))!;
+            var keptId = tracked.Card!.Pages.Single().Id;
+            var skills = SaveTestData.IdMapper.ToResponse(stored).SaveInfo!.SkillDetails;
+            var added = SaveTestData.CoverPage(skills);
+            added.Name = "New";
+            var kept = SaveTestData.CoverPage(skills, keptId);
+            kept.Name = "Renamed";
+            kept.IsPreview = true;
+            kept.Skills[0].Hidden = true;
+
+            repo.ReplaceCard(tracked, Incoming(saveId, skills, [added, kept]));
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var pages = (await repo.GetWithCard(saveId))!.Card!.Pages.OrderBy(p => p.Position).ToList();
+            Assert.Equal([(added.Id, "New", 0, false), (keptId, "Renamed", 1, true)], pages.Select(p => (p.Id, p.Name, p.Position, p.IsPreview)));
+            Assert.True(pages[1].Skills.Single(s => s.Position == 0).IsHidden);
+            Assert.Equal(10, await db.PageSkills.CountAsync());
+
+            tracked = (await repo.GetWithCard(saveId))!;
+            repo.ReplaceCard(tracked, Incoming(saveId, skills, [added]));
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            Assert.Equal([added.Id], (await repo.GetWithCard(saveId))!.Card!.Pages.Select(p => p.Id));
+            Assert.Equal(5, await db.PageSkills.CountAsync());
         }
     }
 }

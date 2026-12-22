@@ -1,6 +1,7 @@
 import React, { ComponentType, ReactElement } from "react"
 import { SkillOfType } from "features/cardCreator/types/SkillDetail"
 import { SkillType } from "features/cardCreator/types/SkillTypes"
+import { SkillDisplay } from "features/cardCreator/constants"
 import OffenseSinnerSkill from "features/cardCreator/components/card/sections/offenseSinnerSkill/OffenseSinnerSkill"
 import DefenseSinnerSkill from "features/cardCreator/components/card/sections/defenseSinnerSkill/DefenseSinnerSkill"
 import PassiveSinnerSkill from "features/cardCreator/components/card/sections/passiveSinnerSkill/PassiveSinnerSkill"
@@ -14,33 +15,32 @@ import InputMentalEffect from "features/cardCreator/components/inputTab/inputMen
 
 export interface SkillInputPageProps {
     index: number
-    collapsePage: () => void
 }
 
 export interface SkillView<K extends SkillType> {
-    renderCard(skill: SkillOfType<K>): ReactElement
+    renderCard(skill: SkillOfType<K>, display?: SkillDisplay): ReactElement
     InputPage: ComponentType<SkillInputPageProps>
 }
 
 export const SKILL_VIEWS = {
     OffenseSkill: {
-        renderCard: skill => <OffenseSinnerSkill offenseSkill={skill}/>,
+        renderCard: (skill, display) => <OffenseSinnerSkill offenseSkill={skill} display={display}/>,
         InputPage: InputOffenseSkillPage,
     },
     DefenseSkill: {
-        renderCard: skill => <DefenseSinnerSkill defenseSkill={skill}/>,
+        renderCard: (skill, display) => <DefenseSinnerSkill defenseSkill={skill} display={display}/>,
         InputPage: InputDefenseSkillPage,
     },
     PassiveSkill: {
-        renderCard: skill => <PassiveSinnerSkill passiveSkill={skill}/>,
+        renderCard: (skill, display) => <PassiveSinnerSkill passiveSkill={skill} display={display}/>,
         InputPage: InputPassivePage,
     },
     CustomEffect: {
-        renderCard: skill => <CustomSinnerEffect customEffect={skill}/>,
+        renderCard: (skill, display) => <CustomSinnerEffect customEffect={skill} display={display}/>,
         InputPage: InputCustomEffectPage,
     },
     MentalEffect: {
-        renderCard: skill => <MentalSinnerEffect mentalEffect={skill}/>,
+        renderCard: (skill, display) => <MentalSinnerEffect mentalEffect={skill} display={display}/>,
         InputPage: InputMentalEffect,
     },
 } satisfies { [K in SkillType]: SkillView<K> }

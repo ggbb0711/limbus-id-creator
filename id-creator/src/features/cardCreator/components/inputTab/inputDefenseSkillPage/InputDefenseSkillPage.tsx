@@ -14,7 +14,7 @@ import EffectEditorField from "features/cardCreator/components/shared/EffectEdit
 import { useSkillForm } from "features/cardCreator/hooks/useSkillForm";
 import { isCounter } from "features/cardCreator/utils/card/skillIcons";
 
-export default function InputDefenseSkillPage({ index, collapsePage }: { index: number, collapsePage: () => void }): ReactElement {
+export default function InputDefenseSkillPage({ index }: { index: number }): ReactElement {
     const { register, setValue, watch, actions, registerNumber, keyWordList, errors } = useSkillForm<IDefenseSkill>(index)
 
     const inputId = watch("inputId")
@@ -25,8 +25,7 @@ export default function InputDefenseSkillPage({ index, collapsePage }: { index: 
     const defenseType = watch("defenseType")
     const skillEffect = watch("skillEffect")
 
-    return <SkillPageShell className="input-defense-skill-page" style={{ background: `var(--${skillAffinity}-input-page)` }}
-        collapsePage={collapsePage} actions={actions}>
+    return <SkillPageShell className="input-defense-skill-page" style={{ background: `var(--${skillAffinity}-input-page)` }} actions={actions}>
         <AccordionSection title="Skill Affinity and Type">
             <div className="input-group-container">
                 <div className="input-container">

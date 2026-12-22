@@ -1,8 +1,7 @@
 import React, { ReactElement } from "react";
 import AccordionSection from "components/ui/accordionSection/AccordionSection";
 import { CARD_LAYOUTS, CARD_SIZE } from "features/cardCreator/constants";
-import { StatFieldsProps } from "features/cardCreator/editors/CardEditorDefinition";
-import { CardInfo } from "features/cardCreator/types/CardInfo";
+import { useOpenPage } from "features/cardCreator/hooks/useCardInfo";
 import "./CardStylingSection.css"
 
 interface SizeSliderProps {
@@ -25,26 +24,26 @@ function SizeSlider({ id, label, range, value, disabled, hint, onChange }: SizeS
     </div>
 }
 
-export default function CardStylingSection({ form }: Pick<StatFieldsProps<CardInfo>, "form">): ReactElement {
-    const { watch, setValue } = form
-    const layout = watch("cardLayout")
+export default function CardStylingSection(): ReactElement {
+    const [page, updatePage] = useOpenPage()
+    const layout = page.layout
     const isVertical = layout === "Vertical"
 
-    return <AccordionSection title="Card Styling">
+    return <AccordionSection title={`Page Config: ${page.name}`}>
         <div className="input-group-container">
             <p className="input-label" id="card-layout-label">Layout:</p>
             <div className="card-layout-options" role="radiogroup" aria-labelledby="card-layout-label">
                 {CARD_LAYOUTS.map(option =>
                     <label key={option} className="card-layout-option">
-                        <input type="radio" name="cardLayout" value={option} checked={layout === option} onChange={() => setValue("cardLayout", option)}/>
+                        <input type="radio" name="cardLayout" value={option} checked={layout === option} onChange={() => updatePage("layout", option)}/>
                         <span>{option}</span>
                     </label>
                 )}
             </div>
         </div>
-        <SizeSlider id="cardWidth" label="Card width:" range={CARD_SIZE.width} value={watch("cardWidth")} disabled={!isVertical}
-            hint="Width follows the skills in horizontal layout." onChange={(value) => setValue("cardWidth", value)}/>
-        <SizeSlider id="cardHeight" label="Card height:" range={CARD_SIZE.height} value={watch("cardHeight")} disabled={isVertical}
-            hint="Height follows the skills in vertical layout." onChange={(value) => setValue("cardHeight", value)}/>
+        <SizeSlider id="cardWidth" label="Card width:" range={CARD_SIZE.width} value={page.width} disabled={!isVertical}
+            hint="Width follows the skills in horizontal layout." onChange={(value) => updatePage("width", value)}/>
+        <SizeSlider id="cardHeight" label="Card height:" range={CARD_SIZE.height} value={page.height} disabled={isVertical}
+            hint="Height follows the skills in vertical layout." onChange={(value) => updatePage("height", value)}/>
     </AccordionSection>
 }

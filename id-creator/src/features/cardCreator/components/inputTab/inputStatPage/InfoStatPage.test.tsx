@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { filesize } from 'filesize'
 import { makeStore } from 'stores/AppStore'
@@ -20,7 +20,7 @@ function renderPage(editor: CardEditorDefinition, splashArt = '') {
     render(
         <Provider store={store}>
             <CardEditorContext.Provider value={editor}>
-                <InfoStatPage collapsePage={jest.fn()}/>
+                <InfoStatPage/>
             </CardEditorContext.Provider>
         </Provider>
     )
@@ -61,10 +61,23 @@ describe('InfoStatPage', () => {
         expect(other.selectInfo(store.getState()).title).toBe('')
     })
 
-    it.each([idEditor, egoEditor])('writes typed splash art values to the card for %s.type', (editor) => {
+    it.each([idEditor, egoEditor])('writes typed splash art values to the open page for %s.type', (editor) => {
         const store = renderPage(editor, 'data:image/webp;base64,AAAA')
         fireEvent.change(screen.getByRole('textbox', { name: 'Splash art scale' }), { target: { value: '2' } })
         fireEvent.change(screen.getByRole('textbox', { name: 'Splash art Y' }), { target: { value: '-35' } })
-        expect(editor.selectInfo(store.getState())).toMatchObject({ splashArtScale: 2, splashArtTranslation: { x: 0, y: -35 } })
+        expect(editor.selectOpenPage(store.getState())).toMatchObject({ splashArtScale: 2, splashArtTranslation: { x: 0, y: -35 } })
+    })
+
+    it('has no splash placement without a splash art', () => {
+        renderPage(idEditor)
+        expect(screen.queryByRole('textbox', { name: 'Splash art scale' })).not.toBeInTheDocument()
+    })
+
+    it('places the splash art on the open page only', () => {
+        const store = renderPage(idEditor, 'data:image/webp;base64,AAAA')
+        act(() => { store.dispatch(idEditor.pageActions.addPage()) })
+        fireEvent.change(screen.getByRole('textbox', { name: 'Splash art scale' }), { target: { value: '2' } })
+        const [first, second] = idEditor.selectInfo(store.getState()).pages
+        expect([first.splashArtScale, second.splashArtScale]).toEqual([1, 2])
     })
 })

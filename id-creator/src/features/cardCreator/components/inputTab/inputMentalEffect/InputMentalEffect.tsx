@@ -6,12 +6,12 @@ import SkillPageShell from "features/cardCreator/components/shared/SkillPageShel
 import EffectEditorField from "features/cardCreator/components/shared/EffectEditorField";
 import { useSkillForm } from "features/cardCreator/hooks/useSkillForm";
 
-export default function InputMentalEffect({ index, collapsePage }: { index: number, collapsePage: () => void }): ReactElement {
+export default function InputMentalEffect({ index }: { index: number }): ReactElement {
     const { register, setValue, watch, actions, keyWordList } = useSkillForm<IMentalEffect>(index)
     const inputId = watch("inputId")
     const effect = watch("effect")
 
-    return <SkillPageShell collapsePage={collapsePage} actions={actions}>
+    return <SkillPageShell actions={actions}>
         <AccordionSection title="Effect Info">
             <div className="input-group-container">
                 <div className="input-container">

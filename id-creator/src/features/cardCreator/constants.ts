@@ -43,6 +43,12 @@ export enum SaveLocation {
 export const CARD_LAYOUTS = ["Horizontal", "Vertical"] as const
 export type CardLayout = typeof CARD_LAYOUTS[number]
 
+export const SPLASH_ART_MODES = ["Beside", "Background", "Hidden"] as const
+export type SplashArtMode = typeof SPLASH_ART_MODES[number]
+
+export const MAX_PAGES = 6
+export const PAGE_NAME_MAX_LENGTH = 40
+
 export const CARD_SIZE = {
     width: { min: 900, max: 3200, step: 10 },
     height: { min: 700, max: 3000, step: 10 },
@@ -73,5 +79,7 @@ export const RARITIES: readonly IconOption[] = [1, 2, 3].map(rank => ({
 
 export enum DndItemType {
     CardSkill = "SinnerSkill",
-    SkillTab = "SkillTab",
+    PageTab = "PageTab",
 }
+
+export type SkillDisplay = "Full" | "Short" | "Preview"

@@ -1,7 +1,8 @@
 import React, { ReactElement, useState } from "react";
 import ResetIcon from "assets/icons/ResetIcon";
 import { SPLASH_ART_SCALE } from "features/cardCreator/constants";
-import { ISplashArtTranslation, createCardInfoBaseDefaults } from "features/cardCreator/types/ICardInfoBase";
+import { ISplashArtTranslation } from "features/cardCreator/types/ICardInfoBase";
+import { createPage } from "features/cardCreator/types/ICardPage";
 import { SplashTransform } from "./SinnerSplashArtRepositionInput";
 
 interface TransformFieldProps {
@@ -41,7 +42,7 @@ export default function SplashArtTransformFields({ scale, translation, onChange 
     const moveTo = (next: Partial<ISplashArtTranslation>) => onChange({ scale, translation: { ...translation, ...next } })
 
     function reset() {
-        const { splashArtScale, splashArtTranslation } = createCardInfoBaseDefaults()
+        const { splashArtScale, splashArtTranslation } = createPage([])
         onChange({ scale: splashArtScale, translation: splashArtTranslation })
     }
 

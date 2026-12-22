@@ -51,7 +51,7 @@ namespace Server.Tests.Features.Post.Service
             Assert.All(cards, card => Assert.Equal(SaveTestData.PreviewUrl, card.Preview!.Url));
             var idJson = JsonDocument.Parse(cards[1].SaveInfo).RootElement;
             Assert.Equal("Ishmael", idJson.GetProperty("name").GetString());
-            Assert.Equal("Vertical", idJson.GetProperty("cardLayout").GetString());
+            Assert.Equal("Vertical", idJson.GetProperty("pages")[0].GetProperty("layout").GetString());
             Assert.Equal(5, idJson.GetProperty("skillDetails").GetArrayLength());
             Assert.Equal("WAW", JsonDocument.Parse(cards[0].SaveInfo).RootElement.GetProperty("egoLevel").GetString());
         }

@@ -70,6 +70,6 @@ describe('useInfoForm', () => {
 
     it('does not share objects with the store', () => {
         const { result, info } = setup()
-        expect(result.current.getValues('splashArtTranslation')).not.toBe(info().splashArtTranslation)
+        expect(result.current.getValues('pages')).not.toBe(info().pages)
     })
 })

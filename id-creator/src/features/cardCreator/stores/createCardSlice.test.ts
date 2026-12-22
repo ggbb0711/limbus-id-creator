@@ -3,6 +3,8 @@ import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
 import { createOffenseSkill } from 'features/cardCreator/types/skills/offenseSkill/IOffenseSkill'
 import { createPassiveSkill } from 'features/cardCreator/types/skills/passiveSkill/IPassiveSkill'
 import { createCardReducers, createCardState } from './createCardSlice'
+import { createPage } from 'features/cardCreator/types/ICardPage'
+import { MAX_PAGES } from 'features/cardCreator/constants'
 import { SaveLocation } from 'features/cardCreator/constants'
 import { idEditor } from 'features/cardCreator/editors/idEditor'
 import { hashCard } from 'features/cardCreator/utils/save/hashCard'
@@ -72,21 +74,136 @@ describe('createCardReducers', () => {
         expect(ids(reducer(withSkills('a', 'b'), actions.deleteSkill('z')))).toEqual(['a', 'b'])
     })
 
-    it('moveSkill moves forward and backward', () => {
-        const big = createSlice({
-            name: 'big',
-            initialState: createCardState(createIdInfo()),
-            reducers: createCardReducers(createIdInfo, { maxSkills: 10 }),
-        })
-        const start = createCardState(createIdInfo({ skillDetails: ['a', 'b', 'c'].map(inputId => createOffenseSkill({ inputId })) }))
-        const forward = big.reducer(start, big.actions.moveSkill({ fromId: 'a', toId: 'c' }))
-        expect(forward.value.skillDetails.map(s => s.inputId)).toEqual(['b', 'c', 'a'])
-        const backward = big.reducer(start, big.actions.moveSkill({ fromId: 'c', toId: 'a' }))
-        expect(backward.value.skillDetails.map(s => s.inputId)).toEqual(['c', 'a', 'b'])
+    it('moveSkill leaves the list alone when an id is missing', () => {
+        const state = reducer(withSkills('a', 'b'), actions.moveSkill({ fromId: 'a', toId: 'z' }))
+        expect(pageOrder(state, 0)).toEqual(['a', 'b'])
+    })
+})
+
+const big = createSlice({
+    name: 'big',
+    initialState: createCardState(createIdInfo()),
+    reducers: createCardReducers(createIdInfo, { maxSkills: 10 }),
+})
+type State = ReturnType<typeof big.getInitialState>
+const pageOrder = (state: State, page: number) => state.value.pages[page].skills.map(skill => skill.skillId)
+const visible = (state: State, page: number) => state.value.pages[page].skills.filter(skill => !skill.hidden).map(skill => skill.skillId)
+const twoPages = (...skillIds: string[]) => {
+    const start = createCardState(createIdInfo({ skillDetails: skillIds.map(inputId => createOffenseSkill({ inputId })) }))
+    return big.reducer(start, big.actions.addPage())
+}
+const apply = (state: State, ...list: Parameters<typeof big.reducer>[1][]) => list.reduce(big.reducer, state)
+
+describe('pages', () => {
+    it('shortening a skill or every skill only changes the open page', () => {
+        const shortened = (state: State, page: number) => state.value.pages[page].skills.filter(skill => skill.shortened).map(skill => skill.skillId)
+        const one = big.reducer(twoPages('a', 'b'), big.actions.setSkillShortened({ skillId: 'a', shortened: true }))
+        expect([shortened(one, 0), shortened(one, 1)]).toEqual([[], ['a']])
+        const all = big.reducer(one, big.actions.setAllShortened(true))
+        expect([shortened(all, 0), shortened(all, 1)]).toEqual([[], ['a', 'b']])
+        const none = big.reducer(all, big.actions.setAllShortened(false))
+        expect(shortened(none, 1)).toEqual([])
     })
 
-    it('moveSkill leaves the list alone when an id is missing', () => {
-        expect(ids(reducer(withSkills('a', 'b'), actions.moveSkill({ fromId: 'a', toId: 'z' })))).toEqual(['a', 'b'])
+    it('a new page copies the open page settings and order with every skill visible, after the open page, and opens it', () => {
+        const start = createCardState(createIdInfo({ skillDetails: ['a', 'b'].map(inputId => createOffenseSkill({ inputId })) }))
+        const styled = apply(start,
+            big.actions.updatePage('layout', 'Vertical'),
+            big.actions.updatePage('width', 2000),
+            big.actions.moveSkill({ fromId: 'a', toId: 'b' }),
+            big.actions.setSkillHidden({ skillId: 'b', hidden: true }))
+        const state = big.reducer(styled, big.actions.addPage())
+        const [first, second] = state.value.pages
+        expect(second).toMatchObject({ name: 'Page 2', layout: 'Vertical', width: 2000 })
+        expect(second.id).not.toBe(first.id)
+        expect(pageOrder(state, 1)).toEqual(['b', 'a'])
+        expect(visible(state, 1)).toEqual(['b', 'a'])
+        expect(state.pageId).toBe(second.id)
+    })
+
+    it('adding a skill shows it on the open page and hides it on the others', () => {
+        const state = big.reducer(twoPages('a'), big.actions.addSkill(createPassiveSkill({ inputId: 'n' })))
+        expect(visible(state, 1)).toEqual(['a', 'n'])
+        expect(visible(state, 0)).toEqual(['a'])
+        expect(pageOrder(state, 0)).toEqual(['a', 'n'])
+    })
+
+    it('page settings only change the open page', () => {
+        const state = apply(twoPages('a'), big.actions.updatePage('height', 1500), big.actions.updatePage('splashArtScale', 2))
+        expect(state.value.pages[1]).toMatchObject({ height: 1500, splashArtScale: 2 })
+        expect(state.value.pages[0]).toMatchObject({ height: 1000, splashArtScale: 1 })
+    })
+
+    it('moving and hiding skills only change the open page', () => {
+        const state = apply(twoPages('a', 'b', 'c'),
+            big.actions.moveSkill({ fromId: 'a', toId: 'c' }),
+            big.actions.setSkillHidden({ skillId: 'b', hidden: true }))
+        expect(pageOrder(state, 1)).toEqual(['b', 'c', 'a'])
+        expect(visible(state, 1)).toEqual(['c', 'a'])
+        expect(visible(state, 0)).toEqual(['a', 'b', 'c'])
+        expect(ids(state)).toEqual(['a', 'b', 'c'])
+    })
+
+    it('moveSkill moves forward and backward on the open page', () => {
+        const start = createCardState(createIdInfo({ skillDetails: ['a', 'b', 'c'].map(inputId => createOffenseSkill({ inputId })) }))
+        expect(pageOrder(big.reducer(start, big.actions.moveSkill({ fromId: 'a', toId: 'c' })), 0)).toEqual(['b', 'c', 'a'])
+        expect(pageOrder(big.reducer(start, big.actions.moveSkill({ fromId: 'c', toId: 'a' })), 0)).toEqual(['c', 'a', 'b'])
+    })
+
+    it('deleting a skill removes it from every page', () => {
+        const state = big.reducer(twoPages('a', 'b'), big.actions.deleteSkill('a'))
+        expect(pageOrder(state, 0)).toEqual(['b'])
+        expect(pageOrder(state, 1)).toEqual(['b'])
+    })
+
+    it('changing a skill id keeps its place on every page', () => {
+        const state = big.reducer(twoPages('a', 'b'), big.actions.updateSkill({ index: 0, skill: createPassiveSkill({ inputId: 'p' }) }))
+        expect(pageOrder(state, 0)).toEqual(['p', 'b'])
+        expect(pageOrder(state, 1)).toEqual(['p', 'b'])
+    })
+
+    it(`stops adding pages at ${MAX_PAGES}`, () => {
+        let state = big.getInitialState()
+        for (let i = 0; i < MAX_PAGES + 2; i++) state = big.reducer(state, big.actions.addPage())
+        expect(state.value.pages).toHaveLength(MAX_PAGES)
+    })
+
+    it('keeps the last page and opens a neighbour when the open page is deleted', () => {
+        const state = twoPages('a')
+        const [first, second] = state.value.pages
+        const deleted = big.reducer(state, big.actions.deletePage(second.id))
+        expect(deleted.value.pages.map(page => page.id)).toEqual([first.id])
+        expect(deleted.pageId).toBe(first.id)
+        expect(big.reducer(deleted, big.actions.deletePage(first.id)).value.pages).toHaveLength(1)
+    })
+
+    it('deleting another page keeps the open page open', () => {
+        const state = twoPages('a')
+        const [first, second] = state.value.pages
+        expect(big.reducer(state, big.actions.deletePage(first.id)).pageId).toBe(second.id)
+    })
+
+    it.each([
+        ['  Cover  ', 'Cover'],
+        ['   ', 'Page 1'],
+        ['x'.repeat(50), 'x'.repeat(40)],
+    ])('renames a page from %j to %j', (name, expected) => {
+        const state = big.getInitialState()
+        const renamed = big.reducer(state, big.actions.renamePage({ pageId: state.value.pages[0].id, name }))
+        expect(renamed.value.pages[0].name).toBe(expected)
+    })
+
+    it('moves pages and ignores unknown page ids when selecting', () => {
+        const state = twoPages('a')
+        const [first, second] = state.value.pages
+        expect(big.reducer(state, big.actions.movePage({ fromId: second.id, toId: first.id })).value.pages.map(page => page.id)).toEqual([second.id, first.id])
+        expect(big.reducer(state, big.actions.selectPage('missing')).pageId).toBe(second.id)
+    })
+
+    it('loading a card opens its first page', () => {
+        const loaded = createIdInfo({ pages: [createPage([], { name: 'Loaded' })] })
+        const state = big.reducer(twoPages('a'), big.actions.loadInfo(loaded))
+        expect(state.pageId).toBeNull()
     })
 })
 

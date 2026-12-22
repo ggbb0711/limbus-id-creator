@@ -24,6 +24,8 @@ namespace Server.Features.SaveInfo
 
     public static class PageRules
     {
+        public const int MaxPages = 6;
+        public const int MaxNameLength = 40;
         public const int MinWidth = 900;
         public const int MaxWidth = 3200;
         public const int DefaultWidth = 1440;
@@ -32,6 +34,12 @@ namespace Server.Features.SaveInfo
         public const int DefaultHeight = 1000;
         public const double DefaultSplashScale = 1;
 
+        public static readonly string PageCountMessage = $"A card must have between 1 and {MaxPages} pages";
+        public static readonly string NameMessage = $"Page names must be 1 to {MaxNameLength} characters long";
+        public const string DuplicatePageIdMessage = "Every page must have a different id";
+        public const string UnknownSkillMessage = "A page can only show skills of its own card";
+        public const string DuplicatePageSkillMessage = "A page can list each skill only once";
+        public const string SplashArtModeMessage = "Splash art mode must be Beside, Background or Hidden";
         public const string LayoutMessage = "Card layout must be Horizontal or Vertical";
         public static readonly string WidthMessage = $"Card width must be between {MinWidth} and {MaxWidth}";
         public static readonly string HeightMessage = $"Card height must be between {MinHeight} and {MaxHeight}";

@@ -44,58 +44,72 @@ namespace Server.Tests.Features.SaveInfo
             new RequestMentalEffect { InputId = Guid.NewGuid(), Type = SkillType.MentalEffect, Name = "Panic", Effect = "calm" },
         ];
 
-        public static SavedInfoRequestDTO<SavedIDRequestDTO> IdRequest(Guid? id = null, List<SkillRequestBase>? skills = null) => new()
+        public static PageRequestDTO CoverPage(IEnumerable<SkillRequestBase> skills, Guid? id = null) => new()
         {
             Id = id ?? Guid.NewGuid(),
-            Name = "My ID",
+            Name = "Cover",
+            Layout = CardLayout.Vertical,
+            Width = 2000,
+            Height = 1200,
+            SplashArtScale = 1.5,
+            SplashArtTranslation = new SplashArtTranslationObj { X = 10, Y = 20 },
             PreviewImg = PreviewUrl,
-            SaveInfo = new SavedIDRequestDTO
-            {
-                Title = "LCD",
-                Name = "Ishmael",
-                SinnerColor = "#fff",
-                SplashArt = SplashUrl,
-                SinnerIcon = IconUrl,
-                SplashArtScale = 1.5,
-                SplashArtTranslation = new SplashArtTranslationObj { X = 10, Y = 20 },
-                HP = 150,
-                MinSpeed = 3,
-                MaxSpeed = 6,
-                StaggerResist = "60%",
-                DefenseLevel = 40,
-                SlashResistant = 1,
-                PierceResistant = 0.5,
-                BluntResistant = 2,
-                Rarity = "/Images/rarity/IDNumber3.webp",
-                Traits = [new TraitTagDTO { Value = "LCD", Crossed = true }, new TraitTagDTO { Value = "Sea" }],
-                CardLayout = CardLayout.Vertical,
-                CardWidth = 2000,
-                CardHeight = 1200,
-                SkillDetails = skills ?? Skills(),
-            },
+            Skills = [.. skills.Select(skill => new PageSkillRequestDTO { SkillId = skill.InputId })],
         };
 
-        public static SavedInfoRequestDTO<SavedEgoRequestDTO> EgoRequest(Guid? id = null) => new()
+        public static SavedInfoRequestDTO<SavedIDRequestDTO> IdRequest(Guid? id = null, List<SkillRequestBase>? skills = null, List<PageRequestDTO>? pages = null)
         {
-            Id = id ?? Guid.NewGuid(),
-            Name = "My EGO",
-            PreviewImg = PreviewUrl,
-            SaveInfo = new SavedEgoRequestDTO
+            var skillList = skills ?? Skills();
+            return new()
             {
-                Title = "Ego",
-                Name = "Hook",
-                SinnerColor = "#000",
-                SplashArt = "",
-                SinnerIcon = IconUrl,
-                SplashArtScale = 1,
-                SplashArtTranslation = new SplashArtTranslationObj(),
-                SanityCost = 20,
-                EgoLevel = "WAW",
-                SinCost = new SavedEgoRequestDTO.SinCostObj { Envy = 4 },
-                SinResistant = new SavedEgoRequestDTO.SinResistantObj { Wrath = 0.5, Lust = 2 },
-                SkillDetails = [new RequestOffenseSkill { InputId = Guid.NewGuid(), Type = SkillType.OffenseSkill, Name = "Awakening" }],
-            },
-        };
+                Id = id ?? Guid.NewGuid(),
+                Name = "My ID",
+                SaveInfo = new SavedIDRequestDTO
+                {
+                    Title = "LCD",
+                    Name = "Ishmael",
+                    SinnerColor = "#fff",
+                    SplashArt = SplashUrl,
+                    SinnerIcon = IconUrl,
+                    HP = 150,
+                    MinSpeed = 3,
+                    MaxSpeed = 6,
+                    StaggerResist = "60%",
+                    DefenseLevel = 40,
+                    SlashResistant = 1,
+                    PierceResistant = 0.5,
+                    BluntResistant = 2,
+                    Rarity = "/Images/rarity/IDNumber3.webp",
+                    Traits = [new TraitTagDTO { Value = "LCD", Crossed = true }, new TraitTagDTO { Value = "Sea" }],
+                    SkillDetails = skillList,
+                    Pages = pages ?? [CoverPage(skillList)],
+                },
+            };
+        }
+
+        public static SavedInfoRequestDTO<SavedEgoRequestDTO> EgoRequest(Guid? id = null)
+        {
+            var awakening = new RequestOffenseSkill { InputId = Guid.NewGuid(), Type = SkillType.OffenseSkill, Name = "Awakening" };
+            return new()
+            {
+                Id = id ?? Guid.NewGuid(),
+                Name = "My EGO",
+                SaveInfo = new SavedEgoRequestDTO
+                {
+                    Title = "Ego",
+                    Name = "Hook",
+                    SinnerColor = "#000",
+                    SplashArt = "",
+                    SinnerIcon = IconUrl,
+                    SanityCost = 20,
+                    EgoLevel = "WAW",
+                    SinCost = new SavedEgoRequestDTO.SinCostObj { Envy = 4 },
+                    SinResistant = new SavedEgoRequestDTO.SinResistantObj { Wrath = 0.5, Lust = 2 },
+                    SkillDetails = [awakening],
+                    Pages = [new PageRequestDTO { Id = Guid.NewGuid(), PreviewImg = PreviewUrl, HideSinCost = true, Skills = [new PageSkillRequestDTO { SkillId = awakening.InputId, Shortened = true }] }],
+                },
+            };
+        }
 
         public static Save StoredSave(Save save, Guid userId)
         {

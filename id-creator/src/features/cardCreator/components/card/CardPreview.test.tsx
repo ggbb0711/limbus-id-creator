@@ -1,5 +1,5 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { makeStore } from 'stores/AppStore'
 import CardEditorContext from 'features/cardCreator/editors/CardEditorContext'
@@ -57,7 +57,8 @@ describe('CardPreview', () => {
 
     it.each([idEditor, egoEditor])('sizes a horizontal card by its height for %s.type', (editor) => {
         const store = makeStore()
-        store.dispatch(editor.setInfo({ ...editor.selectInfo(store.getState()), cardHeight: 1200, cardWidth: 3000 }))
+        store.dispatch(editor.pageActions.updatePage('height', 1200))
+        store.dispatch(editor.pageActions.updatePage('width', 3000))
         const { container } = renderPreview(editor, store)
         const card = container.querySelector('.Card') as HTMLElement
         expect(card).toHaveClass('horizontal')
@@ -68,7 +69,8 @@ describe('CardPreview', () => {
 
     it.each([idEditor, egoEditor])('sizes a vertical card by its width and moves the sinner icon for %s.type', (editor) => {
         const store = makeStore()
-        store.dispatch(editor.setInfo({ ...editor.selectInfo(store.getState()), cardLayout: 'Vertical', cardHeight: 1200, cardWidth: 3000 }))
+        store.dispatch(editor.pageActions.updatePage('layout', 'Vertical'))
+        store.dispatch(editor.pageActions.updatePage('width', 3000))
         const { container } = renderPreview(editor, store)
         const card = container.querySelector('.Card') as HTMLElement
         expect(card).toHaveClass('vertical')
@@ -77,5 +79,21 @@ describe('CardPreview', () => {
         expect(container.querySelector('.Card > .sinner-icon-background')).toBeNull()
         expect(container.querySelector('.vertical-sinner-icon')).toBeInTheDocument()
         expect(container.querySelector('.skill-detail-container')).toHaveClass('vertical')
+    })
+
+    it('draws only the skills shown on the open page, in its order', () => {
+        const store = makeStore()
+        const labels = (container: HTMLElement) => Array.from(container.querySelectorAll('.skill-detail-container .skill-label'), label => label.textContent)
+        const { container } = renderPreview(idEditor, store)
+        const [first, second, ...rest] = labels(container)
+        const [a, b] = idEditor.selectInfo(store.getState()).skillDetails.map(skill => skill.inputId)
+        act(() => {
+            store.dispatch(idEditor.pageActions.addPage())
+            store.dispatch(idEditor.skillActions.moveSkill({ fromId: b, toId: a }))
+            store.dispatch(idEditor.skillActions.setSkillHidden({ skillId: a, hidden: true }))
+        })
+        expect(labels(container)).toEqual([second, ...rest])
+        act(() => { store.dispatch(idEditor.pageActions.selectPage(idEditor.selectInfo(store.getState()).pages[0].id)) })
+        expect(labels(container)).toEqual([first, second, ...rest])
     })
 })

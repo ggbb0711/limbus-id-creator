@@ -63,7 +63,7 @@ namespace Server.Features.SaveInfo.Repository
         {
             foreach (var page in incoming)
             {
-                var existing = card.Pages.FirstOrDefault(p => p.Position == page.Position);
+                var existing = card.Pages.FirstOrDefault(p => p.Id == page.Id);
                 if (existing == null)
                 {
                     card.Pages.Add(page);
@@ -71,6 +71,7 @@ namespace Server.Features.SaveInfo.Repository
                     continue;
                 }
                 existing.Name = page.Name;
+                existing.Position = page.Position;
                 existing.Preview = page.Preview;
                 existing.PreviewId = page.PreviewId;
                 existing.Layout = page.Layout;
@@ -83,9 +84,10 @@ namespace Server.Features.SaveInfo.Repository
                 existing.HideStats = page.HideStats;
                 existing.HideSinCost = page.HideSinCost;
                 existing.HideSinResistance = page.HideSinResistance;
+                existing.IsPreview = page.IsPreview;
                 SyncPageSkills(existing, page.Skills);
             }
-            foreach (var removed in card.Pages.Where(p => incoming.All(page => page.Position != p.Position)).ToList())
+            foreach (var removed in card.Pages.Where(p => incoming.All(page => page.Id != p.Id)).ToList())
             {
                 card.Pages.Remove(removed);
                 _ctx.Remove(removed);

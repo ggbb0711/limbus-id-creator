@@ -34,7 +34,7 @@ export const PostApi = BaseApi.injectEndpoints({
                 body,
             }),
             transformResponse: unwrapData<IPost>,
-            invalidatesTags: ['Posts', 'SaveIDInfo', 'SaveEGOInfo'],
+            invalidatesTags: ['Posts', 'Save'],
         }),
 
         updatePost: builder.mutation<IPost, { id: string, body: IUpdatePostBody }>({
@@ -44,7 +44,7 @@ export const PostApi = BaseApi.injectEndpoints({
                 body,
             }),
             transformResponse: unwrapData<IPost>,
-            invalidatesTags: (result, error, { id }) => [{ type: 'Post', id }, 'Posts', 'SaveIDInfo', 'SaveEGOInfo'],
+            invalidatesTags: (result, error, { id }) => [{ type: 'Post', id }, 'Posts', 'Save'],
         }),
 
         deletePost: builder.mutation<string, string>({
@@ -53,7 +53,7 @@ export const PostApi = BaseApi.injectEndpoints({
                 method: 'DELETE',
             }),
             transformResponse: unwrapData<string>,
-            invalidatesTags: (result, error, id) => [{ type: 'Post', id }, 'Posts', 'SaveIDInfo', 'SaveEGOInfo'],
+            invalidatesTags: (result, error, id) => [{ type: 'Post', id }, 'Posts', 'Save'],
         }),
     }),
 })

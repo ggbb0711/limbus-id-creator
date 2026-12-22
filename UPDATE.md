@@ -35,7 +35,9 @@ See [data-model.md](docs/update-2.0/data-model.md).
     - [x] Users already over 50 saves keep and edit them, but cannot create new ones until under 50
 - [x] Raise `ImageUploadRules.MaxUnclaimedPerUser` from 50 to 100
 - [x] Entity standards: EF Core 10, `TimestampedEntity` on every table, UTC `timestamp with time zone`, plural tables, configuration classes instead of attributes, no lazy loading
-    - [ ] Rehearse `EntityStandards` with `SaveTables` on `MigrationRehearsalConnection` and time the time zone change on the large tables
+    - [x] Local rehearsal of `RepairKeys`, `SaveTables` and `EntityStandards`, up, down and up, from a clean and from a drifted schema
+    - [ ] Batch the save copy in `SaveTables`: on a production copy it ran 99 minutes and the connection was reset
+    - [ ] Rehearse all three on a fresh production branch, compare counts with the baseline, and time the time zone change on the large tables
 - [ ] Migration
     - [x] Copy every save into one page with its current layout, size and splash position
     - [ ] Move `data:` images in effect text to S3, including custom keywords
@@ -49,26 +51,30 @@ See [data-model.md](docs/update-2.0/data-model.md).
 
 See [editor.md](docs/update-2.0/editor.md).
 
-- [ ] Follow the new ui design of the card in the figma folder
-    - [ ] Top toolbar, left panel (General & Stats, Skills, Page Config), right skill panel
-    - [ ] Show or hide each side panel
-    - [ ] Page tabs at the bottom: add, switch, rename, delete, drag to reorder
-- [ ] Skills come from the shared pool; position and hidden status are per page
-- [ ] Skill grid with show/hide and delete per skill, add menu, skill search by name across every type
-- [ ] Page visibility and "Move to" in the skill panel and menu, drag and drop with keyboard alternatives
-- [ ] One preview per page on save, unchanged pages skipped; download this page or all pages
-- [ ] Mobile layout: panels as drawers
+- [x] Follow the new ui design of the card in the figma folder (layout A)
+    - [x] Top toolbar, left panel (General & Stats, Skills, Page Config), right skill panel
+    - [x] Show or hide each side panel
+    - [x] Page tabs at the bottom: add, switch, rename, delete, drag to reorder
+- [x] Skills come from the shared pool; position and hidden status are per page
+- [x] Skill grid with show/hide and delete per skill, add menu, skill search by name across every type
+- [x] Page visibility and "Move to" in the skill panel and menu, drag and drop with keyboard alternatives
+    - [x] Show/hide on the open page and "Move to" in the skill form and menu; move up, move down and move to as keyboard alternatives
+    - [x] List the pages a skill is seen on in the skill panel
+- [x] One preview per page on save, unchanged pages skipped
+- [x] Download this page or all pages
+- [x] Mobile layout: panels as drawers
 - [ ] Verify the icon has a fixed size and does not take up the whole thing in the vertical layout
 
 ## Phase 3: page display options and shortened skills
 
 See [editor.md](docs/update-2.0/editor.md).
 
-- [ ] All page settings scoped to the open page: layout, width, height
-- [ ] Splash art beside, as background, or hidden, with position and zoom per page
-- [ ] Show/hide stat card (ID), sin cost and sin resistances (EGO)
-- [ ] Shortened skills in both layouts: title, sin affinity, coins with coin type; passives and effects by title
-- [ ] "Shorten all" and "Show all in full" for the open page
+- [x] All page settings scoped to the open page: layout, width, height
+- [x] Splash art beside, as background, or hidden, with position and zoom per page
+- [x] Show/hide stat card (ID), sin cost and sin resistances (EGO)
+- [x] Shortened skills in both layouts: title, sin affinity, coins with coin type; passives and effects by title
+- [x] "Shorten all" and "Show all in full" for the open page
+- [x] Preview page: active skills as tiles (label, frame, coins, title) and passives by title and label, with the stats; tiles and passives side by side 50/50 in vertical layout, stacked in horizontal layout, for IDs and EGOs
 
 ## Phase 4: share links and posting
 

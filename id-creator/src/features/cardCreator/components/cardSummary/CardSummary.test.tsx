@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import CardSummary from './CardSummary'
 import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
 import { createEgoInfo } from 'features/cardCreator/types/IEgoInfo'
+import { createPage } from 'features/cardCreator/types/ICardPage'
 import { createOffenseSkill } from 'features/cardCreator/types/skills/offenseSkill/IOffenseSkill'
 import { createPassiveSkill } from 'features/cardCreator/types/skills/passiveSkill/IPassiveSkill'
 import { createMentalEffect } from 'features/cardCreator/types/skills/mentalEffect/IMentalEffect'
@@ -85,7 +86,7 @@ describe('CardSummary', () => {
     })
 
     it('shows the ego splash art in a circle framed like the editor', () => {
-        const info = createEgoInfo({ title: 'E.G.O', name: 'Faust', splashArt: 'https://example.com/ego.webp', splashArtScale: 1.5, splashArtTranslation: { x: 12, y: -8 } })
+        const info = createEgoInfo({ title: 'E.G.O', name: 'Faust', splashArt: 'https://example.com/ego.webp', pages: [createPage([], { splashArtScale: 1.5, splashArtTranslation: { x: 12, y: -8 } })] })
         const { container } = render(<CardSummary card={{ type: 'Ego', info }}/>)
         const image = container.querySelector('.card-summary-ego-circle .egoSplashArtImg')
 

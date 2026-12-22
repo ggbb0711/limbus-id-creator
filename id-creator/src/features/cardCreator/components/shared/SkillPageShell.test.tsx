@@ -8,9 +8,18 @@ jest.mock('features/cardCreator/components/skillActionsMenu/SkillActionsMenu', (
 }))
 
 function setup() {
-    const collapsePage = jest.fn()
     const actions: SkillActionsProps = {
         type: 'DefenseSkill',
+        pageName: 'Page 1',
+        shownOn: [{ id: 'p1', name: 'Page 1' }],
+        onOpenPage: jest.fn(),
+        shortened: false,
+        onSetShortened: jest.fn(),
+        hidden: false,
+        onSetHidden: jest.fn(),
+        position: 1,
+        positions: 3,
+        onMoveTo: jest.fn(),
         canMoveUp: false,
         canMoveDown: true,
         onChangeType: jest.fn(),
@@ -18,11 +27,11 @@ function setup() {
         onDelete: jest.fn(),
     }
     const { container } = render(
-        <SkillPageShell className="extra" collapsePage={collapsePage} actions={actions}>
+        <SkillPageShell className="extra" actions={actions}>
             <p>child field</p>
         </SkillPageShell>
     )
-    return { collapsePage, container }
+    return { container, actions }
 }
 
 describe('SkillPageShell', () => {
@@ -47,9 +56,21 @@ describe('SkillPageShell', () => {
         expect(screen.queryByText(/Delete the skill/)).not.toBeInTheDocument()
     })
 
-    it('collapses the page', () => {
-        const { collapsePage } = setup()
-        fireEvent.click(screen.getByRole('button', { name: 'Collapse the input page' }))
-        expect(collapsePage).toHaveBeenCalled()
+    it('shortens the skill on the open page', () => {
+        const { actions } = setup()
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Shorten on Page 1' }))
+        expect(actions.onSetShortened).toHaveBeenCalledWith(true)
+    })
+
+    it('opens a page the skill is seen on', () => {
+        const { actions } = setup()
+        fireEvent.click(screen.getByRole('button', { name: 'Page 1' }))
+        expect(actions.onOpenPage).toHaveBeenCalledWith('p1')
+    })
+
+    it('shows and hides the skill on the open page', () => {
+        const { actions } = setup()
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Show on Page 1' }))
+        expect(actions.onSetHidden).toHaveBeenCalledWith(true)
     })
 })

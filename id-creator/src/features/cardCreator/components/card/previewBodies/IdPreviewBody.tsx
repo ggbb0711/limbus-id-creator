@@ -11,7 +11,9 @@ export default function IdPreviewBody({ info, skills }: PreviewBodyProps<IIdInfo
     const splashArt = <div className="splashArt-container">
         <SplashArt variant="id" splashArt={info.splashArt} splashArtScale={info.splashArtScale} splashArtTranslation={info.splashArtTranslation}/>
     </div>
-    const stats = <SinnerStats minSpeed={info.minSpeed} maxSpeed={info.maxSpeed} hp={info.hp} staggerResist={info.staggerResist} defenseLevel={info.defenseLevel} slashResistant={info.slashResistant} pierceResistant={info.pierceResistant} bluntResistant={info.bluntResistant} sinnerColor={info.sinnerColor}/>
+    const splashMode = info.splashArt ? info.splashArtMode : "Hidden"
+    const background = splashMode === "Background" && <div className="card-splash-background">{splashArt}</div>
+    const stats = !info.hideStats && <SinnerStats minSpeed={info.minSpeed} maxSpeed={info.maxSpeed} hp={info.hp} staggerResist={info.staggerResist} defenseLevel={info.defenseLevel} slashResistant={info.slashResistant} pierceResistant={info.pierceResistant} bluntResistant={info.bluntResistant} sinnerColor={info.sinnerColor}/>
 
     if (info.cardLayout === "Vertical") {
         const verticalHeader = <div className="vertical-header-block">
@@ -19,7 +21,8 @@ export default function IdPreviewBody({ info, skills }: PreviewBodyProps<IIdInfo
             {header}
         </div>
         return <>
-            {info.splashArt
+            {background}
+            {splashMode === "Beside"
                 ? <div className="vertical-splash">
                     {splashArt}
                     <div className="vertical-header">{verticalHeader}</div>
@@ -33,7 +36,8 @@ export default function IdPreviewBody({ info, skills }: PreviewBodyProps<IIdInfo
     }
 
     return <>
-        {info.splashArt && splashArt}
+        {background}
+        {splashMode === "Beside" && splashArt}
         <div className="content-container">
             <div>{header}</div>
             <div className="skill-area">{skills}</div>

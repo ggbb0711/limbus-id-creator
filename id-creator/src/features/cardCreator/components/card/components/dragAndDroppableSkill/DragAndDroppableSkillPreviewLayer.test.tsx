@@ -41,11 +41,4 @@ describe('DragAndDroppableSkillPreviewLayer', () => {
         render(<DragAndDroppableSkillPreviewLayer/>)
         expect(screen.getByText('card skill preview')).toBeInTheDocument()
     })
-
-    it('shows the tab icon while dragging a sidebar tab', () => {
-        dragging(DndItemType.SkillTab)
-        render(<DragAndDroppableSkillPreviewLayer/>)
-        expect(screen.queryByText('card skill preview')).not.toBeInTheDocument()
-        expect(screen.getByAltText('Offense skill')).toBeInTheDocument()
-    })
 })

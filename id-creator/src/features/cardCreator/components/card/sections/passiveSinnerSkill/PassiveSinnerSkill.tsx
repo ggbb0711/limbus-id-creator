@@ -1,5 +1,5 @@
 import React, { ReactElement, forwardRef } from "react";
-import { SinRecord } from "features/cardCreator/constants";
+import { SinRecord, SkillDisplay } from "features/cardCreator/constants";
 import "../SinnerSkill.css"
 import "./PassiveSinnerSkill.css"
 import { IPassiveSkill } from "features/cardCreator/types/skills/passiveSkill/IPassiveSkill";
@@ -23,7 +23,7 @@ function RequirementRow({ label, requirements }: { label: string, requirements: 
     </div>
 }
 
-const PassiveSinnerSkill = forwardRef<HTMLDivElement, { passiveSkill: IPassiveSkill }>(({ passiveSkill }, ref) => {
+const PassiveSinnerSkill = forwardRef<HTMLDivElement, { passiveSkill: IPassiveSkill, display?: SkillDisplay }>(({ passiveSkill, display = "Full" }, ref) => {
     const {
         skillLabel,
         name,
@@ -31,6 +31,22 @@ const PassiveSinnerSkill = forwardRef<HTMLDivElement, { passiveSkill: IPassiveSk
         reqOwn,
         reqRes
     } = passiveSkill;
+    if (display === "Preview") return (
+        <div className="preview-passive" ref={ref}>
+            <div className="active-skill-title passive-skill-title">
+                <SkillTitle skillAffinity={"None"} skillTitle={name} />
+            </div>
+            <p className="skill-label">{skillLabel}</p>
+        </div>
+    );
+    if (display === "Short") return (
+        <div className="skill-section-container short-skill" ref={ref}>
+            <p className="skill-label">{skillLabel}</p>
+            <div className="active-skill-title passive-skill-title">
+                <SkillTitle skillAffinity={"None"} skillTitle={name} />
+            </div>
+        </div>
+    );
     return (
         <div className="skill-section-container" ref={ref}>
             <p className="skill-label">{skillLabel}</p>

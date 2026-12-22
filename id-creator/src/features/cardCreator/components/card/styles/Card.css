@@ -146,6 +146,41 @@
     align-items: flex-start;
 }
 
-.ego-vertical-row .skill-detail-container{
+.ego-vertical-row .skill-detail-container,
+.ego-vertical-row .preview-skill-container,
+.ego-skill-area .preview-skill-container{
     flex: 1;
+}
+
+.ego-vertical-row .preview-skill-container{
+    min-width: 0;
+}
+
+.page-capture-host{
+    position: fixed;
+    top: 0;
+    left: -100000px;
+    pointer-events: none;
+}
+
+.card-splash-background{
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    opacity: .4;
+    pointer-events: none;
+}
+
+.card-splash-background .sinner-splash-art-container,
+.card-splash-background .ego-splash-art,
+.card-splash-background .splashArt-container{
+    position: absolute;
+    inset: 0;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.card-splash-background ~ *{
+    position: relative;
 }

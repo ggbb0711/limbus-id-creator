@@ -11,13 +11,19 @@ export default function EgoPreviewBody({ info, skills }: PreviewBodyProps<IEgoIn
     const header = <EgoHeader title={info.title} name={info.name} egoLevel={info.egoLevel} sanityCost={info.sanityCost} sinnerColor={info.sinnerColor}/>
     const splashArt = <SplashArt variant="ego" splashArt={info.splashArt} splashArtScale={info.splashArtScale} splashArtTranslation={info.splashArtTranslation}/>
 
+    const splashMode = info.splashArt ? info.splashArtMode : "Hidden"
+    const background = splashMode === "Background" && <div className="card-splash-background">{splashArt}</div>
+    const sinCost = !info.hideSinCost && <SinCost sinCost={info.sinCost}/>
+    const sinResistant = !info.hideSinResistance && <SinResistant sinResistant={info.sinResistant}/>
+
     if (info.cardLayout === "Vertical") {
         const verticalHeader = <div className="vertical-header-block">
             {info.sinnerIcon && <img className="vertical-sinner-icon" src={staticImageUrl(info.sinnerIcon)} alt="" />}
             {header}
         </div>
         return <>
-            {info.splashArt
+            {background}
+            {splashMode === "Beside"
                 ? <div className="ego-vertical-top">
                     {splashArt}
                     <div className="vertical-header">{verticalHeader}</div>
@@ -26,15 +32,16 @@ export default function EgoPreviewBody({ info, skills }: PreviewBodyProps<IEgoIn
             <div className="vertical-body">
                 <div className="ego-vertical-row">
                     {skills}
-                    <SinCost sinCost={info.sinCost}/>
+                    {sinCost}
                 </div>
-                <SinResistant sinResistant={info.sinResistant}/>
+                {sinResistant}
             </div>
         </>
     }
 
     return <>
-        {info.splashArt &&
+        {background}
+        {splashMode === "Beside" &&
             <div className="ego-splash-art-container">
                 {splashArt}
             </div>
@@ -43,9 +50,9 @@ export default function EgoPreviewBody({ info, skills }: PreviewBodyProps<IEgoIn
             <div>{header}</div>
             <div className="skill-area ego-skill-area">
                 {skills}
-                <SinCost sinCost={info.sinCost}/>
+                {sinCost}
             </div>
-            <SinResistant sinResistant={info.sinResistant}/>
+            {sinResistant}
         </div>
     </>
 }

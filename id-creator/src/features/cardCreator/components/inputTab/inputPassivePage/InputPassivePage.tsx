@@ -8,12 +8,12 @@ import SinNumberInputs from "features/cardCreator/components/shared/SinNumberInp
 import EffectEditorField from "features/cardCreator/components/shared/EffectEditorField";
 import { useSkillForm } from "features/cardCreator/hooks/useSkillForm";
 
-export default function InputPassivePage({ index, collapsePage }: { index: number, collapsePage: () => void }): ReactElement {
+export default function InputPassivePage({ index }: { index: number }): ReactElement {
     const { register, setValue, watch, actions, registerNumber, keyWordList } = useSkillForm<IPassiveSkill>(index)
     const inputId = watch("inputId")
     const skillEffect = watch("skillEffect")
 
-    return <SkillPageShell className="input-passive-page" collapsePage={collapsePage} actions={actions}>
+    return <SkillPageShell className="input-passive-page" actions={actions}>
         <AccordionSection title="Passive Requirements">
             <p className="input-label">Sin Own</p>
             <SinNumberInputs<IPassiveSkill> field="reqOwn" registerNumber={registerNumber} idSuffix={`own_${inputId}`} containerClassName="center-element-vertically"/>

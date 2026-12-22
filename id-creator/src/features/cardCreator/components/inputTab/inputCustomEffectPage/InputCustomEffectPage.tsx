@@ -10,14 +10,14 @@ import { useSkillForm } from "features/cardCreator/hooks/useSkillForm";
 import ColorPicker from "features/cardCreator/components/colorPicker/ColorPicker";
 import { CUSTOM_EFFECT_COLOR_GROUPS } from "features/cardCreator/components/colorPicker/ColorPresets";
 
-export default function InputCustomEffectPage({ index, collapsePage }: { index: number, collapsePage: () => void }): ReactElement {
+export default function InputCustomEffectPage({ index }: { index: number }): ReactElement {
     const { register, setValue, watch, actions, keyWordList } = useSkillForm<ICustomEffect>(index)
     const inputId = watch("inputId")
     const effectColor = watch("effectColor")
     const customImg = watch("customImg")
     const effect = watch("effect")
 
-    return <SkillPageShell collapsePage={collapsePage} actions={actions}>
+    return <SkillPageShell actions={actions}>
         <AccordionSection title="Effect Style">
             <div className="input-group-container">
                 <div className="input-container">

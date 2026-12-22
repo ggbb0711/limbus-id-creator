@@ -21,6 +21,7 @@ namespace Server.Shared.Model
         public bool HideStats { get; set; }
         public bool HideSinCost { get; set; }
         public bool HideSinResistance { get; set; }
+        public bool IsPreview { get; set; }
         public ICollection<PageSkill> Skills { get; set; } = [];
     }
 }

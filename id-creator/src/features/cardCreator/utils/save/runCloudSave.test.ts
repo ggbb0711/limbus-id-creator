@@ -10,7 +10,9 @@ import { PrepareOptions } from 'features/cardCreator/utils/save/prepareCloudSave
 import { makeStore } from 'stores/AppStore'
 import { setCredentials } from 'stores/slices/AuthSlice'
 import { ImageUploadError } from 'utils/image/uploadImages'
-import { overwriteAnyway, registerCaptureTarget, requestRename, requestSave, retrySaveJob } from './runCloudSave'
+import { clearPreviewCache, overwriteAnyway, registerCaptureTarget, requestRename, requestSave, retrySaveJob } from './runCloudSave'
+import { PagePreview } from 'features/cardCreator/utils/save/prepareCloudSave'
+import { UploadedImage } from 'utils/image/uploadImages'
 
 const mockThumbnail = jest.fn()
 const mockPrepare = jest.fn()
@@ -20,8 +22,8 @@ const mockRename = jest.fn()
 
 jest.mock('utils/reportError', () => ({ reportError: jest.fn() }))
 jest.mock('features/cardCreator/utils/save/prepareCloudSave', () => ({
-    createThumbnail: (...args: unknown[]) => mockThumbnail(...args),
     prepareCloudSave: (...args: unknown[]) => mockPrepare(...args),
+    previewKey: (hash: string) => `preview:${hash}`,
 }))
 
 jest.mock('features/cardCreator/api/SaveInfoApi', () => {
@@ -53,7 +55,8 @@ let unregister: () => void
 
 describe('runCloudSave', () => {
     beforeEach(() => {
-        unregister = registerCaptureTarget('ID', { current: document.createElement('div') })
+        clearPreviewCache()
+        unregister = registerCaptureTarget('ID', pageId => mockThumbnail(pageId))
         mockThumbnail.mockReset().mockResolvedValue(new Blob(['thumb']))
         mockPrepare.mockReset().mockImplementation(async (save: ISaveFile<CardInfo>) => save)
         mockCreate.mockReset().mockImplementation(savedResponse('2026-01-01T00:00:00.001Z'))
@@ -110,7 +113,7 @@ describe('runCloudSave', () => {
 
         expect(mockThumbnail).toHaveBeenCalledTimes(1)
         expect(mockPrepare).toHaveBeenCalledTimes(2)
-        const [first, second] = mockPrepare.mock.calls as [ISaveFile<CardInfo>, Blob, unknown, PrepareOptions][]
+        const [first, second] = mockPrepare.mock.calls as [ISaveFile<CardInfo>, PagePreview[], unknown, PrepareOptions][]
         expect(second[3].uploadCache).toBe(first[3].uploadCache)
         expect(mockUpdate.mock.calls[0][0].save.saveInfo.title).toBe('Original')
     })
@@ -136,7 +139,7 @@ describe('runCloudSave', () => {
 
         expect(mockThumbnail).toHaveBeenCalledTimes(1)
         expect(mockPrepare).toHaveBeenCalledTimes(2)
-        const [first, second] = mockPrepare.mock.calls as [ISaveFile<CardInfo>, Blob, unknown, PrepareOptions][]
+        const [first, second] = mockPrepare.mock.calls as [ISaveFile<CardInfo>, PagePreview[], unknown, PrepareOptions][]
         expect(second[3].uploadCache).not.toBe(first[3].uploadCache)
         expect(second[3].uploadCache).toEqual({})
         expect(store.getState().saveJobs.jobs).toEqual([])
@@ -283,5 +286,56 @@ describe('runCloudSave', () => {
         expect((await savesTable('ID').get('l1'))?.saveInfo.title).toBe('Original')
         expect(idEditor.selectActiveSave(store.getState(), SaveLocation.Local)).toMatchObject({ id: 'l1', name: 'Local' })
         expect(store.getState().saveJobs.jobs).toEqual([])
+    })
+
+    describe('page previews', () => {
+        const withTwoPages = () => {
+            const store = setup()
+            store.dispatch(idEditor.pageActions.addPage())
+            return store
+        }
+        const cacheUploads = () => mockPrepare.mockImplementation(async (save: ISaveFile<CardInfo>, previews: PagePreview[], _: unknown, options: PrepareOptions) => {
+            previews.forEach(preview => { (options.uploadCache as Record<string, UploadedImage>)[`preview:${preview.hash}`] = { url: `https://s3/${preview.hash}.webp`, fileId: preview.hash } })
+            return save
+        })
+
+        it('renders every page of the card', async () => {
+            const store = withTwoPages()
+            await store.dispatch(cloudSave())
+            const pageIds = idEditor.selectInfo(store.getState()).pages.map(page => page.id)
+            expect(mockThumbnail.mock.calls.map(([pageId]) => pageId)).toEqual(pageIds)
+            const previews = mockPrepare.mock.calls[0][1] as PagePreview[]
+            expect(previews.map(preview => preview.pageId)).toEqual(pageIds)
+        })
+
+        it('does not render or upload again pages that have not changed since the last save', async () => {
+            const store = withTwoPages()
+            cacheUploads()
+            await store.dispatch(cloudSave())
+            mockThumbnail.mockClear()
+            store.dispatch(idEditor.pageActions.updatePage('height', 1500))
+
+            await store.dispatch(cloudSave())
+
+            const changedPage = idEditor.selectOpenPage(store.getState()).id
+            expect(mockThumbnail.mock.calls).toEqual([[changedPage]])
+            const previews = mockPrepare.mock.calls[1][1] as PagePreview[]
+            expect(previews.filter(preview => preview.blob).map(preview => preview.pageId)).toEqual([changedPage])
+        })
+
+        it('renders every page again after the server lost an uploaded image', async () => {
+            const store = withTwoPages()
+            cacheUploads()
+            await store.dispatch(cloudSave())
+            mockUpdate.mockRejectedValueOnce({ status: 400, data: { errorCode: 'IMAGE_NOT_UPLOADED' } })
+            store.dispatch(idEditor.pageActions.updatePage('height', 1500))
+            await store.dispatch(cloudSave())
+            mockThumbnail.mockClear()
+
+            await store.dispatch(retrySaveJob(store.getState().saveJobs.jobs[0].id))
+
+            expect(mockThumbnail).toHaveBeenCalledTimes(2)
+            expect(store.getState().saveJobs.jobs).toEqual([])
+        })
     })
 })

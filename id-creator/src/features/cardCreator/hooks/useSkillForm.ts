@@ -27,7 +27,7 @@ export function useSkillForm<T extends SkillDetail>(index: number): UseSkillForm
 
     const form = useForm<T>({ defaultValues: structuredClone(skill) as DefaultValues<T>, mode: "onChange" })
 
-    useEffect(() => { form.reset(structuredClone(skill) as DefaultValues<T>) }, [skill.inputId])
+    useEffect(() => { form.reset(structuredClone(skill) as DefaultValues<T>) }, [skill.inputId, skill.type])
 
     useEffect(() => {
         const sub = form.watch((values) => {
@@ -36,7 +36,7 @@ export function useSkillForm<T extends SkillDetail>(index: number): UseSkillForm
         return () => sub.unsubscribe()
     }, [form.watch, index, updateSkill, dispatch])
 
-    const actions = actionsFor(index)
+    const actions = actionsFor(skill.inputId)
 
     const registerNumber = useNumberRegister(form)
 

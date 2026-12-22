@@ -47,6 +47,20 @@ const CARD_FILE_ERRORS: Record<CardFileError, string> = {
     [CardFileError.WrongCardType]: "This file holds a different card type. Open it in the other creator.",
 }
 
+export interface PanelToggles {
+    leftOpen: boolean
+    rightOpen: boolean
+    toggleLeft: () => void
+    toggleRight: () => void
+}
+
+function PanelIcon({ side }: { side: "left" | "right" }): ReactElement {
+    return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2"/>
+        <path d={side === "left" ? "M9 4v16" : "M15 4v16"}/>
+    </svg>
+}
+
 interface PendingImport {
     card: Record<string, unknown>
     fileName: string
@@ -63,7 +77,12 @@ function RenameInput({ initialName, onDone }: { initialName: string, onDone: (na
         onChange={event => setName(event.target.value)} onKeyDown={onKeyDown} onBlur={commit}/>
 }
 
-export default function SaveToolbar(): ReactElement {
+export interface PageDownloads {
+    pages: readonly { id: string, name: string }[]
+    renderPage: (pageId: string) => Promise<string>
+}
+
+export default function SaveToolbar({ panels, downloads }: { panels?: PanelToggles, downloads?: PageDownloads }): ReactElement {
     const editor = useCardEditor()
     const dispatch = useAppDispatch()
     const addAlert = useAddAlert()
@@ -85,6 +104,8 @@ export default function SaveToolbar(): ReactElement {
     const [nameDialogOpen, setNameDialogOpen] = useState(false)
     const [downloading, setDownloading] = useState(false)
     const [fileMenuOpen, setFileMenuOpen] = useState(false)
+    const [downloadMenuOpen, setDownloadMenuOpen] = useState(false)
+    const downloadMenuId = useId()
     const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
 
     useEffect(() => {
@@ -129,13 +150,18 @@ export default function SaveToolbar(): ReactElement {
         if (name && activeSave) dispatch(requestRename({ editor, location, saveId: activeSave.id, name }))
     }
 
-    async function download() {
+    async function download(allPages = false) {
+        setDownloadMenuOpen(false)
         if (downloading || !domRef.current) return
         setDownloading(true)
         try {
             await waitForCapture()
-            const { default: TurnRefToImg } = await import("features/cardCreator/utils/image/TurnRefToImg")
-            DownloadImg(await TurnRefToImg(domRef), "Custom")
+            if (allPages && downloads) {
+                for (const page of downloads.pages) DownloadImg(await downloads.renderPage(page.id), `Custom - ${page.name}`)
+            } else {
+                const { default: TurnRefToImg } = await import("features/cardCreator/utils/image/TurnRefToImg")
+                DownloadImg(await TurnRefToImg(domRef), "Custom")
+            }
             addAlert("Success", "Download started")
         } catch (error) {
             reportError(error, { context: "downloadCard" })
@@ -232,6 +258,9 @@ export default function SaveToolbar(): ReactElement {
         {fileInput}
         <div className="save-toolbar" role="toolbar" aria-label="Save">
             <div className="save-toolbar-left">
+                {panels && <button type="button" className="save-toolbar-panel-toggle" aria-label="Editor panel" aria-pressed={panels.leftOpen} onClick={panels.toggleLeft}>
+                    <PanelIcon side="left"/>
+                </button>}
                 <div className="save-toolbar-switch" role="radiogroup" aria-label="Save to">
                     {Object.values(SaveLocation).map(option =>
                         <button key={option} type="button" role="radio" aria-checked={location === option} aria-label={LOCATION_LABELS[option]}
@@ -282,9 +311,23 @@ export default function SaveToolbar(): ReactElement {
                         <button type="button" role="menuitem" onClick={chooseImportFile}>Import card <kbd>{CARD_FILE_EXTENSION}</kbd></button>
                     </div>}
                 </div>
-                <button type="button" aria-label="Download" aria-busy={downloading} disabled={downloading} onClick={download}>
-                    <DownloadIcon width="15px" height="15px"/><span className="save-toolbar-label">{downloading ? "Downloading..." : "Download"}</span>
-                </button>
+                {downloads && downloads.pages.length > 1
+                    ? <div className="save-toolbar-split">
+                        <button type="button" aria-label="Download" aria-busy={downloading} disabled={downloading} aria-haspopup="menu"
+                            aria-expanded={downloadMenuOpen} aria-controls={downloadMenuId} onClick={() => setDownloadMenuOpen(open => !open)}>
+                            <DownloadIcon width="15px" height="15px"/><span className="save-toolbar-label">{downloading ? "Downloading..." : "Download"}</span><ArrowDownIcon/>
+                        </button>
+                        {downloadMenuOpen && <div className="save-toolbar-menu" id={downloadMenuId} role="menu">
+                            <button type="button" role="menuitem" onClick={() => download()}>This page</button>
+                            <button type="button" role="menuitem" onClick={() => download(true)}>All pages <kbd>{downloads.pages.length}</kbd></button>
+                        </div>}
+                    </div>
+                    : <button type="button" aria-label="Download" aria-busy={downloading} disabled={downloading} onClick={() => download()}>
+                        <DownloadIcon width="15px" height="15px"/><span className="save-toolbar-label">{downloading ? "Downloading..." : "Download"}</span>
+                    </button>}
+                {panels && <button type="button" className="save-toolbar-panel-toggle" aria-label="Skill panel" aria-pressed={panels.rightOpen} onClick={panels.toggleRight}>
+                    <PanelIcon side="right"/>
+                </button>}
                 <button type="button" aria-label="Collapse toolbar" onClick={() => changeCollapsed(true)}>
                     <ArrowUpIcon/>
                 </button>

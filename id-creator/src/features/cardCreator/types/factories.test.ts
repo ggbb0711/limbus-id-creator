@@ -74,7 +74,9 @@ describe('card factories', () => {
     })
 
     it.each([createIdInfo, createEgoInfo])('%p starts horizontal at the default card size', (create) => {
-        expect(create()).toMatchObject({ cardLayout: 'Horizontal', cardWidth: 1440, cardHeight: 1000 })
+        const card = create()
+        expect(card.pages).toEqual([expect.objectContaining({ layout: 'Horizontal', width: 1440, height: 1000 })])
+        expect(card.pages[0].skills).toEqual(card.skillDetails.map(skill => ({ skillId: skill.inputId, hidden: false, shortened: false })))
     })
 
     it('applies overrides on top of the defaults', () => {

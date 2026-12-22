@@ -12,7 +12,7 @@ import ImageUploadField from "features/cardCreator/components/shared/ImageUpload
 import EffectEditorField from "features/cardCreator/components/shared/EffectEditorField";
 import { useSkillForm } from "features/cardCreator/hooks/useSkillForm";
 
-export default function InputOffenseSkillPage({ index, collapsePage }: { index: number, collapsePage: () => void }): ReactElement {
+export default function InputOffenseSkillPage({ index }: { index: number }): ReactElement {
     const { register, setValue, watch, actions, registerNumber, keyWordList, errors } = useSkillForm<IOffenseSkill>(index)
 
     const skillAffinity = watch("skillAffinity")
@@ -22,8 +22,7 @@ export default function InputOffenseSkillPage({ index, collapsePage }: { index: 
     const inputId = watch("inputId")
     const skillEffect = watch("skillEffect")
 
-    return <SkillPageShell className="input-offense-skill-page" style={{ background: `var(--${skillAffinity}-input-page)` }}
-        collapsePage={collapsePage} actions={actions}>
+    return <SkillPageShell className="input-offense-skill-page" style={{ background: `var(--${skillAffinity}-input-page)` }} actions={actions}>
         <AccordionSection title="Skill Affinity and Type">
             <div className="input-group-container">
                 <div className="input-container">

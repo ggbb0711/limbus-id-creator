@@ -6,7 +6,9 @@ import { SaveLocation, type SaveMode } from "features/cardCreator/constants"
 import type { CardInfo } from "features/cardCreator/types/CardInfo"
 import type { ICardInfoBase } from "features/cardCreator/types/ICardInfoBase"
 import type { RegisterNumber } from "features/cardCreator/hooks/useNumberRegister"
-import { noActiveSaves, type ActiveSave, type ActiveSaves, type CardField, type CardSliceActions, type CardState, type MarkSavedPayload, type RenameSavePayload, type SaveRef, type SaveTarget, type SkillActions } from "features/cardCreator/stores/createCardSlice"
+import { noActiveSaves, type ActiveSave, type ActiveSaves, type CardField, type CardSliceActions, type CardState, type MarkSavedPayload, type PageActions, type RenameSavePayload, type SaveRef, type SaveTarget, type SkillActions } from "features/cardCreator/stores/createCardSlice"
+import type { ICardPage } from "features/cardCreator/types/ICardPage"
+import { findPage, viewPage, type CardView } from "features/cardCreator/utils/card/pages"
 import { migrateLegacyStatusEffects } from "features/cardCreator/utils/keywords/legacyStatusEffects"
 import { hashCard } from "features/cardCreator/utils/save/hashCard"
 
@@ -20,7 +22,7 @@ export interface UploadLimits {
 }
 
 export interface PreviewBodyProps<T extends CardInfo> {
-    info: T
+    info: CardView<T>
     skills: ReactNode
 }
 
@@ -52,7 +54,10 @@ export interface CardEditorDefinition {
     uploadLimits: UploadLimits
     iconPickerClass: string
     skillActions: SkillActions
+    pageActions: PageActions
     selectInfo(state: RootState): CardInfo
+    selectOpenPage(state: RootState): ICardPage
+    selectPageView(state: RootState): CardView<CardInfo>
     selectLoadId(state: RootState): number
     selectActiveSaves(state: RootState): ActiveSaves
     selectActiveSave(state: RootState, location: SaveLocation): ActiveSave | null
@@ -82,6 +87,7 @@ export function defineCardEditor<T extends CardInfo>(config: CardEditorConfig<T>
     }
     const restoreLink = (save: ActiveSave | null, stored: unknown, info: T): ActiveSave | null =>
         save && hashCard(stored) === save.savedHash ? { ...save, savedHash: hashCard(info) } : save
+    const selectOpenPage = (state: RootState) => findPage(select(state).value, select(state).pageId)
     const selectActiveSave = (state: RootState, location: SaveLocation) => {
         const active = select(state).activeSaves[location]
         return location === SaveLocation.Cloud && active?.userId !== state.auth.user?.id ? null : active
@@ -98,8 +104,21 @@ export function defineCardEditor<T extends CardInfo>(config: CardEditorConfig<T>
             updateSkill: actions.updateSkill,
             deleteSkill: actions.deleteSkill,
             moveSkill: actions.moveSkill,
+            setSkillHidden: actions.setSkillHidden,
+            setSkillShortened: actions.setSkillShortened,
+            setAllShortened: actions.setAllShortened,
+        },
+        pageActions: {
+            addPage: actions.addPage,
+            deletePage: actions.deletePage,
+            renamePage: actions.renamePage,
+            movePage: actions.movePage,
+            selectPage: actions.selectPage,
+            updatePage: actions.updatePage,
         },
         selectInfo: state => select(state).value,
+        selectOpenPage,
+        selectPageView: createSelector([state => select(state).value, selectOpenPage], (info, page) => viewPage<CardInfo>(info, page)),
         selectLoadId: state => select(state).loadId,
         selectActiveSaves: state => select(state).activeSaves,
         selectActiveSave,

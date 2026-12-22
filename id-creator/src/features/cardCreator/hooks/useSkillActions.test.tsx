@@ -25,61 +25,66 @@ function setup(activeTab = 0) {
     const { result } = renderHook(() => useSkillActions(), { wrapper })
     const skills = () => store.getState().egoInfo.value.skillDetails
     const ids = () => skills().map(skill => skill.inputId)
-    return { result, ids, skills, store, activeTab: () => tab, setActiveTab }
+    const openPage = () => egoEditor.selectOpenPage(store.getState())
+    const order = () => openPage().skills.filter(skill => !skill.hidden).map(skill => skill.skillId)
+    return { result, ids, order, openPage, skills, store, activeTab: () => tab, setActiveTab }
 }
 
 describe('useSkillActions', () => {
     describe('moveSkill', () => {
-        it('moves the skill and follows it when its tab is open', () => {
-            const { result, ids, activeTab } = setup(0)
+        it('reorders the open page and leaves the skill pool and the open tab alone', () => {
+            const { result, ids, order, activeTab } = setup(0)
             const [a, b, c] = ids()
             act(() => result.current.moveSkill(a, c))
-            expect(ids()).toEqual([b, c, a])
-            expect(activeTab()).toBe(2)
-        })
-
-        it('keeps another open skill open at its new index', () => {
-            const { result, ids, activeTab } = setup(1)
-            const [a, b, c] = ids()
-            act(() => result.current.moveSkill(a, c))
-            expect(ids()[activeTab()]).toBe(b)
-        })
-
-        it('leaves the stats tab and a collapsed panel alone', () => {
-            for (const tab of [-1, -2]) {
-                const { result, ids, activeTab } = setup(tab)
-                const [a, , c] = ids()
-                act(() => result.current.moveSkill(a, c))
-                expect(activeTab()).toBe(tab)
-            }
+            expect(order()).toEqual([b, c, a])
+            expect(ids()).toEqual([a, b, c])
+            expect(activeTab()).toBe(0)
         })
 
         it('does nothing for an unknown id', () => {
-            const { result, ids, setActiveTab } = setup()
-            const before = ids()
+            const { result, order, setActiveTab } = setup()
+            const before = order()
             act(() => result.current.moveSkill(before[0], 'missing'))
-            expect(ids()).toEqual(before)
+            expect(order()).toEqual(before)
             expect(setActiveTab).not.toHaveBeenCalled()
         })
     })
 
     describe('moveSkillBy', () => {
-        it('swaps the skill with the one above or below it', () => {
-            const { result, ids } = setup()
-            const [a, b, c] = ids()
+        it('swaps the skill with the one above or below it on the page', () => {
+            const { result, order } = setup()
+            const [a, b, c] = order()
             act(() => result.current.moveSkillBy(b, MoveDirection.Up))
-            expect(ids()).toEqual([b, a, c])
+            expect(order()).toEqual([b, a, c])
             act(() => result.current.moveSkillBy(b, MoveDirection.Down))
-            expect(ids()).toEqual([a, b, c])
+            expect(order()).toEqual([a, b, c])
         })
 
         it('does nothing past either end', () => {
-            const { result, ids } = setup()
-            const before = ids()
+            const { result, order } = setup()
+            const before = order()
             act(() => result.current.moveSkillBy(before[0], MoveDirection.Up))
             act(() => result.current.moveSkillBy(before[2], MoveDirection.Down))
-            expect(ids()).toEqual(before)
+            expect(order()).toEqual(before)
         })
+
+        it('skips skills hidden on the page', () => {
+            const { result, order, openPage } = setup()
+            const [a, b, c] = order()
+            act(() => result.current.setHidden(b, true))
+            act(() => result.current.moveSkillBy(a, MoveDirection.Down))
+            expect(order()).toEqual([c, a])
+            expect(openPage().skills.map(skill => skill.skillId)).toEqual([b, c, a])
+        })
+    })
+
+    it('moves a skill to a position on the page', () => {
+        const { result, order } = setup()
+        const [a, b, c] = order()
+        act(() => result.current.moveSkillTo(c, 0))
+        expect(order()).toEqual([c, a, b])
+        act(() => result.current.moveSkillTo(c, 9))
+        expect(order()).toEqual([c, a, b])
     })
 
     describe('deleteSkill', () => {
@@ -121,29 +126,40 @@ describe('useSkillActions', () => {
         expect(skills()).toHaveLength(3)
     })
 
-    it('builds menu actions for a skill index', () => {
-        const { result, ids, skills } = setup()
-        const first = result.current.actionsFor(0)
-        const last = result.current.actionsFor(2)
-        expect(first.type).toBe(skills()[0].type)
-        expect(first.canMoveUp).toBe(false)
-        expect(first.canMoveDown).toBe(true)
+    it('builds menu actions from the skill position on the open page', () => {
+        const { result, order, skills } = setup()
+        const [a, b, c] = order()
+        const first = result.current.actionsFor(a)
+        const last = result.current.actionsFor(c)
+        expect(first).toMatchObject({ type: skills()[0].type, position: 0, positions: 3, hidden: false, canMoveUp: false, canMoveDown: true, pageName: 'Page 1' })
         expect(last.canMoveDown).toBe(false)
-        const [a, b] = ids()
         act(() => first.onMove(MoveDirection.Down))
-        expect(ids().slice(0, 2)).toEqual([b, a])
+        expect(order()).toEqual([b, a, c])
+    })
+
+    it('marks a hidden skill and can show it again', () => {
+        const { result, order } = setup()
+        const [a, b, c] = order()
+        act(() => result.current.actionsFor(b).onSetHidden(true))
+        expect(result.current.actionsFor(b)).toMatchObject({ hidden: true, position: -1, positions: 2, canMoveUp: false, canMoveDown: false })
+        act(() => result.current.actionsFor(b).onSetHidden(false))
+        expect(order()).toEqual([a, b, c])
+    })
+
+    it('names the pages that show a skill in the delete warning', () => {
+        const { result, order, store } = setup()
+        const [a] = order()
+        act(() => { store.dispatch(egoEditor.pageActions.addPage()) })
+        expect(result.current.actionsFor(a).getDeleteWarning?.()).toEqual(['Shown on: Page 1, Page 2'])
     })
 
     it('warns before deleting a custom effect that other skills still use', () => {
-        const { result, store, skills } = setup()
+        const { result, store } = setup()
         act(() => {
             store.dispatch(egoEditor.skillActions.addSkill(createCustomEffect({ inputId: 'cradle', name: 'Cradle' })))
             store.dispatch(egoEditor.skillActions.addSkill(createOffenseSkill({ inputId: 'slash', name: 'Slash', skillEffect: '<span data-status-effect="ce:cradle" data-name="Cradle"></span>' })))
         })
-        const cradleIndex = skills().findIndex(skill => skill.inputId === 'cradle')
-        const slashIndex = skills().findIndex(skill => skill.inputId === 'slash')
-
-        expect(result.current.actionsFor(cradleIndex).getDeleteWarning?.().join(' ')).toContain('Slash')
-        expect(result.current.actionsFor(slashIndex).getDeleteWarning?.()).toEqual([])
+        expect(result.current.actionsFor('cradle').getDeleteWarning?.().join(' ')).toContain('Slash')
+        expect(result.current.actionsFor('slash').getDeleteWarning?.()).toEqual(['Shown on: Page 1'])
     })
 })

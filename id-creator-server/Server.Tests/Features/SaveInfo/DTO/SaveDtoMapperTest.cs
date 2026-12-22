@@ -48,18 +48,53 @@ namespace Server.Tests.Features.SaveInfo.DTO
         }
 
         [Fact]
-        public void ToSave_PutsEveryPageSettingOnOnePage_AndShowsEverySkillInRequestOrder()
+        public void ToSave_KeepsEachPagesSettingsAndSkillOrder()
         {
-            var request = SaveTestData.IdRequest();
+            var skills = SaveTestData.Skills();
+            var cover = SaveTestData.CoverPage(skills);
+            var details = new PageRequestDTO
+            {
+                Id = Guid.NewGuid(),
+                Name = "Skills",
+                Layout = CardLayout.Horizontal,
+                Width = 1440,
+                Height = 1000,
+                SplashArtMode = SplashArtMode.Background,
+                HideStats = true,
+                IsPreview = true,
+                Skills = [.. skills.AsEnumerable().Reverse().Select((skill, i) => new PageSkillRequestDTO { SkillId = skill.InputId, Hidden = i == 0, Shortened = i == 1 })],
+            };
+            var request = SaveTestData.IdRequest(skills: skills, pages: [cover, details]);
 
             var save = SaveTestData.IdMapper.ToSave(request);
 
             Assert.Equal(SaveType.Identity, save.Type);
-            var page = Assert.Single(save.Card!.Pages);
-            Assert.Equal((CardLayout.Vertical, 2000, 1200, 1.5, 10.0, 20.0), (page.Layout, page.Width, page.Height, page.SplashArtScale, page.SplashArtX, page.SplashArtY));
-            Assert.Equal(SaveTestData.PreviewUrl, page.Preview!.SourceUrl);
-            Assert.Equal(request.SaveInfo.SkillDetails.Select(s => s.InputId), page.Skills.OrderBy(s => s.Position).Select(s => s.SkillId));
-            Assert.All(page.Skills, s => Assert.False(s.IsHidden || s.IsShortened));
+            Assert.Equal([(cover.Id, 0), (details.Id, 1)], save.Card!.Pages.Select(p => (p.Id, p.Position)));
+            var first = save.Card.Pages.First();
+            Assert.Equal((CardLayout.Vertical, 2000, 1200, 1.5, 10.0, 20.0), (first.Layout, first.Width, first.Height, first.SplashArtScale, first.SplashArtX, first.SplashArtY));
+            Assert.Equal(SaveTestData.PreviewUrl, first.Preview!.SourceUrl);
+            Assert.Equal(skills.Select(s => s.InputId), first.Skills.OrderBy(s => s.Position).Select(s => s.SkillId));
+            var second = save.Card.Pages.Last();
+            Assert.Equal((SplashArtMode.Background, true, true, (ImageObj?)null), (second.SplashArtMode, second.HideStats, second.IsPreview, second.Preview));
+            Assert.False(first.IsPreview);
+            var ordered = second.Skills.OrderBy(s => s.Position).ToList();
+            Assert.Equal(skills.AsEnumerable().Reverse().Select(s => s.InputId), ordered.Select(s => s.SkillId));
+            Assert.Equal((true, false), (ordered[0].IsHidden, ordered[0].IsShortened));
+            Assert.Equal((false, true), (ordered[1].IsHidden, ordered[1].IsShortened));
+            Assert.All(second.Skills, s => Assert.Equal(second.Id, s.PageId));
+        }
+
+        [Fact]
+        public void ToSave_AddsSkillsAPageLeavesOut_HiddenAtTheEnd()
+        {
+            var skills = SaveTestData.Skills();
+            var page = SaveTestData.CoverPage(skills.Take(2));
+
+            var save = SaveTestData.IdMapper.ToSave(SaveTestData.IdRequest(skills: skills, pages: [page]));
+
+            var ordered = save.Card!.Pages.Single().Skills.OrderBy(s => s.Position).ToList();
+            Assert.Equal(skills.Select(s => s.InputId), ordered.Select(s => s.SkillId));
+            Assert.Equal([false, false, true, true, true], ordered.Select(s => s.IsHidden));
         }
 
         [Fact]

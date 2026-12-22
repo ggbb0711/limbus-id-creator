@@ -13,6 +13,8 @@ import CheckIcon from "assets/icons/CheckIcon"
 import DeleteIcon from "assets/icons/DeleteIcon"
 import MoreIcon from "assets/icons/MoreIcon"
 import SwapIcon from "assets/icons/SwapIcon"
+import ViewIcon from "assets/icons/ViewIcon"
+import EditIcon from "assets/icons/EditIcon"
 import { SKILL_TYPES } from "features/cardCreator/types/SkillTypes"
 import { SKILL_DATA } from "features/cardCreator/skills/skillData"
 import { MoveDirection, SkillActionsProps } from "features/cardCreator/types/SkillActions"
@@ -30,8 +32,19 @@ function SkillActionItems({ parts: Menu, actions, onRequestDelete }: { parts: Me
                 </Menu.Item>)}
             </Menu.SubContent>
         </Menu.Sub>
+        <Menu.Item onSelect={() => actions.onSetHidden(!actions.hidden)}><ViewIcon width={16} height={16} fill="currentColor"/>{actions.hidden ? `Show on ${actions.pageName}` : `Hide on ${actions.pageName}`}</Menu.Item>
+        <Menu.Item onSelect={() => actions.onSetShortened(!actions.shortened)}><EditIcon/>{actions.shortened ? `Show in full on ${actions.pageName}` : `Shorten on ${actions.pageName}`}</Menu.Item>
         <Menu.Item disabled={!actions.canMoveUp} onSelect={() => actions.onMove(MoveDirection.Up)}><ArrowUpIcon/>Move up</Menu.Item>
         <Menu.Item disabled={!actions.canMoveDown} onSelect={() => actions.onMove(MoveDirection.Down)}><ArrowDownIcon/>Move down</Menu.Item>
+        {actions.position >= 0 && actions.positions > 1 && <Menu.Sub>
+            <Menu.SubTrigger><SwapIcon/>Move to</Menu.SubTrigger>
+            <Menu.SubContent>
+                {Array.from({ length: actions.positions }, (_, target) => <Menu.Item key={target} disabled={target === actions.position} onSelect={() => actions.onMoveTo(target)}>
+                    <span className="menu-item-check">{target === actions.position && <CheckIcon width="16px" height="16px"/>}</span>
+                    Position {target + 1}
+                </Menu.Item>)}
+            </Menu.SubContent>
+        </Menu.Sub>}
         <Menu.Separator/>
         <Menu.Item danger onSelect={onRequestDelete}><DeleteIcon/>Delete</Menu.Item>
     </>

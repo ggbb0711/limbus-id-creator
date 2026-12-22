@@ -12,7 +12,7 @@ export default function CardZoomShell({ isDragging, children }: { isDragging: bo
             initialPositionX={400}
             initialPositionY={60}
             doubleClick={{ disabled: true }}>
-            <TransformComponent wrapperStyle={{ width: "100vw" }}>
+            <TransformComponent wrapperStyle={{ width: "100%", height: "100%" }}>
                 {children}
             </TransformComponent>
         </TransformWrapper>

@@ -19,7 +19,7 @@
     fill: white;
     position: absolute;
     top: 7px;
-    left: 10px;
+    right: 10px;
     display: flex;
     flex-direction: row-reverse;
     justify-content: center;
@@ -36,7 +36,7 @@
 }
 
 .collasp-icon{
-    transform: rotate(90deg);
+    transform: rotate(-90deg);
     scale: 1.2;
 }
 
@@ -110,4 +110,36 @@
     font-size: 20px;
     font-weight: normal;
     color: var(--white-skin-color);
+}
+.input-page-visibility{
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.input-page-seen-on{
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+}
+
+.input-page-seen-on-link{
+    font: inherit;
+    color: var(--hover-border-color);
+    background: none;
+    border: 1px solid var(--hover-border-color);
+    border-radius: 4px;
+    padding: 2px 8px;
+    cursor: pointer;
+}
+
+.input-page-seen-on-link:hover{
+    color: black;
+    background-color: var(--hover-border-color);
 }

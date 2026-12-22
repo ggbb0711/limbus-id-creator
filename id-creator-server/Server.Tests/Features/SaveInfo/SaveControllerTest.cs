@@ -37,7 +37,7 @@ namespace Server.Tests.Features.SaveInfo
             _auth.Setup(a => a.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), "SameUser"))
                 .ReturnsAsync(allowed ? AuthorizationResult.Success() : AuthorizationResult.Failed());
 
-        private SaveIDInfoController CreateController(string? sub = "") => new(_saves.Object, _posts.Object, _auth.Object, SaveTestData.IdMapper, _mapper.Object)
+        private SaveController CreateController(string? sub = "") => new(_saves.Object, _posts.Object, _auth.Object, SaveTestData.IdMapper, SaveTestData.EgoMapper, _mapper.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -55,21 +55,21 @@ namespace Server.Tests.Features.SaveInfo
             Assert.IsType<ApiResponse<T>>(Assert.IsType<OkObjectResult>(result.Result).Value).Data!;
 
         [Fact]
-        public async Task GetSavedInfo_AsksForThisControllersSaveType()
+        public async Task GetSavedInfo_AsksForTheSaveTypeInTheRoute()
         {
             var save = StoredSave();
             _saves.Setup(s => s.FindById(save.Id, SaveType.Identity, true)).ReturnsAsync(save);
 
-            var body = Body(await CreateController().GetSavedInfo(save.Id, true));
+            var body = Body(await CreateController().GetSavedInfo(SaveType.Identity, save.Id, true));
 
             Assert.Equal(save.Id, body.Id);
-            Assert.Equal("Ishmael", body.SaveInfo!.Name);
+            Assert.Equal("Ishmael", Assert.IsType<SavedIDRequestDTO>(body.SaveInfo).Name);
         }
 
         [Fact]
         public async Task GetSavedInfo_ThrowsNotFound_WhenTheServiceFindsNoSaveOfThisType()
         {
-            var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateController().GetSavedInfo(Guid.NewGuid(), true));
+            var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateController().GetSavedInfo(SaveType.Identity, Guid.NewGuid(), true));
 
             Assert.Equal(ApiErrors.SaveNotFound.Code, ex.ErrorCode);
         }
@@ -81,7 +81,7 @@ namespace Server.Tests.Features.SaveInfo
             _saves.Setup(s => s.FindById(save.Id, SaveType.Identity, false)).ReturnsAsync(save);
             Authorize(false);
 
-            await Assert.ThrowsAsync<ForbiddenException>(() => CreateController().GetSavedInfo(save.Id));
+            await Assert.ThrowsAsync<ForbiddenException>(() => CreateController().GetSavedInfo(SaveType.Identity, save.Id));
         }
 
         [Theory]
@@ -93,7 +93,7 @@ namespace Server.Tests.Features.SaveInfo
             SearchSaveParams? option = null;
             _saves.Setup(s => s.Find(It.IsAny<SearchSaveParams>())).Callback((SearchSaveParams o) => option = o).ReturnsAsync([]);
 
-            await CreateController().GetSavedInfos(_userId, "abc", page, limit);
+            await CreateController().GetSavedInfos(SaveType.Identity, _userId, "abc", page, limit);
 
             Assert.Equal((SaveType.Identity, _userId, "abc", expectedLimit, expectedPage), (option!.Type, option.UserId, option.Name, option.Limit, option.Page));
         }
@@ -109,7 +109,7 @@ namespace Server.Tests.Features.SaveInfo
             _posts.Setup(p => p.FindPostsBySave(It.IsAny<IReadOnlyCollection<Guid>>())).ReturnsAsync(new Dictionary<Guid, List<PostModel>> { [save.Id] = [post] });
             _mapper.Setup(m => m.Map<List<LinkedPostDTO>>(It.Is<List<PostModel>>(l => l.Single() == post))).Returns(linked);
 
-            var body = Body(await CreateController().GetSavedInfos(_userId));
+            var body = Body(await CreateController().GetSavedInfos(SaveType.Identity, _userId));
 
             Assert.Equal(42, body.Total);
             var item = Assert.Single(body.List);
@@ -123,7 +123,7 @@ namespace Server.Tests.Features.SaveInfo
         {
             Authorize(false);
 
-            await Assert.ThrowsAsync<ForbiddenException>(() => CreateController().GetSavedInfos(Guid.NewGuid()));
+            await Assert.ThrowsAsync<ForbiddenException>(() => CreateController().GetSavedInfos(SaveType.Identity, Guid.NewGuid()));
             _saves.Verify(s => s.Find(It.IsAny<SearchSaveParams>()), Times.Never);
         }
 
@@ -134,7 +134,7 @@ namespace Server.Tests.Features.SaveInfo
             request.SaveInfo.ImageIds = new() { ["https://cdn.test/a.webp"] = Guid.NewGuid() };
             _saves.Setup(s => s.Create(It.IsAny<Save>(), request.SaveInfo.ImageIds)).ReturnsAsync((Save s, IReadOnlyDictionary<string, Guid> _) => s);
 
-            var body = Body(await CreateController().CreateSave(request));
+            var body = Body(await CreateController().CreateIdentitySave(request));
 
             Assert.Equal(request.Id, body.Id);
             _saves.Verify(s => s.Create(It.Is<Save>(save => save.UserId == _userId && save.Type == SaveType.Identity), request.SaveInfo.ImageIds), Times.Once);
@@ -148,7 +148,7 @@ namespace Server.Tests.Features.SaveInfo
             _saves.Setup(s => s.FindById(stored.Id, SaveType.Identity, false)).ReturnsAsync(stored);
             _saves.Setup(s => s.Update(It.IsAny<Save>(), It.IsAny<IReadOnlyDictionary<string, Guid>>(), null)).ReturnsAsync(stored);
 
-            await CreateController().CreateSave(request);
+            await CreateController().CreateIdentitySave(request);
 
             _saves.Verify(s => s.Create(It.IsAny<Save>(), It.IsAny<IReadOnlyDictionary<string, Guid>>()), Times.Never);
             _saves.Verify(s => s.Update(It.Is<Save>(save => save.Id == stored.Id), It.IsAny<IReadOnlyDictionary<string, Guid>>(), null), Times.Once);
@@ -161,7 +161,7 @@ namespace Server.Tests.Features.SaveInfo
             _saves.Setup(s => s.FindById(stored.Id, SaveType.Identity, false)).ReturnsAsync(stored);
             Authorize(false);
 
-            await Assert.ThrowsAsync<ForbiddenException>(() => CreateController().CreateSave(SaveTestData.IdRequest(stored.Id)));
+            await Assert.ThrowsAsync<ForbiddenException>(() => CreateController().CreateIdentitySave(SaveTestData.IdRequest(stored.Id)));
             _saves.Verify(s => s.Update(It.IsAny<Save>(), It.IsAny<IReadOnlyDictionary<string, Guid>>(), It.IsAny<DateTime?>()), Times.Never);
         }
 
@@ -170,7 +170,7 @@ namespace Server.Tests.Features.SaveInfo
         [InlineData("not-a-guid")]
         public async Task CreateSave_ThrowsUnauthorized_WithoutAUserIdInTheToken(string? sub)
         {
-            await Assert.ThrowsAsync<UnauthorizedException>(() => CreateController(sub).CreateSave(SaveTestData.IdRequest()));
+            await Assert.ThrowsAsync<UnauthorizedException>(() => CreateController(sub).CreateIdentitySave(SaveTestData.IdRequest()));
         }
 
         [Fact]
@@ -182,7 +182,7 @@ namespace Server.Tests.Features.SaveInfo
             _saves.Setup(s => s.FindById(stored.Id, SaveType.Identity, false)).ReturnsAsync(stored);
             _saves.Setup(s => s.Update(It.IsAny<Save>(), It.IsAny<IReadOnlyDictionary<string, Guid>>(), request.ExpectedSaveTime)).ReturnsAsync(stored);
 
-            var body = Body(await CreateController().UpdateSave(request));
+            var body = Body(await CreateController().UpdateIdentitySave(request));
 
             Assert.Equal(stored.Id, body.Id);
         }
@@ -190,7 +190,7 @@ namespace Server.Tests.Features.SaveInfo
         [Fact]
         public async Task UpdateSave_ThrowsNotFound_WhenTheSaveIsMissing()
         {
-            await Assert.ThrowsAsync<NotFoundException>(() => CreateController().UpdateSave(SaveTestData.IdRequest()));
+            await Assert.ThrowsAsync<NotFoundException>(() => CreateController().UpdateIdentitySave(SaveTestData.IdRequest()));
         }
 
         [Fact]
@@ -200,7 +200,7 @@ namespace Server.Tests.Features.SaveInfo
             _saves.Setup(s => s.FindById(stored.Id, SaveType.Identity, false)).ReturnsAsync(stored);
             _saves.Setup(s => s.Delete(stored.Id, SaveType.Identity)).ReturnsAsync(stored);
 
-            await CreateController().DeleteSave(stored.Id);
+            await CreateController().DeleteSave(SaveType.Identity, stored.Id);
 
             _posts.Verify(p => p.UnlinkSave(stored.Id), Times.Once);
         }
@@ -212,7 +212,7 @@ namespace Server.Tests.Features.SaveInfo
             _saves.Setup(s => s.FindById(stored.Id, SaveType.Identity, false)).ReturnsAsync(stored);
             Authorize(false);
 
-            await Assert.ThrowsAsync<ForbiddenException>(() => CreateController().DeleteSave(stored.Id));
+            await Assert.ThrowsAsync<ForbiddenException>(() => CreateController().DeleteSave(SaveType.Identity, stored.Id));
             _saves.Verify(s => s.Delete(It.IsAny<Guid>(), It.IsAny<SaveType>()), Times.Never);
         }
 
@@ -223,19 +223,41 @@ namespace Server.Tests.Features.SaveInfo
             _saves.Setup(s => s.FindById(stored.Id, SaveType.Identity, false)).ReturnsAsync(stored);
             _saves.Setup(s => s.Rename(stored.Id, SaveType.Identity, "New")).ReturnsAsync(stored);
 
-            await CreateController().RenameSave(stored.Id, new RenameSaveRequestDTO { Name = "New" });
+            await CreateController().RenameSave(SaveType.Identity, stored.Id, new RenameSaveRequestDTO { Name = "New" });
 
             _saves.Verify(s => s.Rename(stored.Id, SaveType.Identity, "New"), Times.Once);
         }
 
         [Fact]
-        public async Task EgoController_WorksOnEgoSavesOnly()
+        public async Task GetSavedInfo_ReturnsAnEgoSaveWithItsEgoFields()
         {
-            var controller = new SaveEGOInfoController(_saves.Object, _posts.Object, _auth.Object, SaveTestData.EgoMapper, _mapper.Object);
+            var save = SaveTestData.StoredSave(SaveTestData.EgoMapper.ToSave(SaveTestData.EgoRequest()), _userId);
+            _saves.Setup(s => s.FindById(save.Id, SaveType.Ego, true)).ReturnsAsync(save);
 
-            await Assert.ThrowsAsync<NotFoundException>(() => controller.GetSavedInfo(Guid.NewGuid(), true));
+            var body = Body(await CreateController().GetSavedInfo(SaveType.Ego, save.Id, true));
 
-            _saves.Verify(s => s.FindById(It.IsAny<Guid>(), SaveType.Ego, true), Times.Once);
+            Assert.Equal(4, Assert.IsType<SavedEgoRequestDTO>(body.SaveInfo).SinCost.Envy);
+            _saves.Verify(s => s.FindById(It.IsAny<Guid>(), SaveType.Identity, It.IsAny<bool>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task CreateEgoSave_CreatesAnEgoSave()
+        {
+            var request = SaveTestData.EgoRequest();
+            _saves.Setup(s => s.Create(It.IsAny<Save>(), It.IsAny<IReadOnlyDictionary<string, Guid>>())).ReturnsAsync((Save s, IReadOnlyDictionary<string, Guid> _) => s);
+
+            await CreateController().CreateEgoSave(request);
+
+            _saves.Verify(s => s.FindById(request.Id, SaveType.Ego, false), Times.Once);
+            _saves.Verify(s => s.Create(It.Is<Save>(save => save.Type == SaveType.Ego), It.IsAny<IReadOnlyDictionary<string, Guid>>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task UpdateEgoSave_LooksForAnEgoSave()
+        {
+            await Assert.ThrowsAsync<NotFoundException>(() => CreateController().UpdateEgoSave(SaveTestData.EgoRequest()));
+
+            _saves.Verify(s => s.FindById(It.IsAny<Guid>(), SaveType.Ego, false), Times.Once);
         }
     }
 }

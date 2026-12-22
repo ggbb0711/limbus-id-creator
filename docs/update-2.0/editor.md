@@ -63,6 +63,15 @@ A display option per skill per page. The text is never deleted, and it works in 
 
 The card in [card-vertical.webp](images/card-vertical.webp) shows short skills; [card-skill-page.webp](images/card-skill-page.webp) shows the same skills in full on a second page.
 
+## Preview page
+
+A page option. A preview page shows the stats and only the active skills and passives:
+
+- Offense and defense skills as tiles: label, image with its frame, coins, title.
+- Passives: title and label.
+- Vertical layout: the tiles and the passives each take half the width, side by side, as in [card-vertical.webp](images/card-vertical.webp). The passives fill their half.
+- Horizontal layout: the tiles sit above the passives.
+
 ## Skill search
 
 - The search box in the Skills tab filters by `Name` across every skill type.
@@ -105,7 +114,7 @@ As `docs/prototype-feature.md` asks, each UI phase starts with at least two prot
 Follow `docs/testing.md`.
 
 - Adding a skill shows it on the open page and hides it on the others.
-- Adding a page copies settings, order and visibility from the open page.
+- Adding a page copies settings and order from the open page, with every skill visible.
 - Changing a page setting does not change another page.
 - Moving, hiding and shortening a skill only affect the open page; editing its content affects every page.
 - Deleting a skill removes it from every page.

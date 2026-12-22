@@ -11,6 +11,14 @@ import { CreateUploads, ImageToUpload, ImageUploadError, UploadedImage, uploadIm
 
 export const CARD_PREVIEW_LABEL = "Card preview"
 
+export interface PagePreview {
+    pageId: string
+    hash: string
+    blob?: Blob
+}
+
+export const previewKey = (hash: string) => `preview:${hash}`
+
 interface CardImage {
     url: string
     purpose: ImagePurpose
@@ -48,7 +56,7 @@ async function fileOf(url: string): Promise<File> {
     return new File([await response.blob()], "image")
 }
 
-export async function createThumbnail(domRef: RefObject<HTMLElement | null>): Promise<Blob> {
+export async function createThumbnail(domRef: RefObject<HTMLElement | null>, label = CARD_PREVIEW_LABEL): Promise<Blob> {
     try {
         const el = domRef.current
         if (!el) throw new Error("The card preview is not on the page")
@@ -59,7 +67,7 @@ export async function createThumbnail(domRef: RefObject<HTMLElement | null>): Pr
         if (blob.size <= maxSizeMB * 1024 * 1024) return blob
         return await compressImage(new File([blob], "thumbnail.webp", { type: blob.type }), { webp: true, maxSizeMB })
     } catch (error) {
-        throw new ImageUploadError([CARD_PREVIEW_LABEL], [error])
+        throw new ImageUploadError([label], [error])
     }
 }
 
@@ -70,14 +78,17 @@ export interface PrepareOptions {
 
 export async function prepareCloudSave(
     saveFile: ISaveFile<CardInfo>,
-    thumbnail: Blob,
+    previews: readonly PagePreview[],
     createUploads: CreateUploads,
     { uploadCache: uploaded = {}, onProgress }: PrepareOptions = {},
 ): Promise<ISaveFile<CardInfo>> {
     const knownIds = saveFile.saveInfo.imageIds ?? {}
     const images = collectImages(saveFile.saveInfo).filter(image => checkBase64Image(image.url) || !knownIds[image.url])
     const pending = images.filter((image, i) => !uploaded[cacheKey(image)] && images.findIndex(other => cacheKey(other) === cacheKey(image)) === i)
-    const needsPreview = !uploaded[CARD_PREVIEW_LABEL]
+    const pageNames = new Map(saveFile.saveInfo.pages.map(page => [page.id, page.name]))
+    const pendingPreviews = previews.filter((preview, i) => !uploaded[previewKey(preview.hash)] && previews.findIndex(other => other.hash === preview.hash) === i)
+    const missing = pendingPreviews.filter(preview => !preview.blob)
+    if (missing.length > 0) throw new ImageUploadError(missing.map(preview => `${CARD_PREVIEW_LABEL}: ${pageNames.get(preview.pageId)}`), missing.map(() => new Error("The page preview was not rendered")))
 
     const compressed = await Promise.allSettled(
         pending.map(async image => compressImage(await fileOf(image.url), { webp: true, maxSizeMB: maxStoredImageMB(image.purpose) })),
@@ -85,9 +96,9 @@ export async function prepareCloudSave(
     const failed = compressed.flatMap((result, i) => result.status === "rejected" ? [{ label: pending[i].label, reason: result.reason }] : [])
     if (failed.length > 0) throw new ImageUploadError(failed.map(f => f.label), failed.map(f => f.reason))
 
-    const sources = [...(needsPreview ? [CARD_PREVIEW_LABEL] : []), ...pending.map(cacheKey)]
+    const sources = [...pendingPreviews.map(preview => previewKey(preview.hash)), ...pending.map(cacheKey)]
     const uploads: ImageToUpload[] = [
-        ...(needsPreview ? [{ purpose: ImagePurpose.Thumbnail, blob: thumbnail, label: CARD_PREVIEW_LABEL }] : []),
+        ...pendingPreviews.map(preview => ({ purpose: ImagePurpose.Thumbnail, blob: preview.blob as Blob, label: `${CARD_PREVIEW_LABEL}: ${pageNames.get(preview.pageId)}` })),
         ...pending.map((image, i) => ({ purpose: image.purpose, blob: (compressed[i] as PromiseFulfilledResult<Blob>).value, label: image.label })),
     ]
     let done = 0
@@ -99,13 +110,15 @@ export async function prepareCloudSave(
         },
     })
 
-    const preview = uploaded[CARD_PREVIEW_LABEL]
+    const previewOf = new Map(previews.map(preview => [preview.pageId, uploaded[previewKey(preview.hash)]]))
     const card = images.reduce((info, image) => image.write(info, uploaded[cacheKey(image)].url), saveFile.saveInfo)
     const idByUrl: Record<string, string> = { ...knownIds, ...Object.fromEntries(images.map(image => [uploaded[cacheKey(image)].url, uploaded[cacheKey(image)].fileId])) }
+    const pageImages = [...previewOf.values()].filter(image => image !== undefined)
     const imageIds = Object.fromEntries([
-        [preview.url, preview.fileId],
+        ...pageImages.map(image => [image.url, image.fileId]),
         ...collectImages(card).map(image => [image.url, idByUrl[image.url]]),
     ])
     const skillDetails = card.skillDetails.map((skill, index) => ({ ...skill, index }))
-    return { ...saveFile, previewImg: preview.url, saveInfo: { ...card, skillDetails, imageIds } }
+    const pages = card.pages.map(page => ({ ...page, previewImg: previewOf.get(page.id)?.url ?? "" }))
+    return { ...saveFile, previewImg: pages[0]?.previewImg ?? "", saveInfo: { ...card, skillDetails, pages, imageIds } }
 }

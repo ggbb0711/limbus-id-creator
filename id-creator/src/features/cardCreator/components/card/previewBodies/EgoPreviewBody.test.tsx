@@ -2,9 +2,20 @@ import React from 'react'
 import { render } from '@testing-library/react'
 import { createEgoInfo } from 'features/cardCreator/types/IEgoInfo'
 import EgoPreviewBody from './EgoPreviewBody'
+import { CardLayout } from 'features/cardCreator/constants'
+import { viewPage } from 'features/cardCreator/utils/card/pages'
+import { ICardPage } from 'features/cardCreator/types/ICardPage'
 
 const skills = <div className="test-skills">skills</div>
-const renderBody = (overrides: Parameters<typeof createEgoInfo>[0]) => render(<EgoPreviewBody info={createEgoInfo(overrides)} skills={skills}/>)
+const renderBody = ({ cardLayout = 'Horizontal', ...overrides }: Parameters<typeof createEgoInfo>[0] & { cardLayout?: CardLayout }) => {
+    const card = createEgoInfo(overrides)
+    return render(<EgoPreviewBody info={viewPage(card, { ...card.pages[0], layout: cardLayout })} skills={skills}/>)
+}
+
+const renderPage = (page: Partial<ICardPage>) => {
+    const card = createEgoInfo({ splashArt: 'data:image/png;base64,abc' })
+    return render(<EgoPreviewBody info={viewPage(card, { ...card.pages[0], ...page })} skills={skills}/>)
+}
 
 describe('EgoPreviewBody', () => {
     it('fills the card height with the skill area and pins sin resistance to the bottom', () => {
@@ -51,5 +62,17 @@ describe('EgoPreviewBody', () => {
         expect(sanity?.parentElement).toBe(header)
         expect(header.lastElementChild).toBe(sanity)
         expect(sanity).toHaveTextContent('25')
+    })
+
+    it('draws the splash art behind the card in background mode', () => {
+        const { container } = renderPage({ splashArtMode: 'Background' })
+        expect(container.querySelector('.card-splash-background')).toBeInTheDocument()
+        expect(container.querySelector('.ego-splash-art-container')).toBeNull()
+    })
+
+    it('hides the sin cost and sin resistance when the page asks for it', () => {
+        const { container } = renderPage({ hideSinCost: true, hideSinResistance: true })
+        expect(container.querySelector('.sin-cost-container')).toBeNull()
+        expect(container.querySelector('.sin-resistant-container')).toBeNull()
     })
 })

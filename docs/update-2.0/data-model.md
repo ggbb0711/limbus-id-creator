@@ -29,7 +29,7 @@ Save          name, owner, type, save time
 - `Skill`: one table for offense skills, defense skills, passives, custom effects and mental effects. `Name` is a column so the editor can search skills of every type. Everything else specific to the type is in `Data`.
 - `SavePage`: the display settings of one page. They never affect other pages.
 - `PageSkill`: no skill content, so editing a skill updates every page. Hiding a skill keeps its position. Deleting a skill from the pool removes it from every page.
-- One save controller, service and repository replace the separate ID and EGO ones (`SaveIDInfoController`, `SaveEGOInfoController`).
+- One save controller (`SaveController`, routes under `API/Save/{type}`), service and repository replace the separate ID and EGO ones (`SaveIDInfoController`, `SaveEGOInfoController`).
 
 ## Old objects
 
@@ -144,6 +144,7 @@ class SavePage
     bool HideStats;          // ID stat bar
     bool HideSinCost;        // EGO
     bool HideSinResistance;  // EGO
+    bool IsPreview;          // preview page: skill tiles and passives only
 }
 
 [Index(SaveId, SkillId)]                       // removing a deleted skill from every page
@@ -296,6 +297,10 @@ Read-only queries on production. Effect text sizes come from random samples, so 
 - `CustomEffect.IsCoinType` exists in the database but no migration file creates it, so the copy reads it as optional.
 - The old tables stay as a backup, but no entity maps them. Their foreign keys to `ImageObjs` are dropped, so image cleanup only looks at the new tables. A later raw SQL migration drops the old tables.
 - Going down removes the new tables and restores those foreign keys as `NOT VALID`, since some images may be gone by then. Remapped EGO post cards stay on their new ids.
+
+`Migrations/*_RepairKeys.cs` runs before both. Production has drifted from the migration files: `Users`, `Session`, `Tag` and `PostView` have no primary key, the post, comment, session and tag foreign keys and their indexes are missing, and some rows are exact duplicates. It removes exact duplicate rows, adds each missing key and index only when it is absent, and drops the untracked `IX_PostView_PostId` and `IX_Session_Id`. On a database that matches the migrations it changes nothing. The old save tables keep their missing keys, since they are only read and then dropped.
+
+On a production copy `RepairKeys` took 149 seconds. `SaveTables` ran 99 minutes before the connection was reset, so its copy must be batched before the production run.
 
 `Migrations/*_EntityStandards.cs` runs after it:
 

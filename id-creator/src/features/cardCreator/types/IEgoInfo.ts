@@ -1,5 +1,5 @@
 import { EgoLevel, SinRecord, createSinRecord } from "features/cardCreator/constants"
-import { ICardInfoBase, createCardInfoBaseDefaults } from "./ICardInfoBase"
+import { ICardInfoBase, createCardInfoBaseDefaults, withPages } from "./ICardInfoBase"
 import { createOffenseSkill } from "./skills/offenseSkill/IOffenseSkill"
 import { createPassiveSkill } from "./skills/passiveSkill/IPassiveSkill"
 
@@ -10,7 +10,7 @@ export interface IEgoInfo extends ICardInfoBase {
     egoLevel: EgoLevel
 }
 
-export const createEgoInfo = (overrides: Partial<IEgoInfo> = {}): IEgoInfo => ({
+export const createEgoInfo = (overrides: Partial<IEgoInfo> = {}): IEgoInfo => withPages<IEgoInfo>({
     ...createCardInfoBaseDefaults(),
     sanityCost: 0,
     sinResistant: createSinRecord(1),
@@ -22,4 +22,4 @@ export const createEgoInfo = (overrides: Partial<IEgoInfo> = {}): IEgoInfo => ({
         createPassiveSkill({ name: "Passive", skillLabel: "PASSIVE" }),
     ],
     ...overrides,
-})
+}, overrides.pages)

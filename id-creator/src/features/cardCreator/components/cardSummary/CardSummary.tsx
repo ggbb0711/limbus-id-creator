@@ -46,7 +46,7 @@ function IdentityTop({ info, name }: { info: IIdInfo, name: string }): ReactElem
         <SummaryHeader name={name} sinnerColor={info.sinnerColor} sinnerIcon={info.sinnerIcon}>
             <IdHeader title={info.title} name={info.name} sinnerColor={info.sinnerColor} rarity={info.rarity} traits={info.traits ?? []}/>
         </SummaryHeader>
-        {info.splashArt && <SummarySplashArt type="Identity" name={name} splashArt={info.splashArt} splashArtScale={info.splashArtScale} splashArtTranslation={info.splashArtTranslation}/>}
+        {info.splashArt && <SummarySplashArt type="Identity" name={name} splashArt={info.splashArt} splashArtScale={info.pages[0].splashArtScale} splashArtTranslation={info.pages[0].splashArtTranslation}/>}
         <div className="card-summary-stats">
             <SinnerStats minSpeed={info.minSpeed} maxSpeed={info.maxSpeed} hp={info.hp} staggerResist={info.staggerResist} defenseLevel={info.defenseLevel}
                 slashResistant={info.slashResistant} pierceResistant={info.pierceResistant} bluntResistant={info.bluntResistant} sinnerColor={info.sinnerColor}/>
@@ -59,7 +59,7 @@ function EgoTop({ info, name }: { info: IEgoInfo, name: string }): ReactElement 
         <SummaryHeader name={name} sinnerColor={info.sinnerColor} sinnerIcon={info.sinnerIcon}>
             <EgoHeader title={info.title} name={info.name} egoLevel={info.egoLevel} sanityCost={info.sanityCost} sinnerColor={info.sinnerColor}/>
         </SummaryHeader>
-        {info.splashArt && <SummarySplashArt type="Ego" name={name} splashArt={info.splashArt} splashArtScale={info.splashArtScale} splashArtTranslation={info.splashArtTranslation}/>}
+        {info.splashArt && <SummarySplashArt type="Ego" name={name} splashArt={info.splashArt} splashArtScale={info.pages[0].splashArtScale} splashArtTranslation={info.pages[0].splashArtTranslation}/>}
         <div className="card-summary-stats ego">
             <SinCost sinCost={info.sinCost}/>
             <SinResistant sinResistant={info.sinResistant}/>

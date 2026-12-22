@@ -27,3 +27,86 @@
 .skill-context-trigger{
     -webkit-touch-callout: none;
 }
+
+.preview-skill-container{
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding: 16px 8px;
+    min-width: 700px;
+    box-sizing: border-box;
+}
+
+.preview-skill-container.vertical{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    min-width: 0;
+}
+
+.preview-skill-row{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px 32px;
+    min-width: 0;
+}
+
+.preview-passive-list{
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    width: 100%;
+    min-width: 0;
+}
+
+.preview-skill-tile{
+    padding: 6px;
+    min-width: 150px;
+    max-width: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+}
+
+.preview-skill-tile .skill-label{
+    position: static;
+    font-size: 30px;
+}
+
+.preview-skill-tile .skill-splash{
+    width: 120px;
+    height: 120px;
+}
+
+.preview-skill-tile .coin-container{
+    justify-content: center;
+}
+
+.preview-skill-name{
+    margin: 0;
+    font-family: var(--font-mikodacs), var(--font-rubik), sans-serif;
+    font-size: 18px;
+    color: var(--white-skin-color);
+    overflow-wrap: anywhere;
+}
+
+.preview-passive{
+    padding: 6px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.preview-passive .passive-skill-title{
+    min-width: 0;
+}
+
+.preview-passive .skill-label{
+    position: static;
+    font-size: 34px;
+    white-space: nowrap;
+}

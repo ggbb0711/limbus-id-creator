@@ -9,8 +9,6 @@ namespace Server.Features.SaveInfo.DTO
         public string Title { get; set; } = "";
         public string Name { get; set; } = "";
         public string SplashArt { get; set; } = "";
-        public double SplashArtScale { get; set; }
-        public required SplashArtTranslationObj SplashArtTranslation { get; set; }
         public double HP { get; set; }
         public double MinSpeed { get; set; }
         public double MaxSpeed { get; set; }
@@ -23,9 +21,7 @@ namespace Server.Features.SaveInfo.DTO
         public double BluntResistant { get; set; }
         public string Rarity { get; set; } = "";
         public List<TraitTagDTO> Traits { get; set; } = [];
-        public CardLayout CardLayout { get; set; } = CardLayout.Horizontal;
-        public int CardWidth { get; set; } = 1440;
-        public int CardHeight { get; set; } = 1000;
+        public List<PageRequestDTO> Pages { get; set; } = [];
         public required List<SkillRequestBase> SkillDetails { get; set; }
         public Dictionary<string, Guid> ImageIds { get; set; } = [];
     }

@@ -9,6 +9,16 @@ import { SkillActionsDropdown, SkillContextMenu } from './SkillActionsMenu'
 function makeActions(overrides: Partial<SkillActionsProps> = {}): SkillActionsProps {
     return {
         type: 'DefenseSkill',
+        pageName: 'Page 1',
+        shownOn: [{ id: 'p1', name: 'Page 1' }],
+        onOpenPage: jest.fn(),
+        shortened: false,
+        onSetShortened: jest.fn(),
+        hidden: false,
+        onSetHidden: jest.fn(),
+        position: 1,
+        positions: 3,
+        onMoveTo: jest.fn(),
         canMoveUp: true,
         canMoveDown: true,
         onChangeType: jest.fn(),
@@ -24,6 +34,28 @@ async function openDropdown(actions: SkillActionsProps) {
 }
 
 describe('SkillActionsDropdown', () => {
+    it('hides or shows the skill on the open page', async () => {
+        const actions = makeActions()
+        await openDropdown(actions)
+        await userEvent.click(screen.getByRole('menuitem', { name: 'Hide on Page 1' }))
+        expect(actions.onSetHidden).toHaveBeenCalledWith(true)
+    })
+
+    it('moves the skill to a chosen position on the page', async () => {
+        const actions = makeActions()
+        await openDropdown(actions)
+        await userEvent.click(screen.getByRole('menuitem', { name: 'Move to' }))
+        expect(await screen.findByRole('menuitem', { name: 'Position 2' })).toHaveAttribute('aria-disabled', 'true')
+        await userEvent.click(screen.getByRole('menuitem', { name: 'Position 3' }))
+        expect(actions.onMoveTo).toHaveBeenCalledWith(2)
+    })
+
+    it('has no move to menu for a hidden skill', async () => {
+        await openDropdown(makeActions({ hidden: true, position: -1, canMoveUp: false, canMoveDown: false }))
+        expect(screen.getByRole('menuitem', { name: 'Show on Page 1' })).toBeInTheDocument()
+        expect(screen.queryByRole('menuitem', { name: 'Move to' })).not.toBeInTheDocument()
+    })
+
     it('lists the skill actions', async () => {
         await openDropdown(makeActions())
         for (const name of ['Change type', 'Move up', 'Move down', 'Delete']) {

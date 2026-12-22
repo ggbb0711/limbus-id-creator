@@ -1,3 +1,4 @@
+import { SkillDisplay } from "features/cardCreator/constants";
 import React, { forwardRef } from "react";
 import "./DefenseSinnerSkill.css";
 import { IDefenseSkill } from "features/cardCreator/types/skills/defenseSkill/IDefenseSkill";
@@ -5,9 +6,9 @@ import ActiveSkillSection, { SkillFrame, skillImageAlt } from "../activeSkillSec
 import { defenseLabel } from "features/cardCreator/utils/card/skillIcons";
 import { staticImageUrl } from "utils/image/staticImageUrl";
 
-const DefenseSinnerSkill = forwardRef<HTMLDivElement, { defenseSkill: IDefenseSkill }>(({ defenseSkill }, ref) => {
+const DefenseSinnerSkill = forwardRef<HTMLDivElement, { defenseSkill: IDefenseSkill, display?: SkillDisplay }>(({ defenseSkill, display }, ref) => {
     const { name, skillAffinity, skillImage, skillFrame, defenseType, showDefenseIcon } = defenseSkill
-    return <ActiveSkillSection ref={ref} skill={defenseSkill} splash={
+    return <ActiveSkillSection ref={ref} skill={defenseSkill} display={display} splash={
         <div className="skill-splash">
             <SkillFrame skillAffinity={skillAffinity} skillFrame={skillFrame} />
             <div className="splash-container" style={{ backgroundColor: `var(--${skillAffinity})` }}>

@@ -1,6 +1,10 @@
 import { createEgoInfo } from 'features/cardCreator/types/IEgoInfo'
 import { createIdInfo } from 'features/cardCreator/types/IIdInfo'
 import { CURRENT_SCHEMA_VERSION, fixAssetPath, migrateEgoInfo, migrateIdInfo, migrateSaveFile, migrateSkills } from './migrateCardInfo'
+import { MAX_PAGES } from 'features/cardCreator/constants'
+import { createOffenseSkill } from 'features/cardCreator/types/skills/offenseSkill/IOffenseSkill'
+
+const firstPage = (raw: unknown) => migrateIdInfo(raw).pages[0]
 
 describe('fixAssetPath', () => {
     it.each([
@@ -76,9 +80,10 @@ describe('migrateSkills', () => {
 describe('migrateIdInfo', () => {
     it('returns defaults for null input', () => {
         const info = migrateIdInfo(null)
-        const { skillDetails, ...rest } = createIdInfo()
+        const { skillDetails, pages, ...rest } = createIdInfo()
         expect(info).toMatchObject({ ...rest, schemaVersion: CURRENT_SCHEMA_VERSION })
         expect(info.skillDetails).toHaveLength(skillDetails.length)
+        expect(info.pages).toEqual([{ ...pages[0], id: expect.any(String), skills: info.skillDetails.map(skill => ({ skillId: skill.inputId, hidden: false, shortened: false })) }])
     })
 
     it('does not throw when sinnerIcon is missing', () => {
@@ -101,7 +106,7 @@ describe('migrateIdInfo', () => {
     })
 
     it('merges a partial splash art translation', () => {
-        expect(migrateIdInfo({ splashArtTranslation: { x: 5 } }).splashArtTranslation).toEqual({ x: 5, y: 0 })
+        expect(firstPage({ splashArtTranslation: { x: 5 } }).splashArtTranslation).toEqual({ x: 5, y: 0 })
     })
 
     it('forces localSaveId to 1', () => {
@@ -118,7 +123,7 @@ describe('migrateIdInfo', () => {
         expect(info.title).toBe(defaults.title)
         expect(info.hp).toBe(defaults.hp)
         expect(info.staggerResist).toBe(defaults.staggerResist)
-        expect(info.splashArtScale).toBe(defaults.splashArtScale)
+        expect(info.pages[0].splashArtScale).toBe(defaults.pages[0].splashArtScale)
         expect(info.slashResistant).toBe(2)
     })
 
@@ -145,8 +150,8 @@ describe('migrateIdInfo', () => {
     })
 
     it('uses the default translation for a non-object or bad coordinates', () => {
-        expect(migrateIdInfo({ splashArtTranslation: [1, 2] }).splashArtTranslation).toEqual({ x: 0, y: 0 })
-        expect(migrateIdInfo({ splashArtTranslation: { x: 'a', y: 3 } }).splashArtTranslation).toEqual({ x: 0, y: 3 })
+        expect(firstPage({ splashArtTranslation: [1, 2] }).splashArtTranslation).toEqual({ x: 0, y: 0 })
+        expect(firstPage({ splashArtTranslation: { x: 'a', y: 3 } }).splashArtTranslation).toEqual({ x: 0, y: 3 })
     })
 
     it('uses the default skills when skillDetails is not an array', () => {
@@ -230,15 +235,15 @@ describe('migrateSaveFile', () => {
 
 describe('card styling migration', () => {
     it.each([migrateIdInfo, migrateEgoInfo])('gives old saves without styling fields the defaults (%p)', (migrate) => {
-        expect(migrate({ title: 'Old card' })).toMatchObject({ cardLayout: 'Horizontal', cardWidth: 1440, cardHeight: 1000 })
+        expect(migrate({ title: 'Old card' }).pages).toEqual([expect.objectContaining({ layout: 'Horizontal', width: 1440, height: 1000 })])
     })
 
     it.each([migrateIdInfo, migrateEgoInfo])('keeps valid styling values (%p)', (migrate) => {
-        expect(migrate({ cardLayout: 'Vertical', cardWidth: 1800, cardHeight: 1200 })).toMatchObject({ cardLayout: 'Vertical', cardWidth: 1800, cardHeight: 1200 })
+        expect(migrate({ cardLayout: 'Vertical', cardWidth: 1800, cardHeight: 1200 }).pages[0]).toMatchObject({ layout: 'Vertical', width: 1800, height: 1200 })
     })
 
     it.each(['Diagonal', 3, null])('falls back to Horizontal for the layout %p', (cardLayout) => {
-        expect(migrateIdInfo({ cardLayout }).cardLayout).toBe('Horizontal')
+        expect(firstPage({ cardLayout }).layout).toBe('Horizontal')
     })
 
     it.each([
@@ -246,7 +251,7 @@ describe('card styling migration', () => {
         [9000, 3200],
         [1500, 1500],
     ])('clamps card width %p to %p', (cardWidth, expected) => {
-        expect(migrateEgoInfo({ cardWidth }).cardWidth).toBe(expected)
+        expect(migrateEgoInfo({ cardWidth }).pages[0].width).toBe(expected)
     })
 
     it.each([
@@ -254,10 +259,58 @@ describe('card styling migration', () => {
         [9000, 3000],
         [1300, 1300],
     ])('clamps card height %p to %p', (cardHeight, expected) => {
-        expect(migrateIdInfo({ cardHeight }).cardHeight).toBe(expected)
+        expect(firstPage({ cardHeight }).height).toBe(expected)
     })
 
     it('uses the defaults for sizes with the wrong type', () => {
-        expect(migrateIdInfo({ cardWidth: 'wide', cardHeight: NaN })).toMatchObject({ cardWidth: 1440, cardHeight: 1000 })
+        expect(firstPage({ cardWidth: 'wide', cardHeight: NaN })).toMatchObject({ width: 1440, height: 1000 })
+    })
+})
+
+const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+
+describe('page migration', () => {
+    const skills = [A, B].map(inputId => createOffenseSkill({ inputId }))
+    const page = (overrides: object) => ({ id: '0d6f8a52-1f0e-4b8b-9d0b-6f1d5c2a7e10', name: 'Cover', layout: 'Vertical', width: 1800, height: 1200,
+        splashArtMode: 'Background', splashArtScale: 2, splashArtTranslation: { x: 4, y: 5 }, hideStats: true, hideSinCost: false, hideSinResistance: false, isPreview: true,
+        skills: [{ skillId: B, hidden: false, shortened: true }, { skillId: A, hidden: true, shortened: false }], ...overrides })
+
+    it('turns a v4 card into one page that keeps its layout, size and splash position with every skill visible', () => {
+        const info = migrateIdInfo({ skillDetails: skills, cardLayout: 'Vertical', cardWidth: 1800, cardHeight: 1200, splashArtScale: 2, splashArtTranslation: { x: 4, y: 5 } })
+        expect(info.pages).toEqual([expect.objectContaining({ layout: 'Vertical', width: 1800, height: 1200, splashArtScale: 2, splashArtTranslation: { x: 4, y: 5 }, splashArtMode: 'Beside' })])
+        expect(info.pages[0].skills).toEqual([{ skillId: A, hidden: false, shortened: false }, { skillId: B, hidden: false, shortened: false }])
+        expect(info).not.toHaveProperty('cardLayout')
+    })
+
+    it('treats a page saved before preview pages existed as a normal page', () => {
+        const older: Record<string, unknown> = page({})
+        delete older.isPreview
+        expect(migrateIdInfo({ skillDetails: skills, pages: [older] }).pages[0].isPreview).toBe(false)
+    })
+
+    it('keeps saved pages as they are', () => {
+        expect(migrateEgoInfo({ skillDetails: skills, pages: [page({})] }).pages).toEqual([page({})])
+    })
+
+    it('drops skills a page lists that the card does not have and adds missing ones as hidden', () => {
+        const migrated = migrateIdInfo({ skillDetails: skills, pages: [page({ skills: [{ skillId: 'gone' }, { skillId: B }, { skillId: B, hidden: true }] })] })
+        expect(migrated.pages[0].skills).toEqual([{ skillId: B, hidden: false, shortened: false }, { skillId: A, hidden: true, shortened: false }])
+    })
+
+    it('repairs bad page values', () => {
+        const migrated = firstPage({ pages: [page({ id: 'not-a-uuid', name: '   ', layout: 'Diagonal', width: 99999, splashArtMode: 'Tiled', hideStats: 'yes', skills: 'x' })] })
+        expect(migrated).toMatchObject({ name: 'Page 1', layout: 'Horizontal', width: 3200, splashArtMode: 'Beside', hideStats: false })
+        expect(migrated.id).toMatch(/^[0-9a-f-]{36}$/)
+    })
+
+    it(`keeps at most ${MAX_PAGES} pages and gives repeated page ids new ids`, () => {
+        const pages = migrateIdInfo({ skillDetails: skills, pages: Array.from({ length: MAX_PAGES + 2 }, () => page({})) }).pages
+        expect(pages).toHaveLength(MAX_PAGES)
+        expect(new Set(pages.map(p => p.id)).size).toBe(MAX_PAGES)
+    })
+
+    it('builds one page when the saved page list is empty', () => {
+        expect(migrateIdInfo({ skillDetails: skills, pages: [] }).pages).toHaveLength(1)
     })
 })

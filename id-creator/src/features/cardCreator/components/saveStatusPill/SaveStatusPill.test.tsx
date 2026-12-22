@@ -16,7 +16,7 @@ const mockUpdate = jest.fn()
 
 jest.mock('utils/reportError', () => ({ reportError: jest.fn() }))
 jest.mock('features/cardCreator/utils/save/prepareCloudSave', () => ({
-    createThumbnail: async () => new Blob(['thumb']),
+    previewKey: (hash: string) => `preview:${hash}`,
     prepareCloudSave: (...args: unknown[]) => mockPrepare(...args),
 }))
 jest.mock('features/cardCreator/api/SaveInfoApi', () => ({
@@ -34,7 +34,7 @@ const save = () => requestSave({ editor: idEditor, location: SaveLocation.Cloud,
 describe('SaveStatusPill', () => {
     let unregister: () => void
     beforeEach(() => {
-        unregister = registerCaptureTarget('ID', { current: document.createElement('div') })
+        unregister = registerCaptureTarget('ID', async () => new Blob(['thumb']))
         mockPrepare.mockReset().mockImplementation(async (file: ISaveFile<CardInfo>) => file)
         mockUpdate.mockReset().mockImplementation(async ({ save }: { save: ISaveFile<CardInfo> }) => ({ ...save, saveTime: 'T' }))
     })

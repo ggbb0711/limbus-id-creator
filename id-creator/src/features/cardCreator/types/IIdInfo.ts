@@ -1,4 +1,4 @@
-import { ICardInfoBase, createCardInfoBaseDefaults } from "./ICardInfoBase"
+import { ICardInfoBase, createCardInfoBaseDefaults, withPages } from "./ICardInfoBase"
 import { createDefenseSkill } from "./skills/defenseSkill/IDefenseSkill"
 import { createOffenseSkill } from "./skills/offenseSkill/IOffenseSkill"
 import { createPassiveSkill } from "./skills/passiveSkill/IPassiveSkill"
@@ -21,7 +21,7 @@ export interface IIdInfo extends ICardInfoBase {
     rarity: string
 }
 
-export const createIdInfo = (overrides: Partial<IIdInfo> = {}): IIdInfo => ({
+export const createIdInfo = (overrides: Partial<IIdInfo> = {}): IIdInfo => withPages<IIdInfo>({
     ...createCardInfoBaseDefaults(),
     traits: [],
     hp: 0,
@@ -42,4 +42,4 @@ export const createIdInfo = (overrides: Partial<IIdInfo> = {}): IIdInfo => ({
         createPassiveSkill({ name: "Support", skillLabel: "SUPPORT" }),
     ],
     ...overrides,
-})
+}, overrides.pages)

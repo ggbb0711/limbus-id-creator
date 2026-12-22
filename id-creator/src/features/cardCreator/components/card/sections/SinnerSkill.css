@@ -7,7 +7,15 @@
     border: 1px solid transparent;
 }
 
-.skill-section-container:hover{
+.preview-skill-tile,
+.preview-passive{
+    border: 1px solid transparent;
+    box-sizing: border-box;
+}
+
+.skill-section-container:hover,
+.preview-skill-tile:hover,
+.preview-passive:hover{
     border-color: yellow;
     cursor: pointer;
 }
@@ -199,4 +207,12 @@
     padding-right: 6px;
     border-radius: 2px;
     text-wrap: nowrap;
+}
+
+.short-skill .skill-section{
+    align-items: center;
+}
+
+.short-skill .sinner-skill-header{
+    margin: 0;
 }
