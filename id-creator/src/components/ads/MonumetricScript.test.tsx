@@ -1,4 +1,6 @@
-import { renderToStaticMarkup } from 'react-dom/server'
+import { act } from 'react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import MonumetricScript from './MonumetricScript'
 
 const visitorLocation = { geo: { country: 'VN', ip: '203.0.113.1' } }
@@ -45,5 +47,20 @@ describe('MonumetricScript', () => {
         window.$MMT = { cmd }
         runInlineScript()
         expect(window.$MMT.cmd).toBe(cmd)
+    })
+
+    it('hydrates without a warning when an ad loader puts its own script above it', async () => {
+        const container = document.createElement('div')
+        container.innerHTML = renderToString(<MonumetricScript/>)
+        const injected = document.createElement('script')
+        injected.src = 'https://pagead2.googlesyndication.com/pagead/managed/js/adsense/show_ads_impl.js'
+        injected.setAttribute('fetchpriority', 'high')
+        container.prepend(injected)
+        const error = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+
+        await act(async () => { hydrateRoot(container, <MonumetricScript/>) })
+
+        expect(error.mock.calls.filter(call => String(call[0]).includes('hydrat'))).toEqual([])
+        error.mockRestore()
     })
 })

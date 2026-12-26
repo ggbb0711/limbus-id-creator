@@ -17,7 +17,7 @@ const KEEP_VISITOR_LOCATION = `(function () {
 
 export default function MonumetricScript(): ReactElement {
     return <>
-        <script dangerouslySetInnerHTML={{ __html: KEEP_VISITOR_LOCATION }}/>
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: KEEP_VISITOR_LOCATION }}/>
         <script async type="text/javascript" src="//monu.delivery/site/0/f/fd18d4-be8d-4fee-b977-3be2cc7a59b9.js" data-cfasync="false"></script>
     </>
 }
