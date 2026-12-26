@@ -1,9 +1,9 @@
-import { ChosenSave, addChosenSave, buildUploadTags, canRemoveSave, canUpdateSave, chosenSaveKey, chosenSaveStatus, chosenSavesFromPost, isSameSave, markForUpdate, replaceChosenSave, toCardRequests, undoChosenSave, userTagsFromPost, validateNewPost } from './newPost'
+import { PostSaveType, SlidePick, buildUploadTags, moveSlide, newPickedSave, pickFromPost, pickSave, refreshSave, toUpdateRequest, toggleSlide, undoRefresh, userTagsFromPost, validateNewPost } from './newPost'
 import { IPost } from 'features/post/types/IPost'
 import { TagList } from './TagList'
 
 const limits = { maxTitleLength: 10, maxImages: 2, maxUserTags: 2 }
-const save = (saveId: string, type: ChosenSave['type'] = 'Identity'): ChosenSave => ({ saveId, previewUrl: `https://cdn.test/${saveId}.png`, type })
+const save = (saveId: string, type: PostSaveType = 'Identity') => ({ saveId, type })
 
 describe('validateNewPost', () => {
     it('rejects a whitespace-only or too long title', () => {
@@ -48,124 +48,68 @@ describe('buildUploadTags', () => {
     })
 })
 
-describe('addChosenSave', () => {
-    it('ignores duplicates and respects the limit', () => {
-        const one = addChosenSave([], save('a'), 2)
-        expect(addChosenSave(one, save('a'), 2)).toBe(one)
-        const two = addChosenSave(one, save('b'), 2)
-        expect(two).toHaveLength(2)
-        expect(addChosenSave(two, save('c'), 2)).toBe(two)
-    })
-})
+const post = {
+    slides: [
+        { pageId: 'p1', imageUrl: 'one.png', card: { id: 'c1', type: 'Identity', saveId: 's1', snapshot: { title: 'LCB', name: 'Faust', pages: [{ id: 'p1', name: 'Cover' }] } } },
+        { pageId: null, imageUrl: 'plain.png', card: null },
+        { pageId: null, imageUrl: 'old.png', card: { id: 'c2', type: 'Ego', saveId: null, snapshot: {} } },
+        { pageId: 'p2', imageUrl: 'two.png', card: { id: 'c1', type: 'Identity', saveId: 's1', snapshot: { name: 'Faust', pages: [] } } },
+    ],
+} as unknown as IPost
+const slideLimits = { maxImages: 4, maxSlides: 6 }
+const latest = { name: 'Faust v2', pages: [{ id: 'p2', name: 'Kit', previewUrl: 'new2.png' }, { id: 'p3', name: 'Extra', previewUrl: 'new3.png' }] }
+const refreshed = (pick: SlidePick, key: string) => {
+    const result = refreshSave(pick, key, latest, slideLimits.maxSlides)
+    if ('error' in result) throw new Error(result.error)
+    return result.pick
+}
 
-const kept = (cardId: string, saveId: string | null = `save-${cardId}`): ChosenSave => ({ cardId, saveId, previewUrl: `https://cdn.test/${cardId}.png`, type: 'Identity' })
-
-describe('isSameSave', () => {
-    it('never matches two cards whose saves were deleted', () => {
-        expect(isSameSave(kept('a', null), kept('b', null))).toBe(false)
-    })
-})
-
-describe('chosenSaveKey', () => {
-    it('uses the card id for kept cards and the save otherwise', () => {
-        expect(chosenSaveKey(kept('a'))).toBe('a')
-        expect(chosenSaveKey(save('s', 'Ego'))).toBe('Ego-s')
-    })
-})
-
-describe('chosenSavesFromPost', () => {
-    it('maps each card once in slide order, with its first slide as the preview, and skips slides without a card', () => {
-        const c1 = { id: 'c1', type: 'Identity', saveId: null, snapshot: {} }
-        const post = {
-            slides: [
-                { imageUrl: 'one.png', card: c1 },
-                { imageUrl: 'plain.png', card: null },
-                { imageUrl: 'two.png', card: { id: 'c2', type: 'Ego', saveId: 's2', snapshot: {} } },
-                { imageUrl: 'one-page-2.png', card: c1 },
-            ],
-        } as unknown as IPost
-
-        expect(chosenSavesFromPost(post)).toEqual([
-            { cardId: 'c1', saveId: null, type: 'Identity', previewUrl: 'one.png' },
-            { cardId: 'c2', saveId: 's2', type: 'Ego', previewUrl: 'two.png' },
+describe('pickFromPost', () => {
+    it('groups slides by card in slide order, names pages from the snapshot and skips slides without a card', () => {
+        const pick = pickFromPost(post)
+        expect(pick.saves.map(s => [s.key, s.saveId, s.name, s.pages.map(page => page.name)])).toEqual([
+            ['c1', 's1', 'LCB Faust', ['Cover', 'Page 2']],
+            ['c2', null, 'Ego', ['Page 1']],
         ])
+        expect(pick.slides).toEqual([{ key: 'c1', pageId: 'p1' }, { key: 'c2', pageId: '' }, { key: 'c1', pageId: 'p2' }])
+        expect(pickFromPost({} as IPost)).toEqual({ saves: [], slides: [] })
     })
 
-    it('returns nothing for a post without cards', () => {
-        expect(chosenSavesFromPost({} as IPost)).toEqual([])
-    })
-})
-
-describe('markForUpdate', () => {
-    it('drops the card id and remembers the original', () => {
-        const saves = [kept('a')]
-        const [updated] = markForUpdate(saves, 0)
-
-        expect(updated.cardId).toBeUndefined()
-        expect(updated.saveId).toBe('save-a')
-        expect(updated.original).toBe(saves[0])
-        expect(chosenSaveStatus(updated)).toBe('updating')
-    })
-
-    it('does nothing when the save was deleted or the card is new', () => {
-        const deleted = [kept('a', null)]
-        const fresh = [save('s')]
-        expect(canUpdateSave(deleted[0])).toBe(false)
-        expect(markForUpdate(deleted, 0)).toBe(deleted)
-        expect(markForUpdate(fresh, 0)).toBe(fresh)
+    it('treats a picked save that is already a card in the post as a duplicate', () => {
+        expect(pickSave(pickFromPost(post), newPickedSave('s1', 'Identity', 'Faust', latest.pages), slideLimits)).toEqual({ error: expect.stringMatching(/already/) })
     })
 })
 
-describe('replaceChosenSave', () => {
-    it('swaps the slot and keeps the original for undo', () => {
-        const saves = [kept('a'), kept('b')]
-        const replaced = replaceChosenSave(saves, 0, save('new'))
-
-        expect(replaced.map(s => s.saveId)).toEqual(['new', 'save-b'])
-        expect(chosenSaveStatus(replaced[0])).toBe('replaced')
-        expect(undoChosenSave(replaced, 0)).toEqual(saves)
+describe('refreshSave and undoRefresh', () => {
+    it('swaps in the latest pages, keeps the slides whose page still exists, and undo brings the old pages back', () => {
+        const pick = refreshed(pickFromPost(post), 'c1')
+        expect(pick.saves[0].pages.map(page => page.id)).toEqual(['p2', 'p3'])
+        expect(pick.slides).toEqual([{ key: 'c2', pageId: '' }, { key: 'c1', pageId: 'p2' }])
+        expect(undoRefresh(pick, 'c1', slideLimits.maxSlides).saves[0].pages.map(page => page.id)).toEqual(['p1', 'p2'])
     })
 
-    it('rejects a save already used by another slot', () => {
-        const saves = [kept('a'), save('s')]
-        expect(replaceChosenSave(saves, 0, save('s'))).toBe(saves)
+    it('shows the first new page when none of the old pages are left, and refuses a save without previews', () => {
+        const only = toggleSlide(pickFromPost(post), 'c1', 'p2', slideLimits.maxSlides)
+        const pick = refreshSave(only, 'c1', { name: 'x', pages: [{ id: 'p9', name: 'New', previewUrl: 'u' }] }, slideLimits.maxSlides)
+        expect('pick' in pick && pick.pick.slides.filter(slide => slide.key === 'c1')).toEqual([{ key: 'c1', pageId: 'p9' }])
+        expect(refreshSave(pickFromPost(post), 'c1', { name: 'x', pages: [{ id: 'p9', name: 'New', previewUrl: '' }] }, 6)).toEqual({ error: expect.stringMatching(/no page previews/) })
     })
 
-    it('keeps the first original across several replacements', () => {
-        const saves = [kept('a')]
-        const twice = replaceChosenSave(replaceChosenSave(saves, 0, save('x')), 0, save('y'))
-        expect(twice[0].original).toBe(saves[0])
-    })
-})
-
-describe('undoChosenSave', () => {
-    it('does nothing when there is no original', () => {
-        const saves = [save('s')]
-        expect(undoChosenSave(saves, 0)).toBe(saves)
+    it('does nothing for a card whose save was deleted', () => {
+        const pick = pickFromPost(post)
+        expect(refreshSave(pick, 'c2', latest, slideLimits.maxSlides)).toEqual({ pick })
     })
 })
 
-describe('chosenSaveStatus', () => {
-    it('labels kept and new cards', () => {
-        expect(chosenSaveStatus(kept('a'))).toBe('kept')
-        expect(chosenSaveStatus(save('s'))).toBe('new')
-    })
-})
-
-describe('canRemoveSave', () => {
-    it('needs more than one card', () => {
-        expect(canRemoveSave([kept('a')])).toBe(false)
-        expect(canRemoveSave([kept('a'), kept('b')])).toBe(true)
-    })
-})
-
-describe('toCardRequests', () => {
-    it('keeps cards by id and copies the rest from their save', () => {
-        expect(toCardRequests([kept('a'), save('s', 'Ego'), markForUpdate([kept('b')], 0)[0]])).toEqual([
-            { cardId: 'a' },
-            { saveId: 's', type: 'Ego' },
-            { saveId: 'save-b', type: 'Identity' },
-        ])
+describe('toUpdateRequest', () => {
+    it('keeps untouched cards by id, sends refreshed and new saves by save id, and lists slides in order', () => {
+        const withNew = pickSave(refreshed(pickFromPost(post), 'c1'), newPickedSave('s9', 'Ego', 'New', [{ id: 'q1', name: 'A', previewUrl: 'q.png' }]), slideLimits)
+        if ('error' in withNew) throw new Error(withNew.error)
+        const pick = moveSlide(withNew.pick, 2, 0)
+        expect(toUpdateRequest(pick)).toEqual({
+            cards: [{ saveId: 's1', type: 'Identity' }, { cardId: 'c2' }, { saveId: 's9', type: 'Ego' }],
+            slides: [{ saveId: 's9', pageId: 'q1' }, { cardId: 'c2', pageId: null }, { saveId: 's1', pageId: 'p2' }],
+        })
     })
 })
 

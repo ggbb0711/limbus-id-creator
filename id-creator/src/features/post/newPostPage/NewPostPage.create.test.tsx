@@ -52,20 +52,28 @@ beforeEach(() => {
 })
 
 describe('NewPostPage when creating', () => {
-    it('starts with the save from the share menu and shows its pages that have previews', async () => {
+    it('starts with only the page that was open in the editor', async () => {
+        render(<NewPostPage initialSave={{ saveId: 'save-a', type: 'Identity', pageId: 'a2' }}/>)
+
+        await waitFor(() => expect(slideOrder()).toEqual(['Slide 1: LCD Ishmael, Page a2']))
+        expect(mockGetSave).toHaveBeenCalledWith({ saveId: 'save-a', saveMode: 'ID' })
+        expect(screen.getByRole('button', { name: 'Page a1' })).toHaveAttribute('aria-pressed', 'false')
+        expect(screen.getByRole('button', { name: 'Page a3' })).toBeDisabled()
+        expect(screen.getByText('Slides 1/16')).toBeInTheDocument()
+    })
+
+    it('starts with the first page that has a preview when no page is given', async () => {
         render(<NewPostPage initialSave={{ saveId: 'save-a', type: 'Identity' }}/>)
 
-        await waitFor(() => expect(slideOrder()).toEqual(['Slide 1: LCD Ishmael, Page a1', 'Slide 2: LCD Ishmael, Page a2']))
-        expect(mockGetSave).toHaveBeenCalledWith({ saveId: 'save-a', saveMode: 'ID' })
-        expect(screen.getByRole('button', { name: 'Page a3' })).toBeDisabled()
-        expect(screen.getByText('Slides 2/16')).toBeInTheDocument()
+        await waitFor(() => expect(slideOrder()).toEqual(['Slide 1: LCD Ishmael, Page a1']))
     })
 
     it('posts the saves with the chosen pages in the slide order', async () => {
         const user = userEvent.setup()
-        render(<NewPostPage initialSave={{ saveId: 'save-a', type: 'Identity' }}/>)
-        await waitFor(() => expect(slideOrder()).toHaveLength(2))
+        render(<NewPostPage initialSave={{ saveId: 'save-a', type: 'Identity', pageId: 'a1' }}/>)
+        await waitFor(() => expect(slideOrder()).toHaveLength(1))
 
+        await user.click(screen.getByRole('button', { name: 'Page a2' }))
         await user.click(screen.getByRole('button', { name: 'Pick save' }))
         await waitFor(() => expect(slideOrder()).toHaveLength(3))
         await user.click(screen.getByRole('button', { name: 'Page a1' }))
@@ -84,8 +92,10 @@ describe('NewPostPage when creating', () => {
     })
 
     it('moves a dragged slide to where it is dropped', async () => {
+        const user = userEvent.setup()
         render(<NewPostPage initialSave={{ saveId: 'save-a', type: 'Identity' }}/>)
-        await waitFor(() => expect(slideOrder()).toHaveLength(2))
+        await waitFor(() => expect(slideOrder()).toHaveLength(1))
+        await user.click(screen.getByRole('button', { name: 'Page a2' }))
 
         act(() => mockDrops[mockDrops.length - 2].drop({ index: 1 }))
 

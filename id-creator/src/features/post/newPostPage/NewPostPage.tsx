@@ -7,9 +7,8 @@ import "./NewPostPage.css";
 import TagInput from "features/post/components/tagInput/TagInput";
 import TagsContainer from "features/post/components/tagsContainer/TagsContainer";
 import { ITag } from "features/post/utils/TagList";
-import { ChosenSave, EMPTY_PICK, POST_SAVE_TYPES, PickedSave, PostSaveType, SAVE_MODE_BY_TYPE, SlidePick, addChosenSave, buildUploadTags, canRemoveSave, chosenSaveKey, chosenSavesFromPost, pickSave, replaceChosenSave, savePagesOf, toCardRequests, toCreateRequest, userTagsFromPost, validateNewPost } from "features/post/utils/newPost";
+import { EMPTY_PICK, InitialSave, POST_SAVE_TYPES, PostSaveType, SAVE_MODE_BY_TYPE, SlidePick, buildUploadTags, newPickedSave, pickFromPost, pickSave, refreshSave, savePagesOf, toCreateRequest, toUpdateRequest, undoRefresh, userTagsFromPost, validateNewPost } from "features/post/utils/newPost";
 import { SearchSaveInput, useLazyGetSaveQuery } from "features/cardCreator";
-import CloseIcon from "assets/icons/CloseIcon";
 import RichTextEditor from "features/post/components/richTextEditor/RichTextEditor";
 import { useRouter } from "next/navigation";
 import { useAddAlert } from "hooks/useAddAlert";
@@ -18,28 +17,24 @@ import { useCreatePostMutation, useUpdatePostMutation } from "features/post/api/
 import { revalidatePost } from "features/post/api/server/revalidatePost";
 import getApiErrorMessage from "api/getApiErrorMessage";
 import LoginPromptButton from "components/loginMenu/LoginPromptButton";
-import IconButton from "components/ui/iconButton/IconButton";
 import BusyButton from "components/ui/busyButton/BusyButton";
 import Spinner from "components/ui/spinner/Spinner";
 import { IPost } from "features/post/types/IPost";
-import ChosenSaveActions from "./ChosenSaveActions";
 import SlidePicker from "./SlidePicker";
 import { postPath } from "utils/postUrl";
 
 const SAVE_SEARCH_ID = "search-save"
 
-export default function NewPostPage({ post, initialSave }: { post?: IPost, initialSave?: { saveId: string, type: PostSaveType } | null }): ReactElement {
+export default function NewPostPage({ post, initialSave }: { post?: IPost, initialSave?: InitialSave | null }): ReactElement {
     const limits = appConfig.limits.post
     const { maxTitleLength, maxUserTags, maxImages } = limits
     const isEditing = post !== undefined
     const [postName, setPostName] = useState(post?.title ?? "")
     const [tags, setTags] = useState<ITag[]>(() => (post ? userTagsFromPost(post.tags) : []))
-    const [chosenSaves, setChosenSaves] = useState<readonly ChosenSave[]>(() => (post ? chosenSavesFromPost(post) : []))
-    const [pick, setPick] = useState<SlidePick>(EMPTY_PICK)
+    const [pick, setPick] = useState<SlidePick>(() => (post ? pickFromPost(post) : EMPTY_PICK))
     const [loadingSave, setLoadingSave] = useState(false)
     const [getSave] = useLazyGetSaveQuery()
     const initialLoaded = useRef(false)
-    const [replacingIndex, setReplacingIndex] = useState<number | null>(null)
     const [saveType, setSaveType] = useState<PostSaveType>("Identity")
     const [description, setDescription] = useState(post?.description ?? "")
     const { user: loginUser, isInitializing } = useAuth()
@@ -52,7 +47,7 @@ export default function NewPostPage({ post, initialSave }: { post?: IPost, initi
 
     async function submit(uploadTags: string[]) {
         if (post) {
-            const updated = await updatePost({ id: post.id, body: { description, tags: uploadTags, cards: toCardRequests(chosenSaves) } }).unwrap()
+            const updated = await updatePost({ id: post.id, body: { description, tags: uploadTags, ...toUpdateRequest(pick) } }).unwrap()
             await revalidatePost(updated, post.userId)
             return updated
         }
@@ -61,7 +56,7 @@ export default function NewPostPage({ post, initialSave }: { post?: IPost, initi
 
     async function handleSubmit() {
         if (isBusy) return
-        const saves = isEditing ? chosenSaves : pick.saves
+        const saves = pick.saves
         const invalid = validateNewPost({ title: postName, saves }, limits)
         if (invalid) return addAlert("Failure", invalid)
         const uploadTags = buildUploadTags(tags, saves, maxUserTags)
@@ -73,16 +68,16 @@ export default function NewPostPage({ post, initialSave }: { post?: IPost, initi
         }
     }
 
-    async function addPickedSave(saveId: string, type: PostSaveType) {
+    async function loadSave(saveId: string, type: PostSaveType, apply: (current: SlidePick, latest: { name: string, pages: ReturnType<typeof savePagesOf> }) => { pick: SlidePick } | { error: string }) {
         setLoadingSave(true)
         try {
             const save = await getSave({ saveId, saveMode: SAVE_MODE_BY_TYPE[type] }).unwrap()
-            const picked: PickedSave = { saveId, type, name: save.name, pages: savePagesOf(save.saveInfo) }
-            const result = pickSave(pick, picked, limits)
+            const latest = { name: save.name, pages: savePagesOf(save.saveInfo) }
+            const result = apply(pick, latest)
             if ("error" in result) return addAlert("Failure", result.error)
             setPick(current => {
-                const latest = pickSave(current, picked, limits)
-                return "error" in latest ? current : latest.pick
+                const next = apply(current, latest)
+                return "error" in next ? current : next.pick
             })
         } catch (error) {
             addAlert("Failure", getApiErrorMessage(error))
@@ -91,36 +86,28 @@ export default function NewPostPage({ post, initialSave }: { post?: IPost, initi
         }
     }
 
+    const addPickedSave = (saveId: string, type: PostSaveType, pageId?: string) =>
+        loadSave(saveId, type, (current, latest) => pickSave(current, newPickedSave(saveId, type, latest.name, latest.pages), limits, pageId))
+
+    function refreshPickedSave(key: string) {
+        const save = pick.saves.find(candidate => candidate.key === key)
+        if (!save?.saveId) return
+        void loadSave(save.saveId, save.type, (current, latest) => refreshSave(current, key, latest, limits.maxSlides))
+    }
+
     useEffect(() => {
         if (!initialSave || !loginUser || isEditing || initialLoaded.current) return
         initialLoaded.current = true
-        void addPickedSave(initialSave.saveId, initialSave.type)
+        void addPickedSave(initialSave.saveId, initialSave.type, initialSave.pageId)
     })
 
-    function chooseSave({ id, previewUrl }: { id: string, previewUrl: string }) {
-        if (!isEditing) {
-            void addPickedSave(id, saveType)
-            return
-        }
-        const picked: ChosenSave = { saveId: id, previewUrl, type: saveType }
-        if (replacingIndex !== null) {
-            setChosenSaves(saves => replaceChosenSave(saves, replacingIndex, picked))
-            setReplacingIndex(null)
-            return
-        }
-        setChosenSaves(saves => addChosenSave(saves, picked, maxImages))
-    }
-
-    function removeSave(index: number) {
-        setChosenSaves(saves => saves.filter((_, i) => i !== index))
-        setReplacingIndex(null)
+    function chooseSave({ id }: { id: string }) {
+        void addPickedSave(id, saveType)
     }
 
     if (isInitializing) return <div className="page-container post-page">
         <div className="page-content center-element-vertically"><Spinner/></div>
     </div>
-
-    const canRemove = !isEditing || canRemoveSave(chosenSaves)
 
     return <div className="page-container post-page">
         {loginUser ? <div className="page-content">
@@ -144,9 +131,7 @@ export default function NewPostPage({ post, initialSave }: { post?: IPost, initi
             <div className="post-input-container">
                 <div>
                     <label htmlFor={SAVE_SEARCH_ID}>
-                        {replacingIndex !== null
-                            ? `Pick the ID/EGO that replaces image ${replacingIndex + 1}:`
-                            : `Enter ID/EGO you want to add to the post (Required) ${isEditing ? chosenSaves.length : pick.saves.length}/${maxImages}:`}
+                        {`Enter ID/EGO you want to add to the post (Required) ${pick.saves.length}/${maxImages}:`}
                     </label>
                     <div className="post-save-mode-container" role="radiogroup" aria-label="Save type">
                         {POST_SAVE_TYPES.map(type =>
@@ -161,18 +146,9 @@ export default function NewPostPage({ post, initialSave }: { post?: IPost, initi
                     <SearchSaveInput userId={loginUser.id} saveMode={SAVE_MODE_BY_TYPE[saveType]} chooseSave={chooseSave} inputId={SAVE_SEARCH_ID}/>
                 </div>
                 {loadingSave && <p className="post-input-hint" role="status">Loading the save...</p>}
-                {!isEditing && <SlidePicker pick={pick} limits={limits} onChange={setPick}/>}
-                {isEditing && <div className="choosen-save-container">
-                    {chosenSaves.map((save, i) => <div key={chosenSaveKey(save)} className={`choosen-save-img-container ${replacingIndex === i ? "replacing" : ""}`}>
-                        <IconButton className="remove-btn" label={`Remove image ${i + 1}`} disabled={!canRemove} onClick={() => removeSave(i)}>
-                            <CloseIcon/>
-                        </IconButton>
-                        <img src={save.previewUrl} className="choosen-save-img" alt={`Chosen ${save.type} ${i + 1}`} />
-                        {isEditing && <ChosenSaveActions save={save} index={i} isReplacing={replacingIndex === i}
-                            onChange={change => setChosenSaves(saves => change(saves, i))}
-                            onReplace={() => setReplacingIndex(index => (index === i ? null : i))}/>}
-                    </div>)}
-                </div>}
+                <SlidePicker pick={pick} limits={limits} onChange={setPick}
+                    onRefresh={isEditing ? refreshPickedSave : undefined}
+                    onUndoRefresh={isEditing ? key => setPick(current => undoRefresh(current, key, limits.maxSlides)) : undefined}/>
             </div>
             <div className="post-input-container">
                 <p>Description:</p>

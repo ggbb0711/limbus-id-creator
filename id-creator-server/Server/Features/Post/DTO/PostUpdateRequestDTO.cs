@@ -8,7 +8,15 @@ namespace Server.Features.Post.DTO
     {
         public string Description { get; set; } = "";
         public List<PostCardUpdateDTO> Cards { get; set; } = [];
+        public List<PostSlideUpdateDTO> Slides { get; set; } = [];
         public List<string> Tags { get; set; } = [];
+    }
+
+    public class PostSlideUpdateDTO
+    {
+        public Guid? CardId { get; set; }
+        public Guid? SaveId { get; set; }
+        public Guid? PageId { get; set; }
     }
 
     public class PostCardUpdateDTO
@@ -46,9 +54,31 @@ namespace Server.Features.Post.DTO
                     .WithMessage("Each image must be an Identity or an Ego");
             });
 
+            RuleFor(p => p.Cards)
+                .Must(cards => cards.Where(c => c.CardId == null).GroupBy(c => c.SaveId).All(g => g.Count() == 1))
+                .WithMessage(PostRules.DuplicateSaveMessage);
+
+            RuleFor(p => p.Slides)
+                .Must(slides => slides.Count <= PostRules.MaxSlides)
+                .WithMessage(PostRules.SlideCountMessage);
+
+            RuleFor(p => p.Slides)
+                .Must(slides => slides.Select(s => (s.CardId, s.SaveId, s.PageId)).Distinct().Count() == slides.Count)
+                .WithMessage(PostRules.DuplicateSlideMessage);
+
+            RuleFor(p => p)
+                .Must(p => p.Slides.Count == 0
+                    || (p.Slides.All(slide => p.Cards.Any(card => Shows(card, slide)))
+                        && p.Cards.All(card => p.Slides.Any(slide => Shows(card, slide)))))
+                .WithMessage(PostRules.SlideSaveMessage);
+
             RuleFor(p => p.Tags)
                 .Must(tags => tags.Count < 22)
                 .WithMessage("Post cannot have more than 22 tags");
         }
+
+        private static bool Shows(PostCardUpdateDTO card, PostSlideUpdateDTO slide) => card.CardId != null
+            ? slide.CardId == card.CardId && slide.SaveId == null
+            : slide.CardId == null && slide.SaveId == card.SaveId && slide.PageId != null;
     }
 }

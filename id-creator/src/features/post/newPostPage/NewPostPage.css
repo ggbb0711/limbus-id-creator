@@ -11,38 +11,6 @@
     gap: 16px;
 }
 
-.choosen-save-container{
-    padding: 4px;
-    display: grid;
-    gap: 16px;
-    grid-template-columns: repeat(auto-fit, minmax(150px,250px));
-    justify-content: center;
-}
-
-.choosen-save-img-container{
-    position: relative;
-}
-
-.choosen-save-img{
-    width:100%;
-    justify-self: center;
-    border: 1px solid white;
-}
-
-.remove-btn{
-    border-radius: 100%;
-    background-color: black;
-    padding: 2px;
-    position: absolute;
-    right: -5px;
-    top: -5px;
-    fill: white;
-    cursor: pointer;
-}
-
-.remove-btn:hover{
-    fill: red;
-}
 .post-input-hint{
     margin: 0;
     font-size: 0.85rem;
@@ -52,44 +20,6 @@
 #post-name[readonly]{
     opacity: 0.7;
     cursor: not-allowed;
-}
-
-.choosen-save-img-container.replacing .choosen-save-img{
-    border-color: var(--hover-border-color);
-}
-
-.remove-btn:disabled{
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
-.remove-btn:disabled:hover{
-    fill: white;
-}
-
-.choosen-save-actions{
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    margin-top: 4px;
-}
-
-.choosen-save-status{
-    font-size: 0.85rem;
-    color: var(--hover-border-color);
-}
-
-.choosen-save-status.muted{
-    color: inherit;
-    opacity: 0.7;
-}
-
-.choosen-save-buttons{
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px;
 }
 
 .slide-picker{
@@ -147,6 +77,23 @@
     width: 200px;
     max-width: 100%;
     overflow-wrap: anywhere;
+}
+
+.slide-picker-save-status{
+    font-size: 0.85rem;
+    color: var(--hover-border-color);
+}
+
+.slide-picker-save-status.muted{
+    color: inherit;
+    opacity: 0.7;
+}
+
+.slide-picker-save-action{
+    align-self: flex-start;
+    min-width: 0;
+    min-height: 32px;
+    padding: 0 10px;
 }
 
 .slide-picker-pages{
@@ -247,6 +194,7 @@
 
 .slide-picker-slide-buttons .main-button{
     flex: 1;
+    min-width: 0;
     min-height: 36px;
 }
 

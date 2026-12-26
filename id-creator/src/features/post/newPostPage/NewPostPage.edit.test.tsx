@@ -10,6 +10,8 @@ const mockPush = jest.fn()
 const mockAlert = jest.fn()
 const mockRevalidate = jest.fn()
 
+const mockGetSave = jest.fn()
+
 jest.mock('react-dnd', () => ({ DndProvider: ({ children }: { children: unknown }) => children, useDrag: () => [{}, () => undefined], useDrop: () => [{}, () => undefined] }))
 jest.mock('react-dnd-touch-backend', () => ({ TouchBackend: {} }))
 jest.mock('hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'author' }, isInitializing: false }) }))
@@ -27,19 +29,21 @@ jest.mock('features/post/components/richTextEditor/RichTextEditor', () => ({
 }))
 jest.mock('features/cardCreator', () => ({
     ...jest.requireActual('features/cardCreator'),
-    useLazyGetSaveQuery: () => [jest.fn()],
+    useLazyGetSaveQuery: () => [(args: unknown) => ({ unwrap: () => mockGetSave(args) })],
     SearchSaveInput: ({ chooseSave }: { chooseSave: (save: { id: string, previewUrl: string }) => void }) =>
         <button type="button" onClick={() => chooseSave({ id: 'picked', previewUrl: 'picked.png' })}>Pick save</button>,
 }))
 
 const post = (cards: NonNullable<IPost['slides']>[number]['card'][]) => ({
     id: 'p1', title: 'My post', description: 'Old text', userId: 'author', tags: ['Identity', 'Burn'],
-    slides: cards.map(card => ({ imageUrl: card ? `${card.id}.png` : '', card })),
+    slides: cards.map(card => ({ pageId: card ? `${card.id}-p1` : null, imageUrl: card ? `${card.id}.png` : '', card })),
     imagesAttach: [], created: '', viewCount: 0, commentCount: 0, userName: '', userIcon: '',
 }) as unknown as IPost
 
 const card = (id: string, saveId: string | null = `save-${id}`) =>
-    ({ id, type: 'Identity' as const, saveId, snapshot: {} })
+    ({ id, type: 'Identity' as const, saveId, snapshot: { name: `Card ${id}`, pages: [{ id: `${id}-p1`, name: 'Cover' }] } })
+
+const slideOrder = () => screen.getAllByRole('img', { name: /^Slide \d/ }).map(img => img.getAttribute('alt'))
 
 const twoCards = () => post([card('c1'), card('c2')])
 
@@ -49,7 +53,7 @@ beforeEach(() => {
 })
 
 describe('NewPostPage in edit mode', () => {
-    it('shows the title read-only and prefills the form', () => {
+    it('shows the title read-only and prefills the form with the same slide picker as a new post', () => {
         render(<NewPostPage post={twoCards()}/>)
 
         expect(screen.getByRole('heading', { name: 'Edit post' })).toBeInTheDocument()
@@ -58,51 +62,41 @@ describe('NewPostPage in edit mode', () => {
         expect(title).toHaveAttribute('readonly')
         expect(screen.getByLabelText('Description')).toHaveValue('Old text')
         expect(screen.getByText('Tags 1/', { exact: false })).toBeInTheDocument()
-        expect(screen.getAllByRole('img').map(img => img.getAttribute('src'))).toEqual(['c1.png', 'c2.png'])
+        expect(slideOrder()).toEqual(['Slide 1: Card c1, Cover', 'Slide 2: Card c2, Cover'])
+        expect(screen.getByRole('button', { name: 'Move slide 1 later' })).toBeEnabled()
     })
 
-    it('shows Update, Replace and Delete for each card', () => {
-        render(<NewPostPage post={twoCards()}/>)
-
-        expect(screen.getByRole('button', { name: 'Update image 1 from its save' })).toBeInTheDocument()
-        expect(screen.getByRole('button', { name: 'Replace image 2' })).toBeInTheDocument()
-        expect(screen.getByRole('button', { name: 'Remove image 1' })).toBeEnabled()
-    })
-
-    it('hides Update when the save was deleted', () => {
+    it('offers Update from save only while the save still exists', () => {
         render(<NewPostPage post={post([card('c1', null), card('c2')])}/>)
 
-        expect(screen.queryByRole('button', { name: 'Update image 1 from its save' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Update Card c1 from its save' })).not.toBeInTheDocument()
         expect(screen.getByText('Save deleted')).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Update Card c2 from its save' })).toBeInTheDocument()
     })
 
-    it('disables Delete when one card is left', () => {
-        render(<NewPostPage post={post([card('c1')])}/>)
-
-        expect(screen.getByRole('button', { name: 'Remove image 1' })).toBeDisabled()
-    })
-
-    it('replaces a slot with the next picked save', async () => {
+    it('loads the latest save pages on update and can undo it', async () => {
         const user = userEvent.setup()
+        mockGetSave.mockResolvedValue({ name: 'Card c1 v2', saveInfo: { pages: [{ id: 'c1-p1', name: 'Cover', previewImg: 'new.png' }, { id: 'c1-p2', name: 'Kit', previewImg: 'kit.png' }] } })
         render(<NewPostPage post={twoCards()}/>)
 
-        await user.click(screen.getByRole('button', { name: 'Replace image 1' }))
-        expect(screen.getByText('Pick the ID/EGO that replaces image 1:')).toBeInTheDocument()
-        await user.click(screen.getByRole('button', { name: 'Pick save' }))
+        await user.click(screen.getByRole('button', { name: 'Update Card c1 from its save' }))
 
-        expect(screen.getAllByRole('img').map(img => img.getAttribute('src'))).toEqual(['picked.png', 'c2.png'])
-        expect(screen.getByText('Replaced')).toBeInTheDocument()
-        await user.click(screen.getByRole('button', { name: 'Undo changes to image 1' }))
-        expect(screen.getAllByRole('img').map(img => img.getAttribute('src'))).toEqual(['c1.png', 'c2.png'])
+        expect(mockGetSave).toHaveBeenCalledWith({ saveId: 'save-c1', saveMode: 'ID' })
+        expect(await screen.findByText('Will update from the latest save')).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Kit' })).toHaveAttribute('aria-pressed', 'false')
+        await user.click(screen.getByRole('button', { name: 'Undo update of Card c1 v2' }))
+        expect(screen.queryByRole('button', { name: 'Kit' })).not.toBeInTheDocument()
     })
 
-    it('sends the cards, tags and description without a title', async () => {
+    it('sends the cards, slides in order, tags and description without a title', async () => {
         const user = userEvent.setup()
+        mockGetSave.mockResolvedValue({ name: 'Card c1', saveInfo: { pages: [{ id: 'c1-p1', name: 'Cover', previewImg: 'new.png' }, { id: 'c1-p2', name: 'Kit', previewImg: 'kit.png' }] } })
         render(<NewPostPage post={post([card('c1'), card('c2'), card('c3')])}/>)
 
-        await user.click(screen.getByRole('button', { name: 'Update image 1 from its save' }))
-        expect(screen.getByText('Will update')).toBeInTheDocument()
-        await user.click(screen.getByRole('button', { name: 'Remove image 2' }))
+        await user.click(screen.getByRole('button', { name: 'Update Card c1 from its save' }))
+        await user.click(await screen.findByRole('button', { name: 'Kit' }))
+        await user.click(screen.getByRole('button', { name: 'Remove Card c2' }))
+        await user.click(screen.getByRole('button', { name: 'Move slide 3 earlier' }))
         await user.clear(screen.getByLabelText('Description'))
         await user.type(screen.getByLabelText('Description'), 'New text')
         await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -113,6 +107,7 @@ describe('NewPostPage in edit mode', () => {
                 description: 'New text',
                 tags: ['Burn', 'Identity'],
                 cards: [{ saveId: 'save-c1', type: 'Identity' }, { cardId: 'c3' }],
+                slides: [{ saveId: 'save-c1', pageId: 'c1-p1' }, { saveId: 'save-c1', pageId: 'c1-p2' }, { cardId: 'c3', pageId: 'c3-p1' }],
             },
         })
         expect(mockRevalidate).toHaveBeenCalledWith(expect.objectContaining({ code: 'k3x9p2wq0z' }), 'author')
@@ -133,12 +128,12 @@ describe('NewPostPage in edit mode', () => {
 })
 
 describe('NewPostPage in create mode', () => {
-    it('keeps the editable title and no edit buttons', () => {
+    it('keeps the editable title and no update buttons', () => {
         render(<NewPostPage/>)
 
         expect(screen.getByRole('heading', { name: 'Create new post' })).toBeInTheDocument()
         expect(screen.getByLabelText(/Post Name \(Required\)/)).not.toHaveAttribute('readonly')
-        expect(screen.queryByRole('button', { name: /Replace image/ })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /from its save/ })).not.toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Post' })).toBeInTheDocument()
     })
 })

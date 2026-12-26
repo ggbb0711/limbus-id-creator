@@ -1,8 +1,8 @@
-import { EMPTY_PICK, PickedSave, SlidePick, initialSaveFrom, moveSlide, pickSave, savePagesOf, toCreateRequest, toggleSlide, unpickSave } from './newPost'
+import { EMPTY_PICK, hasSlide, PickedSave, SlidePick, initialSaveFrom, moveSlide, pickSave, savePagesOf, toCreateRequest, toggleSlide, unpickSave } from './newPost'
 
 const limits = { maxImages: 2, maxSlides: 4 }
 const saved = (saveId: string, pageCount: number, missingPreview: number[] = []): PickedSave => ({
-    saveId, type: 'Identity', name: saveId,
+    key: saveId, saveId, type: 'Identity', name: saveId,
     pages: Array.from({ length: pageCount }, (_, i) => ({ id: `${saveId}${i}`, name: `Page ${i + 1}`, previewUrl: missingPreview.includes(i) ? '' : `https://cdn.test/${saveId}${i}.png` })),
 })
 const picked = (pick: SlidePick, save: PickedSave): SlidePick => {
@@ -10,20 +10,24 @@ const picked = (pick: SlidePick, save: PickedSave): SlidePick => {
     if ('error' in result) throw new Error(result.error)
     return result.pick
 }
+const pickedAll = (pick: SlidePick, save: PickedSave): SlidePick =>
+    save.pages.reduce((current, page) => (hasSlide(current, save.key, page.id) ? current : toggleSlide(current, save.key, page.id, limits.maxSlides)), picked(pick, save))
 const order = (pick: SlidePick) => pick.slides.map(slide => slide.pageId)
 
 describe('pickSave', () => {
-    it('adds every page with a preview as slides, in page order', () => {
-        expect(order(picked(EMPTY_PICK, saved('a', 3, [1])))).toEqual(['a0', 'a2'])
+    it('adds only the first page with a preview', () => {
+        expect(order(picked(EMPTY_PICK, saved('a', 3, [0])))).toEqual(['a1'])
     })
 
-    it('fills only the slides that are left', () => {
-        const pick = picked(EMPTY_PICK, saved('a', 3))
-        expect(order(picked(pick, saved('b', 3)))).toEqual(['a0', 'a1', 'a2', 'b0'])
+    it('adds only the asked page when it has a preview', () => {
+        const result = pickSave(EMPTY_PICK, saved('a', 3), limits, 'a2')
+        expect('pick' in result && order(result.pick)).toEqual(['a2'])
+        const fallback = pickSave(EMPTY_PICK, saved('b', 3, [2]), limits, 'b2')
+        expect('pick' in fallback && order(fallback.pick)).toEqual(['b0'])
     })
 
     it('refuses a save already in the post, past the save limit, without previews or with no slides left', () => {
-        const one = picked(EMPTY_PICK, saved('a', 4))
+        const one = pickedAll(EMPTY_PICK, saved('a', 4))
         expect(pickSave(one, saved('a', 1), limits)).toEqual({ error: expect.stringMatching(/already/) })
         expect(pickSave(one, saved('b', 1), limits)).toEqual({ error: expect.stringMatching(/at most 4 slides/) })
         expect(pickSave(EMPTY_PICK, saved('c', 2, [0, 1]), limits)).toEqual({ error: expect.stringMatching(/no page previews/) })
@@ -34,7 +38,7 @@ describe('pickSave', () => {
 
 describe('toggleSlide', () => {
     it('hides a page and shows it again at the end', () => {
-        const pick = picked(EMPTY_PICK, saved('a', 3))
+        const pick = pickedAll(EMPTY_PICK, saved('a', 3))
         const hidden = toggleSlide(pick, 'a', 'a0', 4)
         expect(order(hidden)).toEqual(['a1', 'a2'])
         expect(order(toggleSlide(hidden, 'a', 'a0', 4))).toEqual(['a1', 'a2', 'a0'])
@@ -46,7 +50,7 @@ describe('toggleSlide', () => {
     })
 
     it('does not show a page past the slide limit or without a preview', () => {
-        const full = toggleSlide(picked(EMPTY_PICK, saved('a', 5)), 'a', 'a4', 4)
+        const full = toggleSlide(pickedAll(EMPTY_PICK, saved('a', 5)), 'a', 'a4', 4)
         expect(order(full)).toEqual(['a0', 'a1', 'a2', 'a3'])
         const noPreview = picked(EMPTY_PICK, saved('b', 2, [1]))
         expect(toggleSlide(noPreview, 'b', 'b1', 4)).toBe(noPreview)
@@ -55,7 +59,7 @@ describe('toggleSlide', () => {
 
 describe('moveSlide', () => {
     it('moves a slide to another place and ignores moves out of range', () => {
-        const pick = picked(picked(EMPTY_PICK, saved('a', 2)), saved('b', 1))
+        const pick = picked(pickedAll(EMPTY_PICK, saved('a', 2)), saved('b', 1))
         expect(order(moveSlide(pick, 2, 0))).toEqual(['b0', 'a0', 'a1'])
         expect(order(moveSlide(pick, 0, 2))).toEqual(['a1', 'b0', 'a0'])
         expect(moveSlide(pick, 0, 3)).toBe(pick)
@@ -65,7 +69,7 @@ describe('moveSlide', () => {
 
 describe('unpickSave', () => {
     it('removes the save and its slides only', () => {
-        const pick = picked(picked(EMPTY_PICK, saved('a', 2)), saved('b', 1))
+        const pick = picked(pickedAll(EMPTY_PICK, saved('a', 2)), saved('b', 1))
         const left = unpickSave(pick, 'a')
         expect(left.saves.map(save => save.saveId)).toEqual(['b'])
         expect(order(left)).toEqual(['b0'])
@@ -95,6 +99,12 @@ describe('initialSaveFrom', () => {
 
     it('reads a save id and type from the url', () => {
         expect(initialSaveFrom({ save: id, type: 'Ego' })).toEqual({ saveId: id, type: 'Ego' })
+    })
+
+    it('reads the open page when it is a valid id', () => {
+        const page = '9a2504e0-4f89-11d3-9a0c-0305e82c3301'
+        expect(initialSaveFrom({ save: id, type: 'Ego', page })).toEqual({ saveId: id, type: 'Ego', pageId: page })
+        expect(initialSaveFrom({ save: id, type: 'Ego', page: 'bad' })).toEqual({ saveId: id, type: 'Ego' })
     })
 
     it('ignores a missing, repeated or bad value', () => {

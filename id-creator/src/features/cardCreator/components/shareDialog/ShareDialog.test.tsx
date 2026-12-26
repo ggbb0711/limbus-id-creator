@@ -108,11 +108,12 @@ describe('ShareDialog', () => {
         await waitFor(() => expect(mockUnshare).toHaveBeenCalledWith({ saveMode: 'ID', saveId: 's1' }))
     })
 
-    it('opens the new post page with the saved card chosen', async () => {
-        const { onClose } = setup()
+    it('opens the new post page with the saved card and its open page chosen', async () => {
+        const { store, onClose } = setup()
+        const pageId = idEditor.selectOpenPage(store.getState()).id
         fireEvent.click(screen.getByRole('button', { name: 'Post to forum' }))
 
-        await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/new-post?save=s1&type=Identity'))
+        await waitFor(() => expect(mockPush).toHaveBeenCalledWith(`/new-post?save=s1&type=Identity&page=${pageId}`))
         expect(onClose).toHaveBeenCalled()
     })
 

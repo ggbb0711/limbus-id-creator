@@ -13,7 +13,7 @@ namespace Server.Features.Post.Service
         public Task<IReadOnlyCollection<Guid>> GetPostIdsWithCards(IReadOnlyCollection<Guid> postIds);
         public Task<Dictionary<Guid, List<PostModel>>> FindPostsBySave(IReadOnlyCollection<Guid> saveIds);
         public Task UnlinkSave(Guid saveId);
-        public Task<PostModel> UpdatePost(PostModel post, string description, IReadOnlyList<string> tags, IReadOnlyList<PostCard> cards);
+        public Task<PostModel> UpdatePost(PostModel post, string description, IReadOnlyList<string> tags, IReadOnlyList<PostCard> cards, IReadOnlyList<PostSlide>? slides);
         public Task<PostModel> SaveEdit(PostModel post);
         public Task RemovePost(PostModel post);
     }

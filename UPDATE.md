@@ -80,19 +80,21 @@ See [editor.md](docs/update-2.0/editor.md).
 
 See [sharing-and-posts.md](docs/update-2.0/sharing-and-posts.md).
 
-- [~] `PostSlide` replaces `PostImage`: up to 8 saves and 16 slides per post, each slide one page of one save
+- [x] `PostSlide` replaces `PostImage`: up to 8 saves and 16 slides per post, each slide one page of one save
     - [x] `PostSlide` table, `PostRules` limits, `slides` in the create request, migration `PostSlides` (local rehearsal up, down and up)
     - [x] Slides of image-only posts keep no card and no page (`PostCardId`, `PageId` nullable)
-    - [ ] Slides in the edit request, so the edit page can reorder them
+    - [x] Slides in the edit request, so the edit page can reorder them
 - [x] Snapshot holds only skills visible on the chosen pages, plus custom effects their text refers to (for the status effect popup)
 - [x] Post URLs with slug and code: `/post/<slug>-<code>`, wrong slugs and old `/post/<guid>` links redirect
 - [x] Share links read the save directly at `/share/<slug>-<code>`: `Save.ShareCode`, `POST`/`DELETE API/Save/{type}/{id}/Share`, public `GET API/Save/Shared/{code}`, page without the recent IDs sidebar, comments and tags
     - [x] Turn off and new link; deleted save, turned off link give not found
     - [x] `Save.IsShareRemoved` and banned authors give gone (no admin tool yet)
 - [x] Share button in the editor: "Copy link", "Save now", "New link", "Turn off link", "Post to forum" (opens the New Post page with the save chosen)
-- [~] New post page: pick saves and their pages, drag to reorder slides
+- [x] New post page: pick saves and their pages, drag to reorder slides
     - [x] Page chips per save and a slide strip with drag and move buttons (prototype A), saves and slides counters, for new posts
-    - [ ] The same picker on the edit page (needs slides in the edit request)
+    - [x] The same picker on the edit page, with "Update from save" and Undo per card
+    - [x] A new save starts with one page: the page open in the editor from "Post to forum", else its first page with a preview
+- [x] Post page card details follow each slide's page: only that page's skills, stats only for a preview page
 - [~] Push to update: user manually pushes the current save into the post snapshot ("Update post", "Update link")
     - [x] `POST API/Post/{id}/Refresh`; deleted pages drop their slide, new pages are added only when listed in `addPageIds`
     - [ ] "Update post" and "N new pages not in this post" on the edit page

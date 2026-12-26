@@ -76,15 +76,23 @@ A share link belongs to a save, not to a post. It reads the save directly, so th
 - "Copy link": saves the card to the cloud, turns the share link on if it is off, and copies it.
 - "Save now": shown when the card has unsaved changes, since the link shows the last cloud save.
 - "New link" and "Turn off link", each after a confirm step.
-- "Post to forum": saves the card to the cloud, then opens the New Post page with this save already chosen.
+- "Post to forum": saves the card to the cloud, then opens the New Post page with this save already chosen, showing only the page that was open in the editor.
 
 All three need a logged-in user. A user who is not logged in gets the login menu.
 
 ## New post page
 
-- Pick saves, and for each save the pages to show (all by default).
+- Pick saves, and for each save the pages to show. A newly added save starts with one page: the page open in the editor when coming from "Post to forum", otherwise its first page with a preview.
 - Slides can be reordered by drag and drop, with move buttons for keyboard users.
 - Counters show saves (8 at most) and slides (16 at most).
+
+## Post page card details
+
+- Each slide shows the details of its own page only: the skills, passives and effects shown on that page, in the page's order. Hidden skills are left out.
+- A preview page shows only the basics: name, title, splash art and stats.
+- Name, title, splash art (with that page's position and zoom) and stats are on every slide. Effect links in skill text still open, since the popup knows every custom effect in the snapshot.
+- Old slides with no page id use the first page.
+- The edit page uses the same picker. Existing cards start with the slides they already show and stay as they are unless the owner presses "Update from save", which loads the latest pages of the save (Undo puts the old card back). The edit request sends the slides in order; old slides without a card are kept after them.
 
 ## Data
 

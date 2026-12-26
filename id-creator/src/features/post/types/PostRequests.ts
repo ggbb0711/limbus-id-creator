@@ -15,9 +15,12 @@ export interface GetPostsParams extends GetPostsFilter {
 
 export type PostCardUpdate = { cardId: string } | { saveId: string, type: "Identity" | "Ego" }
 
+export type PostSlideUpdate = { cardId: string, pageId: string | null } | { saveId: string, pageId: string }
+
 export interface IUpdatePostBody {
     description: string
     cards: PostCardUpdate[]
+    slides: PostSlideUpdate[]
     tags: string[]
 }
 

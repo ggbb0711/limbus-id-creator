@@ -17,6 +17,8 @@ import { StatusEffectPopupProvider } from "features/cardCreator/contexts/StatusE
 import SummarySplashArt from "./SummarySplashArt";
 import "./CardSummary.css";
 import { staticImageUrl } from "utils/image/staticImageUrl";
+import { findPage, viewPage } from "features/cardCreator/utils/card/pages";
+import { ICardPage } from "features/cardCreator/types/ICardPage";
 
 function renderSkill(skill: SkillDetail): ReactElement {
     switch (skill.type) {
@@ -41,12 +43,12 @@ function SummaryHeader({ name, sinnerColor, sinnerIcon, children }: { name: stri
     </div>
 }
 
-function IdentityTop({ info, name }: { info: IIdInfo, name: string }): ReactElement {
+function IdentityTop({ info, name, page }: { info: IIdInfo, name: string, page: ICardPage }): ReactElement {
     return <>
         <SummaryHeader name={name} sinnerColor={info.sinnerColor} sinnerIcon={info.sinnerIcon}>
             <IdHeader title={info.title} name={info.name} sinnerColor={info.sinnerColor} rarity={info.rarity} traits={info.traits ?? []}/>
         </SummaryHeader>
-        {info.splashArt && <SummarySplashArt type="Identity" name={name} splashArt={info.splashArt} splashArtScale={info.pages[0].splashArtScale} splashArtTranslation={info.pages[0].splashArtTranslation}/>}
+        {info.splashArt && <SummarySplashArt type="Identity" name={name} splashArt={info.splashArt} splashArtScale={page.splashArtScale} splashArtTranslation={page.splashArtTranslation}/>}
         <div className="card-summary-stats">
             <SinnerStats minSpeed={info.minSpeed} maxSpeed={info.maxSpeed} hp={info.hp} staggerResist={info.staggerResist} defenseLevel={info.defenseLevel}
                 slashResistant={info.slashResistant} pierceResistant={info.pierceResistant} bluntResistant={info.bluntResistant} sinnerColor={info.sinnerColor}/>
@@ -54,12 +56,12 @@ function IdentityTop({ info, name }: { info: IIdInfo, name: string }): ReactElem
     </>
 }
 
-function EgoTop({ info, name }: { info: IEgoInfo, name: string }): ReactElement {
+function EgoTop({ info, name, page }: { info: IEgoInfo, name: string, page: ICardPage }): ReactElement {
     return <>
         <SummaryHeader name={name} sinnerColor={info.sinnerColor} sinnerIcon={info.sinnerIcon}>
             <EgoHeader title={info.title} name={info.name} egoLevel={info.egoLevel} sanityCost={info.sanityCost} sinnerColor={info.sinnerColor}/>
         </SummaryHeader>
-        {info.splashArt && <SummarySplashArt type="Ego" name={name} splashArt={info.splashArt} splashArtScale={info.pages[0].splashArtScale} splashArtTranslation={info.pages[0].splashArtTranslation}/>}
+        {info.splashArt && <SummarySplashArt type="Ego" name={name} splashArt={info.splashArt} splashArtScale={page.splashArtScale} splashArtTranslation={page.splashArtTranslation}/>}
         <div className="card-summary-stats ego">
             <SinCost sinCost={info.sinCost}/>
             <SinResistant sinResistant={info.sinResistant}/>
@@ -76,17 +78,19 @@ export const summaryCardName = ({ type, info }: SummaryCard): string => [info.ti
 export const summaryCardAlt = (card: SummaryCard, author: string): string =>
     `${summaryCardName(card)} custom ${card.type === "Ego" ? "E.G.O" : "Identity"} card by ${author}`
 
-export default function CardSummary({ card }: { card: SummaryCard }): ReactElement {
+export default function CardSummary({ card, pageId }: { card: SummaryCard, pageId?: string | null }): ReactElement {
     const { info } = card
     const name = summaryCardName(card)
+    const page = findPage(info, pageId)
+    const skills = page.isPreview ? [] : viewPage(info, page).pageSkills
     const tabs: Tab[] = TAB_GROUPS
-        .map(group => ({ ...group, skills: info.skillDetails.filter(skill => group.types.includes(skill.type)) }))
+        .map(group => ({ ...group, skills: skills.filter(skill => group.types.includes(skill.type)) }))
         .filter(group => group.skills.length > 0)
         .map(group => ({ id: group.id, label: group.label, panel: <div className="card-summary-skill-list">{group.skills.map(renderSkill)}</div> }))
 
     return <StatusEffectPopupProvider customEffects={info.skillDetails.filter(isSkillType("CustomEffect"))}>
         <section className="card-summary" aria-label={name}>
-            {card.type === "Identity" ? <IdentityTop info={card.info} name={name}/> : <EgoTop info={card.info} name={name}/>}
+            {card.type === "Identity" ? <IdentityTop info={card.info} name={name} page={page}/> : <EgoTop info={card.info} name={name} page={page}/>}
             {tabs.length > 0 && <Tabs className="card-summary-tabs" tabs={tabs} label={`${name} details`}/>}
         </section>
     </StatusEffectPopupProvider>

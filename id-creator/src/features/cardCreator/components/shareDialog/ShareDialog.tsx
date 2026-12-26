@@ -35,6 +35,7 @@ export default function ShareDialog({ onClose }: { onClose: () => void }): React
     const cloudSave = useAppSelector(state => editor.selectActiveSave(state, SaveLocation.Cloud))
     const isUnsaved = useAppSelector(state => editor.selectIsUnsaved(state, SaveLocation.Cloud))
     const cardName = useAppSelector(state => editor.selectInfo(state).name)
+    const openPageId = useAppSelector(state => editor.selectOpenPage(state).id)
     const { data: summary } = useGetSaveSummaryQuery({ saveId: cloudSave?.id ?? "", saveMode: editor.saveMode }, { skip: !cloudSave })
     const [shareSave] = useShareSaveMutation()
     const [unshareSave] = useUnshareSaveMutation()
@@ -100,7 +101,7 @@ export default function ShareDialog({ onClose }: { onClose: () => void }): React
     function postToForum() {
         void run(ShareAction.Post, async saveId => {
             onClose()
-            router.push(`/new-post?${new URLSearchParams({ save: saveId, type: POST_TYPES[editor.saveMode] })}`)
+            router.push(`/new-post?${new URLSearchParams({ save: saveId, type: POST_TYPES[editor.saveMode], page: openPageId })}`)
         })
     }
 

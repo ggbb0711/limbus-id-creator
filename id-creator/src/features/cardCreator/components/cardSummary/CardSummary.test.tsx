@@ -164,5 +164,43 @@ describe('CardSummary', () => {
         expect(screen.getByAltText('Slash resistance')).toBeInTheDocument()
         expect(screen.getByAltText(/^Rarity \d$/)).toBeInTheDocument()
     })
-})
 
+    describe('for one page', () => {
+        const shown = (skillId: string) => ({ skillId, hidden: false, shortened: false })
+        const twoPages = () => {
+            const slice = createOffenseSkill({ inputId: 'slice', name: 'Slice' })
+            const steady = createPassiveSkill({ inputId: 'steady', name: 'Steady' })
+            const mark = createCustomEffect({ inputId: 'mark', name: 'Mark' })
+            const hiddenSkill = createOffenseSkill({ inputId: 'secret', name: 'Secret' })
+            return createIdInfo({
+                title: 'LCB Sinner', name: 'Faust', hp: 321,
+                skillDetails: [slice, steady, mark, hiddenSkill],
+                pages: [
+                    createPage([], { id: 'p1', skills: [shown('slice'), shown('mark')] }),
+                    createPage([], { id: 'p2', name: 'Page 2', skills: [shown('steady'), { skillId: 'secret', hidden: true, shortened: false }] }),
+                    createPage([], { id: 'p3', name: 'Preview', isPreview: true, skills: [shown('slice'), shown('steady')] }),
+                ],
+            })
+        }
+
+        it('lists only the skills shown on that page and keeps the name and stats', () => {
+            const { container } = render(<CardSummary card={{ type: 'Identity', info: twoPages() }} pageId="p2"/>)
+
+            expect(screen.getByRole('region', { name: 'LCB Sinner Faust' })).toBeInTheDocument()
+            expect(container).toHaveTextContent('321')
+            expect(container).toHaveTextContent('Steady')
+            expect(container).not.toHaveTextContent('Slice')
+            expect(container).not.toHaveTextContent('Secret')
+            expect(container).not.toHaveTextContent('Mark')
+            expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Passives'])
+        })
+
+        it('shows only the stats and basics for a preview page', () => {
+            const { container } = render(<CardSummary card={{ type: 'Identity', info: twoPages() }} pageId="p3"/>)
+
+            expect(container).toHaveTextContent('321')
+            expect(screen.queryAllByRole('tab')).toHaveLength(0)
+            expect(container).not.toHaveTextContent('Slice')
+        })
+    })
+})

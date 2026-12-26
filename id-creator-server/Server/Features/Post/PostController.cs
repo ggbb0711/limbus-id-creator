@@ -90,9 +90,17 @@ namespace Server.Features.Post
                     continue;
                 }
                 var save = await postCardBuilder.FindOwnedSave(userId, request.SaveId!.Value, request.Type!.Value);
-                cards.Add(postCardBuilder.FromSave(save, [.. save.Card!.Pages.OrderBy(p => p.Position).Select(p => p.Id)]));
+                List<Guid> pageIds = body.Slides.Count == 0
+                    ? [.. save.Card!.Pages.OrderBy(p => p.Position).Select(p => p.Id)]
+                    : [.. body.Slides.Where(s => s.CardId == null && s.SaveId == request.SaveId).Select(s => s.PageId!.Value)];
+                cards.Add(postCardBuilder.FromSave(save, pageIds));
             }
-            var updated = await postService.UpdatePost(post, body.Description, body.Tags, cards);
+            List<PostSlide>? slides = body.Slides.Count == 0 ? null : [.. body.Slides.Select(request => request.CardId is Guid cardId
+                ? post.Slides.FirstOrDefault(s => (s.PostCardId == cardId || s.Card?.Id == cardId) && s.PageId == request.PageId)
+                    ?? throw new BadRequestException(ApiErrors.PostPageNotFound)
+                : cards.Where(card => !post.Cards.Contains(card) && card.SaveId == request.SaveId)
+                    .SelectMany(card => card.Slides).First(s => s.PageId == request.PageId))];
+            var updated = await postService.UpdatePost(post, body.Description, body.Tags, cards, slides);
             var response = mapper.Map<PostResponseDTO>(updated);
             return Ok(ApiResponse<PostResponseDTO>.Ok(response, "Post updated successfully"));
         }

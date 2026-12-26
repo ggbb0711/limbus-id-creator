@@ -377,7 +377,7 @@ namespace Server.Tests.Features.Post
 
             var exception = await Assert.ThrowsAsync<ForbiddenException>(() => OwnerController(postService, Guid.NewGuid()).UpdatePost(post.Id, new PostUpdateRequestDTO()));
             Assert.Equal(ApiErrors.ResourceNotOwned.Code, exception.ErrorCode);
-            postService.Verify(s => s.UpdatePost(It.IsAny<PostModel>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<IReadOnlyList<PostCard>>()), Times.Never);
+            postService.Verify(s => s.UpdatePost(It.IsAny<PostModel>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<IReadOnlyList<PostCard>>(), It.IsAny<IReadOnlyList<PostSlide>?>()), Times.Never);
         }
 
         [Fact]
@@ -415,15 +415,74 @@ namespace Server.Tests.Features.Post
             var save = SavedWithPages(userId, saveId, 2);
             cardBuilder.Setup(b => b.FindOwnedSave(userId, saveId, SaveType.Ego)).ReturnsAsync(save);
             cardBuilder.Setup(b => b.FromSave(save, It.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(save.Card!.Pages.Select(p => p.Id))))).Returns(built);
-            postService.Setup(s => s.UpdatePost(post, "New", body.Tags, It.IsAny<IReadOnlyList<PostCard>>())).ReturnsAsync(post);
+            postService.Setup(s => s.UpdatePost(post, "New", body.Tags, It.IsAny<IReadOnlyList<PostCard>>(), null)).ReturnsAsync(post);
             mapper.Setup(m => m.Map<PostResponseDTO>(post)).Returns(new PostResponseDTO { Id = post.Id, Title = "Title" });
 
             var result = await OwnerController(postService, userId, cardBuilder, mapper).UpdatePost(post.Id, body);
 
-            postService.Verify(s => s.UpdatePost(post, "New", body.Tags, It.Is<IReadOnlyList<PostCard>>(c => c.SequenceEqual(new[] { built, kept }))), Times.Once);
+            postService.Verify(s => s.UpdatePost(post, "New", body.Tags, It.Is<IReadOnlyList<PostCard>>(c => c.SequenceEqual(new[] { built, kept })), null), Times.Once);
             var okResult = Assert.IsType<OkObjectResult>(result.Result);
             var response = Assert.IsType<ApiResponse<PostResponseDTO>>(okResult.Value);
             Assert.Equal("Title", response.Data!.Title);
+        }
+
+        [Fact]
+        public async Task UpdatePost_SendsSlidesInRequestOrder_BuildingNewCardsFromTheirChosenPages()
+        {
+            var userId = Guid.NewGuid();
+            var kept = new PostCard { Id = Guid.NewGuid() };
+            var keptA = new PostSlide { PostCardId = kept.Id, PageId = Guid.NewGuid() };
+            var keptB = new PostSlide { PostCardId = kept.Id, PageId = Guid.NewGuid() };
+            var post = OwnedPost(userId, kept);
+            post.Slides = [keptA, keptB];
+            var saveId = Guid.NewGuid();
+            var save = SavedWithPages(userId, saveId, 3);
+            var chosen = save.Card!.Pages.ElementAt(2).Id;
+            var built = new PostCard { Id = Guid.NewGuid(), SaveId = saveId };
+            var builtSlide = new PostSlide { Card = built, PageId = chosen };
+            built.Slides = [builtSlide];
+            var body = new PostUpdateRequestDTO
+            {
+                Cards = [new PostCardUpdateDTO { CardId = kept.Id }, new PostCardUpdateDTO { SaveId = saveId, Type = SaveType.Identity }],
+                Slides =
+                [
+                    new PostSlideUpdateDTO { SaveId = saveId, PageId = chosen },
+                    new PostSlideUpdateDTO { CardId = kept.Id, PageId = keptB.PageId },
+                ],
+            };
+            var postService = new Mock<IPostService>();
+            var cardBuilder = new Mock<IPostCardBuilder>();
+            var mapper = new Mock<IMapper>();
+            postService.Setup(s => s.GetPostById(post.Id)).ReturnsAsync(post);
+            cardBuilder.Setup(b => b.FindOwnedSave(userId, saveId, SaveType.Identity)).ReturnsAsync(save);
+            cardBuilder.Setup(b => b.FromSave(save, It.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { chosen })))).Returns(built);
+            postService.Setup(s => s.UpdatePost(post, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<IReadOnlyList<PostCard>>(), It.IsAny<IReadOnlyList<PostSlide>?>())).ReturnsAsync(post);
+            mapper.Setup(m => m.Map<PostResponseDTO>(post)).Returns(new PostResponseDTO { Id = post.Id });
+
+            await OwnerController(postService, userId, cardBuilder, mapper).UpdatePost(post.Id, body);
+
+            postService.Verify(s => s.UpdatePost(post, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(),
+                It.Is<IReadOnlyList<PostCard>>(c => c.SequenceEqual(new[] { kept, built })),
+                It.Is<IReadOnlyList<PostSlide>?>(slides => slides!.SequenceEqual(new[] { builtSlide, keptB }))), Times.Once);
+        }
+
+        [Fact]
+        public async Task UpdatePost_ThrowsBadRequest_WhenAKeptCardSlideShowsAPageTheCardDoesNotHave()
+        {
+            var userId = Guid.NewGuid();
+            var kept = new PostCard { Id = Guid.NewGuid() };
+            var post = OwnedPost(userId, kept);
+            post.Slides = [new PostSlide { PostCardId = kept.Id, PageId = Guid.NewGuid() }];
+            var postService = new Mock<IPostService>();
+            postService.Setup(s => s.GetPostById(post.Id)).ReturnsAsync(post);
+            var body = new PostUpdateRequestDTO
+            {
+                Cards = [new PostCardUpdateDTO { CardId = kept.Id }],
+                Slides = [new PostSlideUpdateDTO { CardId = kept.Id, PageId = Guid.NewGuid() }],
+            };
+
+            var exception = await Assert.ThrowsAsync<BadRequestException>(() => OwnerController(postService, userId).UpdatePost(post.Id, body));
+            Assert.Equal(ApiErrors.PostPageNotFound.Code, exception.ErrorCode);
         }
 
         [Fact]
@@ -438,7 +497,7 @@ namespace Server.Tests.Features.Post
             var body = new PostUpdateRequestDTO { Cards = [new PostCardUpdateDTO { SaveId = Guid.NewGuid(), Type = SaveType.Identity }] };
 
             await Assert.ThrowsAsync<ConflictException>(() => OwnerController(postService, userId, cardBuilder).UpdatePost(post.Id, body));
-            postService.Verify(s => s.UpdatePost(It.IsAny<PostModel>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<IReadOnlyList<PostCard>>()), Times.Never);
+            postService.Verify(s => s.UpdatePost(It.IsAny<PostModel>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<IReadOnlyList<PostCard>>(), It.IsAny<IReadOnlyList<PostSlide>?>()), Times.Never);
         }
 
         [Fact]

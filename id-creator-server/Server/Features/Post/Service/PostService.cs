@@ -82,11 +82,12 @@ namespace Server.Features.Post.Service
             await postRepository.SaveChangeAsync();
         }
 
-        public async Task<PostModel> UpdatePost(PostModel post, string description, IReadOnlyList<string> tags, IReadOnlyList<PostCard> cards)
+        public async Task<PostModel> UpdatePost(PostModel post, string description, IReadOnlyList<string> tags, IReadOnlyList<PostCard> cards, IReadOnlyList<PostSlide>? slides)
         {
             post.Description = description;
             ReplaceTags(post, tags);
-            ReplaceCards(post, cards);
+            if (slides == null) ReplaceCards(post, cards);
+            else ReplaceSlides(post, cards, slides);
             return await SaveEdit(post);
         }
 
@@ -132,6 +133,25 @@ namespace Server.Features.Post.Service
                 slides[position].Position = position;
                 if (!post.Slides.Contains(slides[position])) post.Slides.Add(slides[position]);
             }
+        }
+
+        private static void ReplaceSlides(PostModel post, IReadOnlyList<PostCard> cards, IReadOnlyList<PostSlide> slides)
+        {
+            if (slides.Count > PostRules.MaxSlides) throw new BadRequestException(ApiErrors.PostTooManySlides);
+            foreach (var card in post.Cards.Where(c => !cards.Contains(c)).ToList())
+                post.Cards.Remove(card);
+            foreach (var slide in post.Slides.Where(s => (s.PostCardId != null || s.Card != null) && !slides.Contains(s)).ToList())
+                post.Slides.Remove(slide);
+            foreach (var card in cards.Where(card => !post.Cards.Contains(card)))
+                post.Cards.Add(card);
+            for (var position = 0; position < slides.Count; position++)
+            {
+                slides[position].Position = position;
+                if (!post.Slides.Contains(slides[position])) post.Slides.Add(slides[position]);
+            }
+            var next = slides.Count;
+            foreach (var slide in post.Slides.Where(s => !slides.Contains(s)).OrderBy(s => s.Position).ToList())
+                slide.Position = next++;
         }
 
         public Task<IReadOnlyCollection<Guid>> GetPostIdsWithCards(IReadOnlyCollection<Guid> postIds) =>

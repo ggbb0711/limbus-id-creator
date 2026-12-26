@@ -27,7 +27,7 @@ function toSummaryCard(card: IPostCardSnapshot | null | undefined): SummaryCard 
 export default function Post({ post }: { post: IPost }): ReactElement {
     const slides = post.slides ?? []
     const cards = slides.map(slide => toSummaryCard(slide.card))
-    const summaries = cards.map((card, i) => card && <CardSummary key={i} card={card}/>)
+    const summaries = cards.map((card, i) => card && <CardSummary key={i} card={card} pageId={slides[i].pageId}/>)
     const alts = cards.map(card => card ? summaryCardAlt(card, post.userName) : undefined)
     return <article className="post-container post-page-element-container">
         <h1 className="post-title">{post.title}</h1>

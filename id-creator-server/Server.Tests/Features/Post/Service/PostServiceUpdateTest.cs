@@ -71,7 +71,7 @@ namespace Server.Tests.Features.Post.Service
             using (var db = CreateDb())
             {
                 var post = await Load(db, id);
-                await CreateService(db).UpdatePost(post, "New", ["Identity", "new"], InSlideOrder(post));
+                await CreateService(db).UpdatePost(post, "New", ["Identity", "new"], InSlideOrder(post), null);
             }
 
             using var check = CreateDb();
@@ -90,7 +90,7 @@ namespace Server.Tests.Features.Post.Service
             {
                 var post = await Load(db, id);
                 var byUrl = ByFirstSlide(post);
-                await CreateService(db).UpdatePost(post, "", [], [byUrl["c"], Card("new"), byUrl["b"]]);
+                await CreateService(db).UpdatePost(post, "", [], [byUrl["c"], Card("new"), byUrl["b"]], null);
             }
 
             using var check = CreateDb();
@@ -109,7 +109,40 @@ namespace Server.Tests.Features.Post.Service
             var post = await Load(db, id);
 
             var error = await Assert.ThrowsAsync<BadRequestException>(() => CreateService(db).UpdatePost(post, "", [],
-                [.. InSlideOrder(post), Card([.. Enumerable.Range(0, 13).Select(i => $"extra{i}")])]));
+                [.. InSlideOrder(post), Card([.. Enumerable.Range(0, 13).Select(i => $"extra{i}")])], null));
+            Assert.Equal(ApiErrors.PostTooManySlides.Code, error.ErrorCode);
+        }
+
+        [Fact]
+        public async Task UpdatePost_WithSlides_OrdersThemAndDropsTheSlidesLeftOut()
+        {
+            var id = await SeedPost();
+            using (var db = CreateDb())
+            {
+                var post = await Load(db, id);
+                var byUrl = ByFirstSlide(post);
+                var slides = post.Slides.ToDictionary(s => s.Image.Url);
+                var added = Card("new");
+                await CreateService(db).UpdatePost(post, "", [], [byUrl["b"], added, byUrl["c"]], [slides["b2"], added.Slides.First(), slides["c"]]);
+            }
+
+            using var check = CreateDb();
+            var saved = await Load(check, id);
+            Assert.Equal(["b2", "new", "c"], SlideUrls(saved));
+            Assert.Equal([0, 1, 2], saved.Slides.OrderBy(s => s.Position).Select(s => s.Position));
+            Assert.Equal(3, await check.PostCards.CountAsync());
+            Assert.Equal(3, await check.PostSlides.CountAsync());
+        }
+
+        [Fact]
+        public async Task UpdatePost_WithSlides_ThrowsBadRequest_WhenThereAreMoreThanSixteen()
+        {
+            var id = await SeedPost();
+            using var db = CreateDb();
+            var post = await Load(db, id);
+            var added = Card([.. Enumerable.Range(0, 17).Select(i => $"extra{i}")]);
+
+            var error = await Assert.ThrowsAsync<BadRequestException>(() => CreateService(db).UpdatePost(post, "", [], [added], [.. added.Slides]));
             Assert.Equal(ApiErrors.PostTooManySlides.Code, error.ErrorCode);
         }
 

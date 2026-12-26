@@ -8,11 +8,12 @@ jest.mock('features/post/components/postCardDetails/PostCardsView', () => ({
     default: ({ images, alts, summaries }: { images: string[], alts?: (string | undefined)[], summaries: unknown[] }) => <>
         <p>card details {images.join(',')} summaries {summaries.filter(Boolean).length}</p>
         <p>alts {alts?.map(alt => alt ?? 'fallback').join('|')}</p>
+        <div>{summaries as React.ReactNode[]}</div>
     </>,
 }))
 jest.mock('features/cardCreator', () => ({
     ...jest.requireActual('features/cardCreator'),
-    CardSummary: () => null,
+    CardSummary: ({ pageId }: { pageId?: string | null }) => <p>summary of page {pageId ?? 'none'}</p>,
 }))
 jest.mock('./LivePostStats', () => ({ __esModule: true, default: () => null }))
 jest.mock('features/post/components/shareMenu/ShareMenu', () => ({ __esModule: true, default: () => null }))
@@ -79,6 +80,17 @@ describe('Post card details', () => {
         ] } as IPost
         render(<Post post={withSlides}/>)
         expect(screen.getByText('alts LCB Sinner Faust custom Identity card by n|Fluid Sac custom E.G.O card by n|fallback')).toBeInTheDocument()
+    })
+
+    it('gives each slide the summary of its own page', () => {
+        const card = { id: 'c', type: 'Identity', snapshot: { name: 'Faust' } }
+        const withSlides = { ...post([]), slides: [
+            { imageUrl: 'a', pageId: 'p2', card },
+            { imageUrl: 'b', pageId: 'p1', card },
+            { imageUrl: 'c', pageId: null, card },
+        ] } as IPost
+        render(<Post post={withSlides}/>)
+        expect(screen.getAllByText(/^summary of page/).map(node => node.textContent)).toEqual(['summary of page p2', 'summary of page p1', 'summary of page none'])
     })
 
     it('uses the same view for a post with only plain images', () => {
