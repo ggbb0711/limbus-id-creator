@@ -1,10 +1,12 @@
 .editor-panel{
-    position: relative;
-    flex: none;
+    position: absolute;
+    top: 0;
+    bottom: 0;
     display: flex;
     flex-direction: column;
     min-height: 0;
-    height: 100%;
+    max-width: 100%;
+    box-shadow: 0 0 24px rgba(0, 0, 0, .6);
     background-color: var(--None-input-page);
     color: var(--white-skin-color);
     font-family: var(--font-rubik), sans-serif;
@@ -16,13 +18,16 @@
 }
 
 .editor-panel-left{
+    left: 0;
     width: var(--panel-width, 400px);
     border-right: 1px solid black;
 }
 
 .editor-panel-right{
+    right: 0;
     width: var(--panel-width, 420px);
     border-left: 1px solid black;
+    z-index: 4;
 }
 
 .editor-panel-header{
@@ -120,20 +125,7 @@
 
 @media screen and (max-width: 768px) {
     .editor-panel{
-        position: absolute;
-        top: 0;
-        bottom: 0;
         width: min(100%, 420px);
-        box-shadow: 0 0 24px rgba(0, 0, 0, .6);
-    }
-
-    .editor-panel-left{
-        left: 0;
-    }
-
-    .editor-panel-right{
-        right: 0;
-        z-index: 4;
     }
 
     .editor-panel-resize{
