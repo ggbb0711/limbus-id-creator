@@ -76,50 +76,6 @@ namespace Server.Features.Post.Service
             return postCard;
         }
 
-        public async Task RefreshAsync(PostModel post, IReadOnlyCollection<Guid>? addPageIds = null)
-        {
-            var added = addPageIds ?? [];
-            foreach (var card in post.Cards.Where(card => card.SaveId != null).ToList())
-            {
-                var save = await saves.FindById(card.SaveId!.Value, card.Type, true);
-                if (save?.Card == null) continue;
-                var slides = post.Slides.Where(slide => slide.PostCardId == card.Id).ToList();
-                var kept = slides.Where(slide => save.Card.Pages.Any(page => page.Id == slide.PageId)).ToList();
-                foreach (var slide in slides.Except(kept))
-                    post.Slides.Remove(slide);
-                if (kept.Count == 0)
-                {
-                    post.Cards.Remove(card);
-                    continue;
-                }
-                var newPages = save.Card.Pages.OrderBy(page => page.Position)
-                    .Where(page => added.Contains(page.Id) && kept.All(slide => slide.PageId != page.Id)).ToList();
-                var nextPosition = post.Slides.Count == 0 ? 0 : post.Slides.Max(slide => slide.Position) + 1;
-                foreach (var page in newPages)
-                {
-                    var slide = new PostSlide { Card = card, PostCardId = card.Id, PageId = page.Id, Position = nextPosition++ };
-                    post.Slides.Add(slide);
-                    kept.Add(slide);
-                }
-                if (post.Slides.Count > PostRules.MaxSlides) throw new BadRequestException(ApiErrors.PostTooManySlides);
-                var fresh = FromSave(save, [.. kept.OrderBy(slide => slide.Position).Select(slide => slide.PageId!.Value)]);
-                card.Snapshot = fresh.Snapshot;
-                foreach (var image in card.Images.Where(image => fresh.Images.All(f => f.ImageObjId != image.ImageObjId)).ToList())
-                    card.Images.Remove(image);
-                foreach (var image in fresh.Images.Where(image => card.Images.All(c => c.ImageObjId != image.ImageObjId)))
-                    card.Images.Add(image);
-                foreach (var slide in kept)
-                {
-                    var page = fresh.Slides.First(f => f.PageId == slide.PageId);
-                    slide.ImageId = page.ImageId;
-                    slide.Image = page.Image;
-                }
-            }
-            var position = 0;
-            foreach (var slide in post.Slides.OrderBy(slide => slide.Position))
-                slide.Position = position++;
-        }
-
         public ICardRequestDTO ShownCard(Save save)
         {
             var snapshot = FullSnapshot(save);

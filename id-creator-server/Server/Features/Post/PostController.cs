@@ -43,17 +43,6 @@ namespace Server.Features.Post
         public async Task<ActionResult<PostResponseDTO>> GetPostByCode(string code) =>
             await Present(await postService.GetPostByCode(code));
 
-        [HttpPost("{PostId:guid}/Refresh")]
-        [EnableCors("AllowOrigin")]
-        [Authorize]
-        public async Task<ActionResult<PostResponseDTO>> Refresh(Guid postId, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] PostRefreshRequestDTO? body = null)
-        {
-            var post = await FindOwnedPost(postId, User.GetRequiredUserId());
-            await postCardBuilder.RefreshAsync(post, body?.AddPageIds);
-            var updated = await postService.SaveEdit(post);
-            return Ok(ApiResponse<PostResponseDTO>.Ok(mapper.Map<PostResponseDTO>(updated), "Post updated successfully"));
-        }
-
         private async Task<ActionResult<PostResponseDTO>> Present(PostModel? foundPost)
         {
             Guid? viewerId = User.TryGetUserId(out var userId) ? userId : null;

@@ -27,9 +27,18 @@ describe('LinkedPosts', () => {
         const list = screen.getByRole('list', { name: 'Posts using My save' })
         expect(list).toHaveClass('save-cloud-posted-in-list')
         expect(list).toHaveAttribute('tabindex', '0')
-        const links = screen.getAllByRole('link')
+        const links = screen.getAllByRole('link', { name: /^Post \d$/ })
         expect(links).toHaveLength(6)
         expect(links[5]).toHaveAttribute('href', '/post/post-5-code000005')
+    })
+
+    it('links each post to its edit page to update it', () => {
+        render(<LinkedPosts posts={posts} saveName="My save"/>)
+        fireEvent.click(screen.getByRole('button', { name: 'Posted in 6 posts' }))
+
+        const updates = screen.getAllByRole('link', { name: /^Update post / })
+        expect(updates).toHaveLength(6)
+        expect(screen.getByRole('link', { name: 'Update post Post 2' })).toHaveAttribute('href', '/post/post-2-code000002/edit')
     })
 
     it('uses the singular for one post', () => {

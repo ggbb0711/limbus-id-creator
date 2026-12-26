@@ -559,35 +559,6 @@ namespace Server.Tests.Features.Post
         }
 
         [Fact]
-        public async Task Refresh_PushesTheCurrentSavesAndTheChosenNewPagesIntoThePost_WhenAuthor()
-        {
-            var userId = Guid.NewGuid();
-            var post = OwnedPost(userId);
-            var pageId = Guid.NewGuid();
-            var postService = new Mock<IPostService>();
-            var cardBuilder = new Mock<IPostCardBuilder>();
-            postService.Setup(s => s.GetPostById(post.Id)).ReturnsAsync(post);
-            postService.Setup(s => s.SaveEdit(post)).ReturnsAsync(post);
-
-            await OwnerController(postService, userId, cardBuilder).Refresh(post.Id, new PostRefreshRequestDTO { AddPageIds = [pageId] });
-
-            cardBuilder.Verify(b => b.RefreshAsync(post, It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { pageId }))), Times.Once);
-            postService.Verify(s => s.SaveEdit(post), Times.Once);
-        }
-
-        [Fact]
-        public async Task Refresh_ThrowsForbidden_WhenNotTheAuthor()
-        {
-            var post = OwnedPost(Guid.NewGuid());
-            var postService = new Mock<IPostService>();
-            var cardBuilder = new Mock<IPostCardBuilder>();
-            postService.Setup(s => s.GetPostById(post.Id)).ReturnsAsync(post);
-
-            await Assert.ThrowsAsync<ForbiddenException>(() => OwnerController(postService, Guid.NewGuid(), cardBuilder).Refresh(post.Id));
-            cardBuilder.Verify(b => b.RefreshAsync(It.IsAny<PostModel>(), It.IsAny<IReadOnlyCollection<Guid>?>()), Times.Never);
-        }
-
-        [Fact]
         public async Task GetPostByCode_ThrowsNotFound_WhenTheCodeIsUnknown()
         {
             var postService = new Mock<IPostService>();
