@@ -34,7 +34,5 @@ sst-env.d.ts
 .env.preview
 tsconfig.tsbuildinfo
 next-env.d.ts
-# Local Netlify folder
-.netlify
 
 docs

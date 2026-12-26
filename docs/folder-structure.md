@@ -168,10 +168,10 @@ Importing one name from a barrel can pull every module it re-exports into the cl
 | `hooks/`, `utils/`, `types/` | Shared hooks (e.g. `hooks/useCarouselIndex.ts`, used by the post carousel and the image viewer), helpers, types |
 | `styles/`, `assets/` | Global CSS, fonts, bundled icons/images |
 
-Env values live in `id-creator/.env` and are documented in `id-creator/.env.example`. Static public files (`ads.txt`, `Images/`) live in `id-creator/public/`. In production `public/Images` is served from S3 (`s3://limbus-id-creator/static/Images`) through CloudFront at `NEXT_PUBLIC_ASSET_URL`, and both `netlify.toml` and `infra/edgeRules.ts` redirect `/Images/*` and `/creator/Images/*` there. After adding or changing images (for example after running `StatusEffectScrapping`), upload them with `npm run frontend:assets:sync` from the repo root (needs the AWS CLI with the sync user's credentials).
-Frontend root config: `next.config.ts`, `sst.config.ts` (AWS resources), `open-next.config.ts` (turns the build into Lambda and S3 files), `netlify.toml` (until the move to AWS is finished), `jest.config.ts`, `eslint.config.mjs`.
-`infra/` holds what `sst.config.ts` uses: `edgeRules.ts` (CloudFront Function code: 404 for scanner probes, image redirects; keep in step with `netlify.toml`) and `siteEnvironment.ts` (which env vars reach the site, checked before a deploy).
-Deploys: `.github/workflows/deploy.yml` and `docs/deployment.md`.
+Env values live in `id-creator/.env` and are documented in `id-creator/.env.example`. Static public files (`ads.txt`, `Images/`) live in `id-creator/public/`. In production `public/Images` is served from S3 (`s3://limbus-id-creator/static/Images`) through CloudFront at `NEXT_PUBLIC_ASSET_URL`, and `infra/edgeRules.ts` redirects `/Images/*` and `/creator/Images/*` there. After adding or changing images (for example after running `StatusEffectScrapping`), upload them with `npm run frontend:assets:sync` from the repo root (needs the AWS CLI with the sync user's credentials).
+Frontend root config: `next.config.ts`, `sst.config.ts` (AWS resources), `open-next.config.ts` (turns the build into Lambda and S3 files), `jest.config.ts`, `eslint.config.mjs`.
+`infra/` holds what `sst.config.ts` uses: `edgeRules.ts` (CloudFront Function code: 404 for scanner probes, image redirects) and `siteEnvironment.ts` (which env vars reach the site, checked before a deploy).
+Deploys: `.github/workflows/deploy.yml`.
 
 ### Frontend tests
 
