@@ -25,5 +25,3 @@ Next.js 16 (App Router) + React 19. See `NEXTJS_MIGRATION.md` for how the app is
 | `NEXT_PUBLIC_ASSET_URL` | Optional: host serving `public/Images` (CloudFront, `https://assets.limbus-company-id-creator.com`). Empty serves them from the site itself |
 
 `NEXT_PUBLIC_*` values are inlined at build time, so changing them needs a rebuild.
-
-To deploy, see [`docs/deployment.md`](../docs/deployment.md).

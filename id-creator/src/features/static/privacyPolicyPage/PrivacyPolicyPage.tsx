@@ -8,7 +8,7 @@ export default function PrivacyPolicyPage() {
         <div className="page-container">
             <div className="page-content legal-page-content">
                 <h1 className="page-title">Privacy Policy</h1>
-                <p className="legal-effective-date">Last updated: September 30, 2026</p>
+                <p className="legal-effective-date">Last updated: December 26, 2026</p>
 
                 <p className="legal-text">
                     This Privacy Policy explains what information Limbus ID Creator (&quot;we&quot;, &quot;us&quot;) collects when you
@@ -90,7 +90,6 @@ export default function PrivacyPolicyPage() {
                     <h2 className="legal-section-title">Service Providers</h2>
                     <p className="legal-text">We share information only with the providers that help us run the site:</p>
                     <ul className="legal-list">
-                        <li>Netlify: website hosting</li>
                         <li>Amazon Web Services: website hosting and storage of uploaded images</li>
                         <li>Google: sign-in, analytics and advertising</li>
                         <li>Monumetric and its advertising partners: advertising</li>
