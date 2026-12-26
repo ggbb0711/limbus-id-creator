@@ -9,11 +9,6 @@ namespace Server.Features.Post.DTO
         public SaveType Type { get; set; }
     }
 
-    public class PostRefreshRequestDTO
-    {
-        public List<Guid> AddPageIds { get; set; } = [];
-    }
-
     public class PostSlideRequestDTO
     {
         public Guid SaveId { get; set; }

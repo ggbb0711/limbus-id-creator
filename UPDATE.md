@@ -95,9 +95,9 @@ See [sharing-and-posts.md](docs/update-2.0/sharing-and-posts.md).
     - [x] The same picker on the edit page, with "Update from save" and Undo per card
     - [x] A new save starts with one page: the page open in the editor from "Post to forum", else its first page with a preview
 - [x] Post page card details follow each slide's page: only that page's skills, stats only for a preview page
-- [~] Push to update: user manually pushes the current save into the post snapshot ("Update post", "Update link")
-    - [x] `POST API/Post/{id}/Refresh`; deleted pages drop their slide, new pages are added only when listed in `addPageIds`
-    - [ ] "Update post" and "N new pages not in this post" on the edit page
+- [x] Push to update: user manually pushes the current save into the post snapshot
+    - [x] "Update post" next to each linked post in the editor opens the edit page, where "Update from save" and "Save changes" write the new snapshot (no separate refresh endpoint)
+    - [x] Share links read the save directly, so they need no "Update link"
 - Decision: no live update for now; saving a card never changes a post
 - [ ] Basic report and remove tools before share links launch, since they bring more user content (share links: admin tool for `Save.IsShareRemoved`)
 - [x] Share page is a read-only editor (layout A): stats, skills with search, skill details, page switching; no editing

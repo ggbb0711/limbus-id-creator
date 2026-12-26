@@ -33,11 +33,11 @@ Each slide keeps its own link to the preview image, so the image cleanup job kee
 
 Posts only change when the owner asks (share links always show the last cloud save, see below):
 
-- Saving the card does not change any post. The snapshot stays until the owner presses "Update post" in the editor or on the edit page.
-- "Update post" writes a new snapshot of the save into that post.
+- Saving the card does not change any post. The snapshot stays until the owner updates the post.
+- "Update post", next to each linked post in the editor's cloud save menu, opens the post's edit page. There "Update from save" loads the latest version of a card's save, and "Save changes" writes the new snapshot through the normal edit request.
 - A post that updates on every save (a "live" mode) is left out for now. If it is added later, it writes the same snapshot, so the post page does not change.
 
-- A page added to the save later is not added to the post by "Update post". The editor shows "1 new page not in this post" with a button to add it.
+- A page added to the save later is not added to the post on update. The owner can turn it on with its page button on the edit page.
 - A page deleted from the save drops its slide at the next update.
 - If the save is deleted, the post keeps its last snapshot, as today (`PostService.UnlinkSave`).
 
@@ -157,7 +157,7 @@ Follow `docs/testing.md`.
 
 - Snapshot: has only skills visible on the chosen pages; has custom effects referenced by included text even when hidden or on other pages; leaves out other custom effects.
 - Slide and save limits at and over 16 and 8.
-- Saving a card does not change its posts; "Update post" does.
+- Saving a card does not change its posts; updating from the edit page does.
 - A page added to the save is not added to the post; a deleted page drops its slide on update.
 - Slug: Latin title, title with symbols, non-Latin title (code only), long title cut at a word boundary.
 - `/post/<wrong-slug>-<code>` and `/post/<code>` redirect to the correct URL; `/post/<guid>` redirects permanently; an unknown code gives not found; a removed post gives gone.

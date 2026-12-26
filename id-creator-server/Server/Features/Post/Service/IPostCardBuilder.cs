@@ -11,6 +11,5 @@ namespace Server.Features.Post.Service
         Task<Save> FindOwnedSave(Guid userId, Guid saveId, SaveType type);
         PostCard FromSave(Save save, IReadOnlyList<Guid> pageIds);
         ICardRequestDTO ShownCard(Save save);
-        Task RefreshAsync(PostModel post, IReadOnlyCollection<Guid>? addPageIds = null);
     }
 }
