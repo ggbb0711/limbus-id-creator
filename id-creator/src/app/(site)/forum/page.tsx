@@ -6,8 +6,7 @@ import type { Metadata } from "next";
 import ForumPage from "features/forum/forumPage/ForumPage";
 import ForumIntro from "features/forum/forumIntro/ForumIntro";
 import ForumPostsFallback from "./ForumPostsFallback";
-import { parseForumParams } from "features/forum/utils/forumQuery";
-import { GetPostsParams, TagList, buildPostsQuery } from "features/post";
+import { GetPostsParams, TagList, buildPostsQuery, parsePostFilterParams } from "features/post";
 import { getPosts } from "features/post/api/server/posts";
 import { appConfig } from "config/env.client";
 import ForumLoading from "./loading";
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
 }
 
 export default async function Page() {
-    const { q, tagKeys, sort, page } = parseForumParams(new URLSearchParams())
+    const { q, tagKeys, sort, page } = parsePostFilterParams(new URLSearchParams())
     const params: GetPostsParams = {
         title: q,
         tag: tagKeys.map(key => TagList[key].tagName),

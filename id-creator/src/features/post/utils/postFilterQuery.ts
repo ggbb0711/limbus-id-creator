@@ -1,15 +1,16 @@
-import { PostSortOption, TagKey, isPostSortOption, isTagKey } from "features/post"
+import { PostSortOption, isPostSortOption } from "features/post/types/PostSortOptions"
+import { TagKey, isTagKey } from "features/post/utils/TagList"
 
 import { parsePage, withPage } from "utils/parsePage"
 
-export interface ForumQueryUpdate {
+export interface PostFilterUpdate {
     q?: string
     tag?: string[]
     sort?: PostSortOption
     page?: number
 }
 
-export interface ForumParams {
+export interface PostFilterParams {
     q: string
     tagKeys: TagKey[]
     sort: PostSortOption
@@ -20,7 +21,7 @@ type ParamSource = { get(name: string): string | null, getAll(name: string): str
 
 export const parseSort = (value: string | null): PostSortOption => (isPostSortOption(value) ? value : "Latest")
 
-export function parseForumParams(params: ParamSource): ForumParams {
+export function parsePostFilterParams(params: ParamSource): PostFilterParams {
     return {
         q: params.get("q") ?? "",
         tagKeys: [...new Set(params.getAll("tag").filter(isTagKey))],
@@ -38,7 +39,7 @@ export function toSearchParams(record: Record<string, string | string[] | undefi
     return params
 }
 
-export function buildForumQuery(current: URLSearchParams | string, next: ForumQueryUpdate): string {
+export function buildPostFilterQuery(current: URLSearchParams | string, next: PostFilterUpdate): string {
     const params = new URLSearchParams(current)
     if (next.q !== undefined) {
         if (next.q) params.set("q", next.q)

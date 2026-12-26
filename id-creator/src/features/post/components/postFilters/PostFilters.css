@@ -1,0 +1,10 @@
+.post-filter-input-container{
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 4px;
+}
+
+.post-filter-sorted-by{
+    width: 150px;
+}
