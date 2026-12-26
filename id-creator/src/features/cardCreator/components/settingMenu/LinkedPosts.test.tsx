@@ -2,7 +2,7 @@ import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import LinkedPosts, { linkedPostsTitle } from './LinkedPosts'
 
-const posts = Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, title: `Post ${i}` }))
+const posts = Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, title: `Post ${i}`, code: `code00000${i}`, slug: `post-${i}` }))
 
 describe('LinkedPosts', () => {
     it('renders nothing without posts', () => {
@@ -29,12 +29,7 @@ describe('LinkedPosts', () => {
         expect(list).toHaveAttribute('tabindex', '0')
         const links = screen.getAllByRole('link')
         expect(links).toHaveLength(6)
-        expect(links[5]).toHaveAttribute('href', '/post/p5')
-    })
-
-    it('encodes post ids in the link', () => {
-        render(<LinkedPosts posts={[{ id: 'a/b', title: 'Odd id' }]} saveName="My save"/>)
-        expect(screen.getByRole('link', { name: 'Odd id' })).toHaveAttribute('href', '/post/a%2Fb')
+        expect(links[5]).toHaveAttribute('href', '/post/post-5-code000005')
     })
 
     it('uses the singular for one post', () => {

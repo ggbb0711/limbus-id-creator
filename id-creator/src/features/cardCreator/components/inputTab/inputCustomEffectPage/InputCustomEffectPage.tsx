@@ -8,6 +8,7 @@ import ImageUploadField from "features/cardCreator/components/shared/ImageUpload
 import EffectEditorField from "features/cardCreator/components/shared/EffectEditorField";
 import { useSkillForm } from "features/cardCreator/hooks/useSkillForm";
 import ColorPicker from "features/cardCreator/components/colorPicker/ColorPicker";
+import { EditOnly } from "features/cardCreator/contexts/ReadOnlyContext";
 import { CUSTOM_EFFECT_COLOR_GROUPS } from "features/cardCreator/components/colorPicker/ColorPresets";
 
 export default function InputCustomEffectPage({ index }: { index: number }): ReactElement {
@@ -19,6 +20,7 @@ export default function InputCustomEffectPage({ index }: { index: number }): Rea
 
     return <SkillPageShell actions={actions}>
         <AccordionSection title="Effect Style">
+            <EditOnly>
             <div className="input-group-container">
                 <div className="input-container">
                     <label className="input-label" htmlFor={`custom-effect-img-input_${inputId}`}>Custom image: </label>
@@ -32,6 +34,7 @@ export default function InputCustomEffectPage({ index }: { index: number }): Rea
                     <ColorPicker presets={CUSTOM_EFFECT_COLOR_GROUPS} id={`effectColor_${inputId}`} value={effectColor} onChange={(color) => setValue("effectColor", color)}/>
                 </div>
             </div>
+            </EditOnly>
             <div className="input-group-container">
                 <div className="input-container">
                     <label htmlFor={`isCoinType_${inputId}`} className="input-label">Use as custom coin type: </label>

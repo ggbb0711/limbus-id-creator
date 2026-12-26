@@ -10,7 +10,7 @@ namespace Server.Shared.Database.Configuration
         {
             builder.HasKey(v => v.Id);
             builder.HasIndex(v => v.PostId);
-            builder.HasOne<Post>().WithMany().HasForeignKey(v => v.PostId).OnDelete(DeleteBehavior.Cascade);
+            builder.HasOne<Post>().WithMany(p => p.Views).HasForeignKey(v => v.PostId).OnDelete(DeleteBehavior.Cascade);
             builder.HasOne<User>().WithMany().HasForeignKey(v => v.UserId).OnDelete(DeleteBehavior.SetNull);
         }
     }

@@ -24,6 +24,7 @@ import { isStatusEffectId, statusEffectIdSpan } from "features/cardCreator/utils
 import { escapeHtml } from "features/cardCreator/utils/keywords/escapeHtml"
 import { sanitizeCardHtml } from "utils/htmlUtils"
 import { CardHtmlAttribute } from "config/cardHtml"
+import { useReadOnly } from "features/cardCreator/contexts/ReadOnlyContext"
 import { containsStatusEffect, htmlToKeywordText } from "features/cardCreator/utils/keywords/statusEffectClipboard"
 
 function pastedText(clipboard: DataTransfer | null, matchList: { [key: string]: string }): string {
@@ -92,7 +93,9 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
 
     const { openFromElement, close: closeStatusEffectPopup } = useStatusEffectPopup()
 
+    const readOnly = useReadOnly()
     const editor = useEditor({
+        editable: !readOnly,
         extensions: [
             StarterKit.configure({
                 heading: false,
@@ -233,7 +236,7 @@ export default function TipTapEditor({ inputId, content, changeHandler, matchLis
 
     return (
         <div className="tiptap-editor-wrapper">
-            <Toolbar editor={editor} />
+            {!readOnly && <Toolbar editor={editor} />}
             <div onClick={e => openFromElement(e.target)}>
                 <EditorContent editor={editor} className="tiptap-editor-content" onKeyDown={closeStatusEffectPopup} />
             </div>

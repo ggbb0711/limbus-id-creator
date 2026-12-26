@@ -25,8 +25,8 @@ namespace Server.Features.Post.DTO
         public PostUpdateRequestDTOValidator()
         {
             RuleFor(p => p.Cards)
-                .Must(cards => cards.Count >= 1 && cards.Count <= 8)
-                .WithMessage("Post must have between 1 and 8 images");
+                .Must(cards => cards.Count is >= 1 and <= PostRules.MaxSaves)
+                .WithMessage(PostRules.SaveCountMessage);
 
             RuleFor(p => p.Cards)
                 .Must(cards => cards.Where(c => c.CardId != null).GroupBy(c => c.CardId).All(g => g.Count() == 1))

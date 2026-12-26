@@ -22,6 +22,7 @@ export const appConfig = Object.freeze({
             maxUserTags: readInt(process.env.NEXT_PUBLIC_MAX_POST_USER_TAGS, "NEXT_PUBLIC_MAX_POST_USER_TAGS", 20, { min: 0 }),
             maxForumFilterTags: readInt(process.env.NEXT_PUBLIC_MAX_FORUM_FILTER_TAGS, "NEXT_PUBLIC_MAX_FORUM_FILTER_TAGS", 21, { min: 0 }),
             maxImages: readInt(process.env.NEXT_PUBLIC_MAX_POST_IMAGES, "NEXT_PUBLIC_MAX_POST_IMAGES", 8, { min: 1 }),
+            maxSlides: readInt(process.env.NEXT_PUBLIC_MAX_POST_SLIDES, "NEXT_PUBLIC_MAX_POST_SLIDES", 16, { min: 1 }),
             maxTitleLength: readInt(process.env.NEXT_PUBLIC_MAX_POST_TITLE_LENGTH, "NEXT_PUBLIC_MAX_POST_TITLE_LENGTH", 199, { min: 1 }),
         }),
         user: Object.freeze({

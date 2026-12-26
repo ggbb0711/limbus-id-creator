@@ -12,6 +12,7 @@ import ColorPicker from "features/cardCreator/components/colorPicker/ColorPicker
 import { STAT_PAGE_COLOR_GROUPS } from "features/cardCreator/components/colorPicker/ColorPresets";
 import { useInfoForm } from "features/cardCreator/hooks/useInfoForm";
 import { useCardEditor } from "features/cardCreator/editors/CardEditorContext";
+import { EditOnly } from "features/cardCreator/contexts/ReadOnlyContext";
 import { CardInfo } from "features/cardCreator/types/CardInfo";
 
 export default function InfoStatPage(): ReactElement {
@@ -34,9 +35,12 @@ export default function InfoStatPage(): ReactElement {
             <div className="sinner-icon-input-container">
                 <p>Pick the sinner icon: </p>
                 <SinnerIconPicker/>
-                <ImageUploadField id="sinner-icon-image-input" buttonText="Upload sinner icon" maxSize={editor.uploadLimits.sinnerIcon}
-                    onChange={(url) => setValue("sinnerIcon", url)}/>
+                <EditOnly>
+                    <ImageUploadField id="sinner-icon-image-input" buttonText="Upload sinner icon" maxSize={editor.uploadLimits.sinnerIcon}
+                        onChange={(url) => setValue("sinnerIcon", url)}/>
+                </EditOnly>
             </div>
+            <EditOnly>
             <div className="sinner-color-input-container">
                 <p>Pick a color for your sinner: </p>
                 <ColorPicker presets={STAT_PAGE_COLOR_GROUPS} className="sinner-color-input" id="sinnerColor" value={sinnerColor} onChange={(color) => setValue("sinnerColor", color)}/>
@@ -52,6 +56,7 @@ export default function InfoStatPage(): ReactElement {
                 </div>}
             <ImageUploadField id="splash-art-image-input" buttonText="Upload splash art" maxSize={editor.uploadLimits.splashArt}
                 onChange={(url) => setValue("splashArt", url)}/>
+            </EditOnly>
             <div className="input-group-container">
                 <div className="input-container">
                     <label className="input-label" htmlFor="title">Title: </label>

@@ -144,3 +144,25 @@
 .editor-panel .accordion-header{
     color: var(--white-skin-color);
 }
+
+.editor-panel-fieldset{
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.editor-panel-fieldset:disabled input,
+.editor-panel-fieldset:disabled .input,
+.editor-panel-fieldset:disabled .tiptap-editor-content,
+.editor-panel-fieldset:disabled .drop-down-container,
+.editor-panel-fieldset:disabled .trait-input,
+.icon-option-picker-read-only{
+    opacity: .55;
+    filter: grayscale(.6);
+    cursor: not-allowed;
+}
+
+.icon-option-picker-read-only > img{
+    cursor: not-allowed;
+}

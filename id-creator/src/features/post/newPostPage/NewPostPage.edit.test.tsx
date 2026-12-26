@@ -10,6 +10,8 @@ const mockPush = jest.fn()
 const mockAlert = jest.fn()
 const mockRevalidate = jest.fn()
 
+jest.mock('react-dnd', () => ({ DndProvider: ({ children }: { children: unknown }) => children, useDrag: () => [{}, () => undefined], useDrop: () => [{}, () => undefined] }))
+jest.mock('react-dnd-touch-backend', () => ({ TouchBackend: {} }))
 jest.mock('hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'author' }, isInitializing: false }) }))
 jest.mock('hooks/useAddAlert', () => ({ useAddAlert: () => mockAlert }))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }))
@@ -25,24 +27,25 @@ jest.mock('features/post/components/richTextEditor/RichTextEditor', () => ({
 }))
 jest.mock('features/cardCreator', () => ({
     ...jest.requireActual('features/cardCreator'),
+    useLazyGetSaveQuery: () => [jest.fn()],
     SearchSaveInput: ({ chooseSave }: { chooseSave: (save: { id: string, previewUrl: string }) => void }) =>
         <button type="button" onClick={() => chooseSave({ id: 'picked', previewUrl: 'picked.png' })}>Pick save</button>,
 }))
 
 const post = (cards: NonNullable<IPost['slides']>[number]['card'][]) => ({
     id: 'p1', title: 'My post', description: 'Old text', userId: 'author', tags: ['Identity', 'Burn'],
-    slides: cards.map(card => ({ imageUrl: card?.imageUrl ?? '', card })),
+    slides: cards.map(card => ({ imageUrl: card ? `${card.id}.png` : '', card })),
     imagesAttach: [], created: '', viewCount: 0, commentCount: 0, userName: '', userIcon: '',
 }) as unknown as IPost
 
-const card = (id: string, position: number, saveId: string | null = `save-${id}`) =>
-    ({ id, position, type: 'Identity' as const, imageUrl: `${id}.png`, saveId, saveInfo: {} })
+const card = (id: string, saveId: string | null = `save-${id}`) =>
+    ({ id, type: 'Identity' as const, saveId, snapshot: {} })
 
-const twoCards = () => post([card('c1', 0), card('c2', 1)])
+const twoCards = () => post([card('c1'), card('c2')])
 
 beforeEach(() => {
     jest.clearAllMocks()
-    mockUpdate.mockReturnValue({ unwrap: () => Promise.resolve({ id: 'p1' }) })
+    mockUpdate.mockReturnValue({ unwrap: () => Promise.resolve({ id: 'p1', code: 'k3x9p2wq0z', slug: 'my-post' }) })
 })
 
 describe('NewPostPage in edit mode', () => {
@@ -67,14 +70,14 @@ describe('NewPostPage in edit mode', () => {
     })
 
     it('hides Update when the save was deleted', () => {
-        render(<NewPostPage post={post([card('c1', 0, null), card('c2', 1)])}/>)
+        render(<NewPostPage post={post([card('c1', null), card('c2')])}/>)
 
         expect(screen.queryByRole('button', { name: 'Update image 1 from its save' })).not.toBeInTheDocument()
         expect(screen.getByText('Save deleted')).toBeInTheDocument()
     })
 
     it('disables Delete when one card is left', () => {
-        render(<NewPostPage post={post([card('c1', 0)])}/>)
+        render(<NewPostPage post={post([card('c1')])}/>)
 
         expect(screen.getByRole('button', { name: 'Remove image 1' })).toBeDisabled()
     })
@@ -95,7 +98,7 @@ describe('NewPostPage in edit mode', () => {
 
     it('sends the cards, tags and description without a title', async () => {
         const user = userEvent.setup()
-        render(<NewPostPage post={post([card('c1', 0), card('c2', 1), card('c3', 2)])}/>)
+        render(<NewPostPage post={post([card('c1'), card('c2'), card('c3')])}/>)
 
         await user.click(screen.getByRole('button', { name: 'Update image 1 from its save' }))
         expect(screen.getByText('Will update')).toBeInTheDocument()
@@ -112,8 +115,8 @@ describe('NewPostPage in edit mode', () => {
                 cards: [{ saveId: 'save-c1', type: 'Identity' }, { cardId: 'c3' }],
             },
         })
-        expect(mockRevalidate).toHaveBeenCalledWith('p1', 'author')
-        expect(mockPush).toHaveBeenCalledWith('/post/p1')
+        expect(mockRevalidate).toHaveBeenCalledWith(expect.objectContaining({ code: 'k3x9p2wq0z' }), 'author')
+        expect(mockPush).toHaveBeenCalledWith('/post/my-post-k3x9p2wq0z')
         expect(mockCreate).not.toHaveBeenCalled()
     })
 
@@ -137,18 +140,5 @@ describe('NewPostPage in create mode', () => {
         expect(screen.getByLabelText(/Post Name \(Required\)/)).not.toHaveAttribute('readonly')
         expect(screen.queryByRole('button', { name: /Replace image/ })).not.toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Post' })).toBeInTheDocument()
-    })
-
-    it('creates a post from picked saves', async () => {
-        const user = userEvent.setup()
-        mockCreate.mockReturnValue({ unwrap: () => Promise.resolve({ id: 'new' }) })
-        render(<NewPostPage/>)
-
-        await user.type(screen.getByLabelText(/Post Name \(Required\)/), 'Title')
-        await user.click(screen.getByRole('button', { name: 'Pick save' }))
-        await user.click(screen.getByRole('button', { name: 'Post' }))
-
-        expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ title: 'Title', cards: [{ saveId: 'picked', type: 'Identity' }] }))
-        expect(mockPush).toHaveBeenCalledWith('/post/new')
     })
 })

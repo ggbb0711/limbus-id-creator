@@ -7,12 +7,10 @@ namespace Server.Shared.Model
         public Guid Id { get; set; }
         public Guid PostId { get; set; }
         public Post? Post { get; set; }
-        public int Position { get; set; }
         public SaveType Type { get; set; }
         public Guid? SaveId { get; set; }
-        public Guid? PreviewId { get; set; }
-        public ImageObj? Preview { get; set; }
-        public string SaveInfo { get; set; } = "{}";
+        public string Snapshot { get; set; } = "{}";
+        public ICollection<PostSlide> Slides { get; set; } = [];
         public ICollection<PostCardImage> Images { get; set; } = [];
     }
 }

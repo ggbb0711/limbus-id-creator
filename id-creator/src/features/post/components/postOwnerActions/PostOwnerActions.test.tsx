@@ -15,7 +15,8 @@ jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('features/post/api/server/revalidatePost', () => ({ revalidatePost: (...args: unknown[]) => mockRevalidate(...args) }))
 jest.mock('features/post/api/PostApi', () => ({ useDeletePostMutation: () => [mockDelete, { isLoading: false }] }))
 
-const renderActions = () => render(<PostOwnerActions postId="p1" userId="author" title="My post" className="card-tag"/>)
+const post = { id: 'p1', code: 'k3x9p2wq0z', slug: 'my-post', userId: 'author', title: 'My post' }
+const renderActions = () => render(<PostOwnerActions post={post} className="card-tag"/>)
 
 beforeEach(() => {
     jest.clearAllMocks()
@@ -35,7 +36,7 @@ describe('PostOwnerActions', () => {
 
     it('links the author to the edit page', () => {
         renderActions()
-        expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/post/p1/edit')
+        expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/post/my-post-k3x9p2wq0z/edit')
     })
 
     it('asks before deleting and does nothing on cancel', async () => {
@@ -58,7 +59,7 @@ describe('PostOwnerActions', () => {
         await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
         expect(mockDelete).toHaveBeenCalledWith('p1')
-        expect(mockRevalidate).toHaveBeenCalledWith('p1', 'author')
+        expect(mockRevalidate).toHaveBeenCalledWith(post, 'author')
         expect(mockAlert).toHaveBeenCalledWith('Success', 'Post deleted')
         expect(mockPush).toHaveBeenCalledWith('/user/author')
     })

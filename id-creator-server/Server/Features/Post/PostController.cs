@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Server.Shared.Authorization;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
@@ -5,6 +6,7 @@ using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Server.Features.Comment.Service;
 using Server.Features.Post.DTO;
+using Server.Features.Post.Enum;
 using Server.Features.Post.Repository;
 using Server.Features.Post.Service;
 using Server.Shared.Exception;
@@ -28,20 +30,34 @@ namespace Server.Features.Post
             var userId = User.GetRequiredUserId();
             var post = mapper.Map<PostModel>(newPost);
             post.UserId = userId;
-            var cards = await postCardBuilder.BuildAsync(userId, newPost.Cards);
-            post.Cards = cards;
-            post.Images = [.. cards.Select((card, position) => new PostImage { Position = position, ImageObjId = card.PreviewId!.Value, Image = card.Preview! })];
+            post.Cards = await postCardBuilder.BuildAsync(userId, newPost.Cards, newPost.Slides);
             var addedPost = await postService.CreatePost(post);
             return Ok(ApiResponse<PostResponseDTO>.Ok(mapper.Map<PostResponseDTO>(addedPost), "Post created successfully"));
         }
 
-        [HttpGet("{PostId}")]
-        public async Task<ActionResult<PostResponseDTO>> GetPost(Guid postId)
+        [HttpGet("{PostId:guid}")]
+        public async Task<ActionResult<PostResponseDTO>> GetPost(Guid postId) =>
+            await Present(await postService.GetPostById(postId));
+
+        [HttpGet("Code/{code}")]
+        public async Task<ActionResult<PostResponseDTO>> GetPostByCode(string code) =>
+            await Present(await postService.GetPostByCode(code));
+
+        [HttpPost("{PostId:guid}/Refresh")]
+        [EnableCors("AllowOrigin")]
+        [Authorize]
+        public async Task<ActionResult<PostResponseDTO>> Refresh(Guid postId, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] PostRefreshRequestDTO? body = null)
+        {
+            var post = await FindOwnedPost(postId, User.GetRequiredUserId());
+            await postCardBuilder.RefreshAsync(post, body?.AddPageIds);
+            var updated = await postService.SaveEdit(post);
+            return Ok(ApiResponse<PostResponseDTO>.Ok(mapper.Map<PostResponseDTO>(updated), "Post updated successfully"));
+        }
+
+        private async Task<ActionResult<PostResponseDTO>> Present(PostModel? foundPost)
         {
             Guid? viewerId = User.TryGetUserId(out var userId) ? userId : null;
-
-            var foundPost = await postService.GetPostById(postId)
-                ?? throw new NotFoundException(ApiErrors.PostNotFound);
+            if (foundPost == null) throw new NotFoundException(ApiErrors.PostNotFound);
             if (foundPost.IsHidden())
                 throw new GoneException(ApiErrors.PostRemoved);
             if (foundPost.User.IsBanned())
@@ -56,7 +72,7 @@ namespace Server.Features.Post
             return Ok(ApiResponse<PostResponseDTO>.Ok(postResponse));
         }
 
-        [HttpPut("{PostId}")]
+        [HttpPut("{PostId:guid}")]
         [EnableCors("AllowOrigin")]
         [Authorize]
         [ValidationFilter<PostUpdateRequestDTO>]
@@ -73,15 +89,15 @@ namespace Server.Features.Post
                         ?? throw new BadRequestException(ApiErrors.PostCardNotFound));
                     continue;
                 }
-                var built = await postCardBuilder.BuildAsync(userId, [new PostCardRequestDTO { SaveId = request.SaveId!.Value, Type = request.Type!.Value }]);
-                cards.Add(built[0]);
+                var save = await postCardBuilder.FindOwnedSave(userId, request.SaveId!.Value, request.Type!.Value);
+                cards.Add(postCardBuilder.FromSave(save, [.. save.Card!.Pages.OrderBy(p => p.Position).Select(p => p.Id)]));
             }
             var updated = await postService.UpdatePost(post, body.Description, body.Tags, cards);
             var response = mapper.Map<PostResponseDTO>(updated);
             return Ok(ApiResponse<PostResponseDTO>.Ok(response, "Post updated successfully"));
         }
 
-        [HttpDelete("{PostId}")]
+        [HttpDelete("{PostId:guid}")]
         [EnableCors("AllowOrigin")]
         [Authorize]
         public async Task<ActionResult<ApiResponse<Guid>>> DeletePost(Guid postId)

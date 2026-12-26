@@ -5,12 +5,14 @@ import uuid from "react-uuid"
 import { z } from "zod"
 import ArrowDownIcon from "assets/icons/ArrowDownIcon"
 import ArrowUpIcon from "assets/icons/ArrowUpIcon"
+import PanelIcon from "assets/icons/PanelIcon"
 import CloudIcon from "assets/icons/CloudIcon"
 import DeviceIcon from "assets/icons/DeviceIcon"
 import DownloadIcon from "assets/icons/DownloadIcon"
 import EditIcon from "assets/icons/EditIcon"
 import SaveIcon from "assets/icons/SaveIcon"
 import SettingIcon from "assets/icons/SettingIcon"
+import ShareIcon from "assets/icons/ShareIcon"
 import UploadFileIcon from "assets/icons/UploadFileIcon"
 import ConfirmDialog from "components/ui/confirmDialog/ConfirmDialog"
 import { appConfig } from "config/env.client"
@@ -21,9 +23,11 @@ import { SettingMenuTab, openSettingMenu } from "features/cardCreator/stores/Set
 import { CardFileError, cardFileName, parseCardFile, serializeCardFile } from "features/cardCreator/utils/save/cardFile"
 import { requestRename, requestSave, waitForCapture } from "features/cardCreator/utils/save/runCloudSave"
 import SaveNameDialog from "features/cardCreator/components/settingMenu/SaveNameDialog"
+import ShareDialog from "features/cardCreator/components/shareDialog/ShareDialog"
 import DownloadImg from "features/cardCreator/utils/image/DownloadImg"
 import { useAddAlert } from "hooks/useAddAlert"
 import { useAuth } from "hooks/useAuth"
+import { useClickOutside } from "hooks/useClickOutside"
 import { useHydrated } from "hooks/useHydrated"
 import { useLoginMenu } from "hooks/useLoginMenu"
 import { RootState, useAppDispatch, useAppSelector } from "stores/AppStore"
@@ -54,13 +58,6 @@ export interface PanelToggles {
     toggleRight: () => void
 }
 
-function PanelIcon({ side }: { side: "left" | "right" }): ReactElement {
-    return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <rect x="3" y="4" width="18" height="16" rx="2"/>
-        <path d={side === "left" ? "M9 4v16" : "M15 4v16"}/>
-    </svg>
-}
-
 interface PendingImport {
     card: Record<string, unknown>
     fileName: string
@@ -82,6 +79,16 @@ export interface PageDownloads {
     renderPage: (pageId: string) => Promise<string>
 }
 
+const SCREEN_EDGE = 8
+
+function keepOnScreen(menu: HTMLDivElement | null) {
+    if (!menu) return
+    menu.style.transform = ""
+    const { left, right } = menu.getBoundingClientRect()
+    const shift = left < SCREEN_EDGE ? SCREEN_EDGE - left : Math.min(0, window.innerWidth - SCREEN_EDGE - right)
+    if (shift) menu.style.transform = `translateX(${shift}px)`
+}
+
 export default function SaveToolbar({ panels, downloads }: { panels?: PanelToggles, downloads?: PageDownloads }): ReactElement {
     const editor = useCardEditor()
     const dispatch = useAppDispatch()
@@ -100,6 +107,10 @@ export default function SaveToolbar({ panels, downloads }: { panels?: PanelToggl
     const [chosenCollapsed, setChosenCollapsed] = useState<boolean | null>(null)
     const collapsed = chosenCollapsed ?? (isHydrated && readJSON(COLLAPSED_KEY, z.boolean(), window.matchMedia?.(MOBILE_QUERY).matches ?? false))
     const [menuOpen, setMenuOpen] = useState(false)
+    const saveArrowRef = useRef<HTMLButtonElement>(null)
+    const saveSplitRef = useRef<HTMLDivElement>(null)
+    const fileSplitRef = useRef<HTMLDivElement>(null)
+    const downloadSplitRef = useRef<HTMLDivElement>(null)
     const [renaming, setRenaming] = useState(false)
     const [nameDialogOpen, setNameDialogOpen] = useState(false)
     const [downloading, setDownloading] = useState(false)
@@ -107,6 +118,10 @@ export default function SaveToolbar({ panels, downloads }: { panels?: PanelToggl
     const [downloadMenuOpen, setDownloadMenuOpen] = useState(false)
     const downloadMenuId = useId()
     const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
+    const [shareOpen, setShareOpen] = useState(false)
+    useClickOutside([saveSplitRef], menuOpen, () => setMenuOpen(false))
+    useClickOutside([fileSplitRef], fileMenuOpen, () => setFileMenuOpen(false))
+    useClickOutside([downloadSplitRef], downloadMenuOpen, () => setDownloadMenuOpen(false))
 
     useEffect(() => {
         const stored = readJSON(locationKey(editor.type), z.enum(SaveLocation).nullable(), null)
@@ -138,6 +153,20 @@ export default function SaveToolbar({ panels, downloads }: { panels?: PanelToggl
             return
         }
         dispatch(requestSave({ editor, location, saveId: activeSave.id, name: activeSave.name, isNew: false }))
+    }
+
+    function openShare() {
+        if (!user) {
+            openLoginMenu()
+            return
+        }
+        setShareOpen(true)
+    }
+
+    function pressSaveButton() {
+        const arrow = saveArrowRef.current
+        if (arrow && getComputedStyle(arrow).display === "none") setMenuOpen(open => !open)
+        else save()
     }
 
     function saveAsNew() {
@@ -219,7 +248,7 @@ export default function SaveToolbar({ panels, downloads }: { panels?: PanelToggl
         function onKeyDown(event: globalThis.KeyboardEvent) {
             if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return
             event.preventDefault()
-            if (nameDialogOpen || renaming || isDialogOpen()) return
+            if (nameDialogOpen || renaming || shareOpen || isDialogOpen()) return
             if (event.shiftKey) saveAsNew()
             else save()
         }
@@ -256,6 +285,7 @@ export default function SaveToolbar({ panels, downloads }: { panels?: PanelToggl
         {nameDialog}
         {importDialog}
         {fileInput}
+        {shareOpen && <ShareDialog onClose={() => setShareOpen(false)}/>}
         <div className="save-toolbar" role="toolbar" aria-label="Save">
             <div className="save-toolbar-left">
                 {panels && <button type="button" className="save-toolbar-panel-toggle" aria-label="Editor panel" aria-pressed={panels.leftOpen} onClick={panels.toggleLeft}>
@@ -283,41 +313,44 @@ export default function SaveToolbar({ panels, downloads }: { panels?: PanelToggl
                 </div>
             </div>
             <div className="save-toolbar-right">
-                <div className="save-toolbar-split save-toolbar-save">
-                    <button type="button" aria-label="Save" onClick={save}>
+                <div ref={saveSplitRef} className="save-toolbar-split save-toolbar-save">
+                    <button type="button" aria-label="Save" onClick={pressSaveButton}>
                         <SaveIcon width="15px" height="15px"/><span className="save-toolbar-label">Save</span>
                     </button>
-                    <button type="button" className="save-toolbar-split-arrow" aria-label="More save options" aria-haspopup="menu"
+                    <button ref={saveArrowRef} type="button" className="save-toolbar-split-arrow" aria-label="More save options" aria-haspopup="menu"
                         aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(open => !open)}>
                         <ArrowDownIcon/>
                     </button>
-                    {menuOpen && <div className="save-toolbar-menu" id={menuId} role="menu">
+                    {menuOpen && <div ref={keepOnScreen} className="save-toolbar-menu" id={menuId} role="menu">
                         <button type="button" role="menuitem" onClick={save}>Save <kbd>Ctrl+S</kbd></button>
                         <button type="button" role="menuitem" onClick={saveAsNew}>Save as new <kbd>Ctrl+Shift+S</kbd></button>
                         {activeSave && <button type="button" role="menuitem" className="save-toolbar-menu-rename"
                             onClick={() => { setMenuOpen(false); setRenaming(true) }}>Rename</button>}
                     </div>}
                 </div>
+                <button type="button" aria-label="Share" aria-haspopup="dialog" onClick={openShare}>
+                    <ShareIcon width="15px" height="15px"/><span className="save-toolbar-label">Share</span>
+                </button>
                 <button type="button" aria-label="Settings" onClick={openSaves}>
                     <SettingIcon width="15px" height="15px"/><span className="save-toolbar-label">Settings</span>
                 </button>
-                <div className="save-toolbar-split">
+                <div ref={fileSplitRef} className="save-toolbar-split">
                     <button type="button" aria-label="Card file" aria-haspopup="menu" aria-expanded={fileMenuOpen} aria-controls={fileMenuId}
                         onClick={() => setFileMenuOpen(open => !open)}>
-                        <UploadFileIcon width="15" height="15"/><span className="save-toolbar-label">File</span><ArrowDownIcon/>
+                        <UploadFileIcon width="15" height="15"/><span className="save-toolbar-label">File</span><span className="save-toolbar-caret" aria-hidden="true"><ArrowDownIcon/></span>
                     </button>
-                    {fileMenuOpen && <div className="save-toolbar-menu" id={fileMenuId} role="menu">
+                    {fileMenuOpen && <div ref={keepOnScreen} className="save-toolbar-menu" id={fileMenuId} role="menu">
                         <button type="button" role="menuitem" onClick={exportCard}>Export card <kbd>{CARD_FILE_EXTENSION}</kbd></button>
                         <button type="button" role="menuitem" onClick={chooseImportFile}>Import card <kbd>{CARD_FILE_EXTENSION}</kbd></button>
                     </div>}
                 </div>
                 {downloads && downloads.pages.length > 1
-                    ? <div className="save-toolbar-split">
+                    ? <div ref={downloadSplitRef} className="save-toolbar-split">
                         <button type="button" aria-label="Download" aria-busy={downloading} disabled={downloading} aria-haspopup="menu"
                             aria-expanded={downloadMenuOpen} aria-controls={downloadMenuId} onClick={() => setDownloadMenuOpen(open => !open)}>
-                            <DownloadIcon width="15px" height="15px"/><span className="save-toolbar-label">{downloading ? "Downloading..." : "Download"}</span><ArrowDownIcon/>
+                            <DownloadIcon width="15px" height="15px"/><span className="save-toolbar-label">{downloading ? "Downloading..." : "Download"}</span><span className="save-toolbar-caret" aria-hidden="true"><ArrowDownIcon/></span>
                         </button>
-                        {downloadMenuOpen && <div className="save-toolbar-menu" id={downloadMenuId} role="menu">
+                        {downloadMenuOpen && <div ref={keepOnScreen} className="save-toolbar-menu" id={downloadMenuId} role="menu">
                             <button type="button" role="menuitem" onClick={() => download()}>This page</button>
                             <button type="button" role="menuitem" onClick={() => download(true)}>All pages <kbd>{downloads.pages.length}</kbd></button>
                         </div>}

@@ -75,7 +75,7 @@ function PageTab({ page, position, count, isOpen, onSelect, onRename, onMove, on
     </li>
 }
 
-export default function PageTabs(): ReactElement {
+export default function PageTabs({ readOnly = false }: { readOnly?: boolean }): ReactElement {
     const dispatch = useAppDispatch()
     const editor = useCardEditor()
     const { addPage, deletePage, renamePage, movePage, selectPage } = editor.pageActions
@@ -83,6 +83,15 @@ export default function PageTabs(): ReactElement {
     const openPage = useAppSelector(editor.selectOpenPage)
     const [deleting, setDeleting] = useState<ICardPage | null>(null)
     const isFull = pages.length >= MAX_PAGES
+
+    if (readOnly) return <div className="page-tabs">
+        <ul className="page-tab-list" role="tablist" aria-label="Pages">
+            {pages.map((page, i) => <li key={page.id} role="presentation" className={`page-tab ${page.id === openPage.id ? "open" : ""}`}>
+                <button type="button" role="tab" aria-selected={page.id === openPage.id} className="page-tab-name" title={`${page.name}, page ${i + 1} of ${pages.length}`}
+                    onClick={() => dispatch(selectPage(page.id))}>{page.name}</button>
+            </li>)}
+        </ul>
+    </div>
 
     return <div className="page-tabs">
         <ul className="page-tab-list" role="tablist" aria-label="Pages">

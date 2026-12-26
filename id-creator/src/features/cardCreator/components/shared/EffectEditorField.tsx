@@ -1,5 +1,6 @@
 import React, { ReactElement } from "react"
 import TipTapEditor from "features/cardCreator/components/inputTab/components/tipTapEditor/TipTapEditor"
+import { EditOnly } from "features/cardCreator/contexts/ReadOnlyContext";
 import { staticImageUrl } from "utils/image/staticImageUrl"
 
 export type EffectGuide = "skill" | "basic"
@@ -40,7 +41,7 @@ export default function EffectEditorField({ label, inputId, content, onChange, m
     return <div className="input-group-container">
         <div className="input-container">
             <label className="input-label" id={`${inputId}-label`} htmlFor={inputId}>{label}</label>
-            {GUIDES[guide]}
+            <EditOnly>{GUIDES[guide]}</EditOnly>
             <TipTapEditor inputId={inputId} content={content} changeHandler={onChange} matchList={matchList}/>
         </div>
     </div>

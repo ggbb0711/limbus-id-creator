@@ -80,23 +80,33 @@ See [editor.md](docs/update-2.0/editor.md).
 
 See [sharing-and-posts.md](docs/update-2.0/sharing-and-posts.md).
 
-- [ ] `PostSlide` replaces `PostImage`: up to 8 saves and 16 slides per post, each slide one page of one save
-- [ ] Snapshot holds only skills visible on the chosen pages, plus custom effects their text refers to (for the status effect popup)
-- [ ] Post URLs with slug and code: `/post/<slug>-<code>`, wrong slugs and old `/post/<guid>` links redirect
-- [ ] Share links as unlisted posts at `/share/<slug>-<code>`, using the post page without the recent IDs sidebar and comments
-- [ ] Share button in the editor: "Copy link", "Update link", "Post to forum" (opens the New Post page with the save chosen)
-- [ ] New post page: pick saves and their pages, drag to reorder slides
-- [ ] Push to update: user manually pushes the current save into the post snapshot ("Update post", "Update link")
+- [~] `PostSlide` replaces `PostImage`: up to 8 saves and 16 slides per post, each slide one page of one save
+    - [x] `PostSlide` table, `PostRules` limits, `slides` in the create request, migration `PostSlides` (local rehearsal up, down and up)
+    - [x] Slides of image-only posts keep no card and no page (`PostCardId`, `PageId` nullable)
+    - [ ] Slides in the edit request, so the edit page can reorder them
+- [x] Snapshot holds only skills visible on the chosen pages, plus custom effects their text refers to (for the status effect popup)
+- [x] Post URLs with slug and code: `/post/<slug>-<code>`, wrong slugs and old `/post/<guid>` links redirect
+- [x] Share links read the save directly at `/share/<slug>-<code>`: `Save.ShareCode`, `POST`/`DELETE API/Save/{type}/{id}/Share`, public `GET API/Save/Shared/{code}`, page without the recent IDs sidebar, comments and tags
+    - [x] Turn off and new link; deleted save, turned off link give not found
+    - [x] `Save.IsShareRemoved` and banned authors give gone (no admin tool yet)
+- [x] Share button in the editor: "Copy link", "Save now", "New link", "Turn off link", "Post to forum" (opens the New Post page with the save chosen)
+- [~] New post page: pick saves and their pages, drag to reorder slides
+    - [x] Page chips per save and a slide strip with drag and move buttons (prototype A), saves and slides counters, for new posts
+    - [ ] The same picker on the edit page (needs slides in the edit request)
+- [~] Push to update: user manually pushes the current save into the post snapshot ("Update post", "Update link")
+    - [x] `POST API/Post/{id}/Refresh`; deleted pages drop their slide, new pages are added only when listed in `addPageIds`
+    - [ ] "Update post" and "N new pages not in this post" on the edit page
 - Decision: no live update for now; saving a card never changes a post
-- [ ] Basic report and remove tools before share links launch, since they bring more user content
-- [ ] Share page keeps the two sidebar ads
+- [ ] Basic report and remove tools before share links launch, since they bring more user content (share links: admin tool for `Save.IsShareRemoved`)
+- [x] Share page is a read-only editor (layout A): stats, skills with search, skill details, page switching; no editing
+- Decision: the share page has no ads for now, like the editor
 
 ## Phase 5: forum, moderation and community
 
 - [ ] Fix the current forum posting system, add likes and social currency
     - Current: there is no reaction entity; the unused `Reaction.cs` was removed in phase 1
     - [ ] Fix the current posting system
-        - [ ] "Most viewed" sorts by the total post count, not by views (`PostService.cs:38`)
+        - [x] "Most viewed" sorts by the total post count, not by views (`PostService.cs:38`), fixed in phase 4
     - [ ] Likes on posts
         - [ ] Add a `PostLike` entity, one like per user per post, with `DbSet` and migration
         - [ ] Like / unlike endpoint on `PostController`

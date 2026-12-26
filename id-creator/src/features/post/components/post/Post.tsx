@@ -13,13 +13,14 @@ import "./Post.css";
 import "../shared/Style.css"
 import SectionErrorBoundary from "components/errorBoundary/SectionErrorBoundary";
 import { sanitizePostHtml } from "utils/htmlUtils";
+import { absolutePostUrl } from "utils/postUrl";
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
 
 function toSummaryCard(card: IPostCardSnapshot | null | undefined): SummaryCard | null {
-    if (!card || !isRecord(card.saveInfo)) return null
-    if (card.type === "Identity") return { type: "Identity", info: migrateIdInfo(card.saveInfo) }
-    if (card.type === "Ego") return { type: "Ego", info: migrateEgoInfo(card.saveInfo) }
+    if (!card || !isRecord(card.snapshot)) return null
+    if (card.type === "Identity") return { type: "Identity", info: migrateIdInfo(card.snapshot) }
+    if (card.type === "Ego") return { type: "Ego", info: migrateEgoInfo(card.snapshot) }
     return null
 }
 
@@ -49,8 +50,8 @@ export default function Post({ post }: { post: IPost }): ReactElement {
         <div className="description-txt" dangerouslySetInnerHTML={{ __html: sanitizePostHtml(post.description) }}></div>
         <div className="center-element">
             <LivePostStats postId={post.id} viewCount={post.viewCount} commentCount={post.commentCount}/>
-            <ShareMenu postId={post.id} title={post.title} triggerClassName="card-tag center-element" iconSize={16}/>
-            <PostOwnerActions postId={post.id} userId={post.userId} title={post.title} className="card-tag center-element"/>
+            <ShareMenu url={absolutePostUrl(post)} title={post.title} triggerClassName="card-tag center-element" iconSize={16}/>
+            <PostOwnerActions post={post} className="card-tag center-element"/>
         </div>
     </article>
 }

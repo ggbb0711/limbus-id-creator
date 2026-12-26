@@ -12,12 +12,14 @@ import SkillStatsSection from "features/cardCreator/components/shared/SkillStats
 import ImageUploadField from "features/cardCreator/components/shared/ImageUploadField";
 import EffectEditorField from "features/cardCreator/components/shared/EffectEditorField";
 import { useSkillForm } from "features/cardCreator/hooks/useSkillForm";
+import { EditOnly, useReadOnly } from "features/cardCreator/contexts/ReadOnlyContext";
 import { isCounter } from "features/cardCreator/utils/card/skillIcons";
 
 export default function InputDefenseSkillPage({ index }: { index: number }): ReactElement {
     const { register, setValue, watch, actions, registerNumber, keyWordList, errors } = useSkillForm<IDefenseSkill>(index)
 
     const inputId = watch("inputId")
+    const readOnly = useReadOnly()
     const skillAffinity = watch("skillAffinity")
     const skillFrame = watch("skillFrame")
     const skillImage = watch("skillImage")
@@ -43,13 +45,15 @@ export default function InputDefenseSkillPage({ index }: { index: number }): Rea
                     <SinAffinityInput onChangeSinAffinity={(newVal) => setValue("skillAffinity", newVal)} activeSin={skillAffinity}/>
                 </div>
             </div>
-            <div className="input-group-container">
-                <div className="input-container">
-                    <label htmlFor={`showDefenseIcon_${inputId}`} className="input-label">Show defense icon: </label>
-                    <input type="checkbox" id={`showDefenseIcon_${inputId}`} {...register("showDefenseIcon")}/>
+            <EditOnly>
+                <div className="input-group-container">
+                    <div className="input-container">
+                        <label htmlFor={`showDefenseIcon_${inputId}`} className="input-label">Show defense icon: </label>
+                        <input type="checkbox" id={`showDefenseIcon_${inputId}`} {...register("showDefenseIcon")}/>
+                    </div>
                 </div>
-            </div>
-            {skillAffinity !== "None" &&
+            </EditOnly>
+            {skillAffinity !== "None" && !readOnly &&
                 <div className="input-group-container">
                     <div className="input-container">
                         <p className="input-label">Skill frame:</p>
@@ -60,6 +64,7 @@ export default function InputDefenseSkillPage({ index }: { index: number }): Rea
         </AccordionSection>
         <SkillStatsSection registerNumber={registerNumber} errors={errors} idSuffix={inputId} levelLabel="Defense level:"/>
         <AccordionSection title="Skill Info">
+            <EditOnly>
             <div className="input-group-container">
                 <div className="input-container">
                     <label className="input-label" htmlFor={`skill-image-input_${inputId}`}>Skill image: </label>
@@ -67,6 +72,7 @@ export default function InputDefenseSkillPage({ index }: { index: number }): Rea
                         value={skillImage} onChange={(url) => setValue("skillImage", url)} previewClassName="preview-skill-image"/>
                 </div>
             </div>
+            </EditOnly>
             <div className="input-group-container">
                 <div className="input-container">
                     <label className="input-label" htmlFor={`skillLabel_${inputId}`}>Skill label:</label>

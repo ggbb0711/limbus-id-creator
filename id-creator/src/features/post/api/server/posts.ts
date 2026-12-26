@@ -9,11 +9,13 @@ import { GetPostsParams } from 'features/post/types/PostRequests'
 import { Result, fail, ok } from 'utils/result'
 import { reportError } from 'utils/reportError'
 import { serverConfig } from 'config/env.server'
+import { postApiPath } from 'utils/postUrl'
 
 
-export const getPost = cache((postId: string) =>
-    apiGetOrUnavailable<IPost>(`/Post/${encodeURIComponent(postId)}`),
-)
+export const getPost = cache(async (postKey: string) => {
+    const path = postApiPath(postKey)
+    return path ? apiGetOrUnavailable<IPost>(path) : null
+})
 
 const fetchPostPage = cache(async (query: string, revalidate: number): Promise<Result<IPostList>> => {
     try {

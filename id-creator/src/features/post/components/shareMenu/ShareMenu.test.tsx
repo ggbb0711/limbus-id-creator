@@ -7,13 +7,13 @@ import ShareMenu from './ShareMenu'
 
 jest.mock('utils/reportError', () => ({ reportError: jest.fn() }))
 
-const postUrl = `${siteUrl}/post/p1`
+const postUrl = `${siteUrl}/post/faust-k3x9p2wq0z`
 
 function setup({ share, writeText }: { share?: jest.Mock, writeText?: jest.Mock } = {}) {
     Object.defineProperty(navigator, 'share', { configurable: true, writable: true, value: share })
     Object.defineProperty(navigator, 'clipboard', { configurable: true, writable: true, value: writeText ? { writeText } : undefined })
     const store = makeStore()
-    render(<Provider store={store}><ShareMenu postId="p1" title="My Faust" triggerClassName="post-display-card-tag" iconSize={12}/><p>outside</p></Provider>)
+    render(<Provider store={store}><ShareMenu url={`${siteUrl}/post/faust-k3x9p2wq0z`} title="My Faust" triggerClassName="post-display-card-tag" iconSize={12}/><p>outside</p></Provider>)
     const trigger = screen.getByRole('button', { name: 'Share this post' })
     return { store, trigger }
 }

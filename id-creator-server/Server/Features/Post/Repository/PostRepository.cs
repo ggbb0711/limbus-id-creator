@@ -1,6 +1,7 @@
 
 
 using Microsoft.EntityFrameworkCore;
+using Server.Features.Post.Enum;
 using Server.Shared.Database;
 using Server.Shared.Repository;
 
@@ -10,12 +11,17 @@ namespace Server.Features.Post.Repository
     {
         protected override IQueryable<PostModel> Query => Set
             .Include(p => p.User).ThenInclude(u => u.UserIcon)
-            .Include(p => p.Images).ThenInclude(i => i.Image)
+            .Include(p => p.Slides).ThenInclude(s => s.Image)
             .Include(p => p.Tags)
             .AsSplitQuery();
 
         public Task<PostModel?> GetWithCards(Guid id) =>
-            Query.Include(p => p.Cards).ThenInclude(c => c.Preview).FirstOrDefaultAsync(p => p.Id == id);
+            WithCards.FirstOrDefaultAsync(p => p.Id == id);
+
+        public Task<PostModel?> GetByCode(string code) =>
+            WithCards.FirstOrDefaultAsync(p => p.Code == code);
+
+        private IQueryable<PostModel> WithCards => Query.Include(p => p.Cards).ThenInclude(c => c.Images);
 
         public int GetPostCount(SearchPostOption option)
         {

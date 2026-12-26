@@ -12,7 +12,12 @@ export const ERROR_MESSAGES = {
     POST_NOT_FOUND: "This post does not exist.",
     POST_REMOVED: `This post has been deleted by its author or removed by the site admin. ${CONTACT_ADMIN_MESSAGE}`,
     POST_CARD_NOT_FOUND: "This ID/EGO is no longer part of the post. Reload the page and try again.",
+    POST_TOO_MANY_SLIDES: "A post can show at most 16 pages. Pick fewer pages and try again.",
+    POST_PAGE_NOT_FOUND: "A page you picked is no longer in the save. Reload the page and try again.",
     POST_AUTHOR_BANNED: `The author of this post has been banned. ${CONTACT_ADMIN_MESSAGE}`,
+    SHARE_NOT_FOUND: "This share link does not exist or was turned off.",
+    SHARE_REMOVED: `This share link has been removed by the site admin. ${CONTACT_ADMIN_MESSAGE}`,
+    SHARE_AUTHOR_BANNED: `The author of this card has been banned. ${CONTACT_ADMIN_MESSAGE}`,
     SAVE_NOT_FOUND: "This save does not exist.",
     SAVE_UPDATE_FAILED: "This save could not be updated.",
     SAVE_CONFLICT: "This save was changed somewhere else since you opened it.",
@@ -34,6 +39,8 @@ export const isErrorCode = (code: unknown): code is ErrorCode =>
 export const UNAVAILABLE_TITLES = {
     POST_REMOVED: "Post removed",
     POST_AUTHOR_BANNED: "Post unavailable",
+    SHARE_REMOVED: "Share link removed",
+    SHARE_AUTHOR_BANNED: "Card unavailable",
     USER_BANNED: "User banned",
 } as const satisfies Partial<Record<ErrorCode, string>>
 

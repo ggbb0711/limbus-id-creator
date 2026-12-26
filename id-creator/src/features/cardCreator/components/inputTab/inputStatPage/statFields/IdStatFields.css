@@ -88,3 +88,7 @@
 .trait-tab.crossed .trait-tab-name{
     text-decoration: line-through;
 }
+
+.trait-input.is-disabled .trait-combobox{
+    display: none;
+}

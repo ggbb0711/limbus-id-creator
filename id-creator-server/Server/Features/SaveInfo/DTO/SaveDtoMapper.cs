@@ -1,3 +1,4 @@
+using Server.Features.Post;
 using System.Text.RegularExpressions;
 using Server.Features.Images;
 using Server.Features.SaveInfo.Data;
@@ -50,6 +51,8 @@ namespace Server.Features.SaveInfo.DTO
                 Name = save.Name,
                 SaveTime = save.SaveTime,
                 PreviewImg = page?.Preview?.Url ?? "",
+                ShareCode = save.ShareCode,
+                ShareSlug = save.ShareCode == null ? null : PostRules.Slug(save.Name),
             };
             if (save.Card == null || page == null) return response;
 

@@ -1,10 +1,11 @@
 import { nanoid } from "@reduxjs/toolkit"
+import uuid from "react-uuid"
 import { appConfig } from "config/env.client"
 import getApiErrorMessage, { getApiErrorCode } from "api/getApiErrorMessage"
 import { ErrorCode } from "api/errorCodes"
 import { UploadApi } from "api/UploadApi"
 import { SaveInfoApi } from "features/cardCreator/api/SaveInfoApi"
-import { SaveLocation, SaveMode } from "features/cardCreator/constants"
+import { SAVE_NAME_MAX_LENGTH, SaveLocation, SaveMode } from "features/cardCreator/constants"
 import { CardEditorDefinition } from "features/cardCreator/editors/CardEditorDefinition"
 import { CardInfo } from "features/cardCreator/types/CardInfo"
 import { ISaveFile } from "features/cardCreator/types/ISaveFile"
@@ -216,6 +217,23 @@ export function requestSave(request: SaveRequest): AppThunk<Promise<boolean>> {
     return async dispatch => {
         if (request.location === SaveLocation.Local) return dispatch(saveLocally(request))
         return dispatch(enqueue(request.editor, request.isNew ? SaveJobType.Create : SaveJobType.Overwrite, request.saveId, request.name))
+    }
+}
+
+export const NEW_CLOUD_SAVE_NAME = "New save file"
+
+export function ensureCloudSave(editor: CardEditorDefinition): AppThunk<Promise<{ id: string, name: string } | null>> {
+    return async (dispatch, getState) => {
+        const isSaved = () => {
+            const active = editor.selectActiveSave(getState(), SaveLocation.Cloud)
+            return active && !editor.selectIsUnsaved(getState(), SaveLocation.Cloud) ? active : null
+        }
+        if (isSaved()) return isSaved()
+        const active = editor.selectActiveSave(getState(), SaveLocation.Cloud)
+        const info = editor.selectInfo(getState())
+        const name = active?.name ?? ((info.name.trim() || info.title.trim()).slice(0, SAVE_NAME_MAX_LENGTH) || NEW_CLOUD_SAVE_NAME)
+        await dispatch(requestSave({ editor, location: SaveLocation.Cloud, saveId: active?.id ?? uuid(), name, isNew: !active }))
+        return isSaved()
     }
 }
 

@@ -3,7 +3,7 @@ import PostSocialCard from './PostSocialCard'
 import { IPost } from 'features/post/types/IPost'
 
 const post: IPost = {
-    id: 'p', title: 'x'.repeat(200), imagesAttach: [], description: '', userIcon: '', userName: 'Meph', userId: 'u',
+    id: 'p', code: 'k3x9p2wq0z', slug: 'x', title: 'x'.repeat(200), imagesAttach: [], description: '', userIcon: '', userName: 'Meph', userId: 'u',
     tags: ['Faust', 'Bleed', 'Burn', 'Sinking', 'Poise'], viewCount: 5, commentCount: 2, created: '2026-10-01T09:30:00',
 }
 

@@ -1,0 +1,78 @@
+.share-dialog{
+    width: min(520px, 86vw);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 8px 4px;
+    text-align: left;
+    color: black;
+}
+
+.share-dialog-title{
+    margin: 0 32px 0 0;
+    font-size: 1.2rem;
+    overflow-wrap: anywhere;
+}
+
+.share-dialog-section{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.share-dialog-link-row{
+    display: flex;
+    gap: 8px;
+}
+
+.share-dialog-link{
+    flex: 1;
+    min-width: 0;
+}
+
+.share-dialog-link-row .main-button, .share-dialog-update-buttons .main-button, .share-dialog-forum .main-button{
+    min-height: 40px;
+    padding: 4px 12px;
+    white-space: nowrap;
+}
+
+.share-dialog-hint{
+    margin: 0;
+    font-size: 0.85rem;
+    opacity: 0.75;
+}
+
+.share-dialog-update{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--brown-pale);
+}
+
+.share-dialog-update-text{
+    flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.share-dialog-update-buttons{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.share-dialog-forum{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--brown-pale);
+}
+
+.share-dialog-forum span{
+    flex: 1 1 220px;
+}

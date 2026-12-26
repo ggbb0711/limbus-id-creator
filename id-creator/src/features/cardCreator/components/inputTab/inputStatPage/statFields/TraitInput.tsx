@@ -22,13 +22,14 @@ const classNames: ClassNames = {
     highlight: "trait-listbox-highlight",
 }
 
-export default function TraitInput({id,value,onChange,maxTags,placeholder,apiRef}:{
+export default function TraitInput({id,value,onChange,maxTags,placeholder,apiRef,disabled=false}:{
     id: string,
     value: TraitTagValue[],
     onChange: (tags: TraitTagValue[]) => void,
     maxTags: number,
     placeholder?: string,
     apiRef?: Ref<ReactTagsAPI>,
+    disabled?: boolean,
 }):ReactElement{
     const selected: Tag[] = value.map(trait => ({ value: trait.value, label: trait.value }))
 
@@ -57,6 +58,7 @@ export default function TraitInput({id,value,onChange,maxTags,placeholder,apiRef
         selected={selected}
         suggestions={[]}
         allowNew
+        isDisabled={disabled}
         activateFirstOption
         delimiterKeys={["Enter"]}
         onAdd={handleAdd}

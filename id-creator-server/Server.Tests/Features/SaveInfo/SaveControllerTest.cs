@@ -26,6 +26,7 @@ namespace Server.Tests.Features.SaveInfo
         private readonly Mock<IPostService> _posts = new();
         private readonly Mock<IAuthorizationService> _auth = new();
         private readonly Mock<IMapper> _mapper = new();
+        private readonly Mock<IPostCardBuilder> _cardBuilder = new();
 
         public SaveControllerTest()
         {
@@ -37,7 +38,7 @@ namespace Server.Tests.Features.SaveInfo
             _auth.Setup(a => a.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), "SameUser"))
                 .ReturnsAsync(allowed ? AuthorizationResult.Success() : AuthorizationResult.Failed());
 
-        private SaveController CreateController(string? sub = "") => new(_saves.Object, _posts.Object, _auth.Object, SaveTestData.IdMapper, SaveTestData.EgoMapper, _mapper.Object)
+        private SaveController CreateController(string? sub = "") => new(_saves.Object, _posts.Object, _cardBuilder.Object, _auth.Object, SaveTestData.IdMapper, SaveTestData.EgoMapper, _mapper.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -258,6 +259,81 @@ namespace Server.Tests.Features.SaveInfo
             await Assert.ThrowsAsync<NotFoundException>(() => CreateController().UpdateEgoSave(SaveTestData.EgoRequest()));
 
             _saves.Verify(s => s.FindById(It.IsAny<Guid>(), SaveType.Ego, false), Times.Once);
+        }
+
+        private Save SharedSave(bool removed = false, bool authorBanned = false)
+        {
+            var save = StoredSave();
+            save.Name = "LCD Ishmael";
+            save.ShareCode = "k3x9p2wq0z";
+            save.IsShareRemoved = removed;
+            save.User = new Server.Shared.Model.User { Id = _userId, UserName = "Author", IsActive = !authorBanned, UserIcon = new ImageObj { SourceUrl = "https://img/icon.webp" } };
+            return save;
+        }
+
+        [Fact]
+        public async Task Share_TurnsTheLinkOnAndReturnsItsCodeAndSlug_ForTheOwner()
+        {
+            var save = SharedSave();
+            _saves.Setup(s => s.FindById(save.Id, SaveType.Identity, false)).ReturnsAsync(save);
+            _saves.Setup(s => s.Share(save.Id, SaveType.Identity, true)).ReturnsAsync(save);
+
+            var body = Body(await CreateController().ShareSave(SaveType.Identity, save.Id, true));
+
+            Assert.Equal("k3x9p2wq0z", body.ShareCode);
+            Assert.Equal("lcd-ishmael", body.ShareSlug);
+        }
+
+        [Fact]
+        public async Task Share_ThrowsForbidden_WhenNotTheOwner()
+        {
+            var save = StoredSave(Guid.NewGuid());
+            _saves.Setup(s => s.FindById(save.Id, SaveType.Identity, false)).ReturnsAsync(save);
+            Authorize(false);
+
+            await Assert.ThrowsAsync<ForbiddenException>(() => CreateController().ShareSave(SaveType.Identity, save.Id));
+            await Assert.ThrowsAsync<ForbiddenException>(() => CreateController().UnshareSave(SaveType.Identity, save.Id));
+            _saves.Verify(s => s.Share(It.IsAny<Guid>(), It.IsAny<SaveType>(), It.IsAny<bool>()), Times.Never);
+            _saves.Verify(s => s.Unshare(It.IsAny<Guid>(), It.IsAny<SaveType>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task GetShared_ReturnsTheCurrentSaveWithItsAuthor_ToAnyone()
+        {
+            var save = SharedSave();
+            var shown = SaveTestData.IdRequest().SaveInfo;
+            _saves.Setup(s => s.FindShared("k3x9p2wq0z")).ReturnsAsync(save);
+            _cardBuilder.Setup(b => b.ShownCard(save)).Returns(shown);
+
+            var body = Body(await CreateController(null).GetShared("k3x9p2wq0z"));
+
+            Assert.Equal("LCD Ishmael", body.Name);
+            Assert.Equal("lcd-ishmael", body.Slug);
+            Assert.Equal(SaveType.Identity, body.Type);
+            Assert.Equal("Author", body.UserName);
+            Assert.Equal("https://img/icon.webp", body.UserIcon);
+            Assert.Same(shown, body.SaveInfo);
+        }
+
+        [Fact]
+        public async Task GetShared_ThrowsNotFound_WhenNoSaveHasTheCode()
+        {
+            _saves.Setup(s => s.FindShared("missing000")).ReturnsAsync((Save?)null);
+
+            var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateController(null).GetShared("missing000"));
+            Assert.Equal("SHARE_NOT_FOUND", ex.ErrorCode);
+        }
+
+        [Theory]
+        [InlineData(true, false, "SHARE_REMOVED")]
+        [InlineData(false, true, "SHARE_AUTHOR_BANNED")]
+        public async Task GetShared_ThrowsGone_WhenRemovedOrTheAuthorIsBanned(bool removed, bool banned, string code)
+        {
+            var save = SharedSave(removed, banned);
+            _saves.Setup(s => s.FindShared("k3x9p2wq0z")).ReturnsAsync(save);
+
+            var ex = await Assert.ThrowsAsync<GoneException>(() => CreateController(null).GetShared("k3x9p2wq0z"));
+            Assert.Equal(code, ex.ErrorCode);
         }
     }
 }

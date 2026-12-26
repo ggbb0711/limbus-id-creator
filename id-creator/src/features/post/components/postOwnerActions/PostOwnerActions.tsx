@@ -10,16 +10,17 @@ import { useAddAlert } from "hooks/useAddAlert";
 import { useDeletePostMutation } from "features/post/api/PostApi";
 import { revalidatePost } from "features/post/api/server/revalidatePost";
 import getApiErrorMessage from "api/getApiErrorMessage";
+import { IPost } from "features/post/types/IPost";
+import { postEditPath } from "utils/postUrl";
 import "./PostOwnerActions.css";
 
 interface PostOwnerActionsProps {
-    postId: string
-    userId: string
-    title: string
+    post: Pick<IPost, "id" | "code" | "slug" | "userId" | "title">
     className: string
 }
 
-export default function PostOwnerActions({ postId, userId, title, className }: PostOwnerActionsProps): ReactElement | null {
+export default function PostOwnerActions({ post, className }: PostOwnerActionsProps): ReactElement | null {
+    const { userId, title } = post
     const { user } = useAuth()
     const router = useRouter()
     const addAlert = useAddAlert()
@@ -31,8 +32,8 @@ export default function PostOwnerActions({ postId, userId, title, className }: P
     async function confirmDelete() {
         setIsConfirming(false)
         try {
-            await deletePost(postId).unwrap()
-            await revalidatePost(postId, userId)
+            await deletePost(post.id).unwrap()
+            await revalidatePost(post, userId)
             addAlert("Success", "Post deleted")
             router.push(`/user/${encodeURIComponent(userId)}`)
         } catch (error) {
@@ -41,7 +42,7 @@ export default function PostOwnerActions({ postId, userId, title, className }: P
     }
 
     return <>
-        <Link href={`/post/${encodeURIComponent(postId)}/edit`} className={`${className} post-owner-action`}>
+        <Link href={postEditPath(post)} className={`${className} post-owner-action`}>
             <EditIcon/> Edit
         </Link>
         <button type="button" className={`${className} post-owner-action delete`} disabled={isDeleting} aria-busy={isDeleting}

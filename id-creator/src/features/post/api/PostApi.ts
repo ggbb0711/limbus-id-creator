@@ -6,6 +6,7 @@ import { buildPostsQuery } from "features/post/api/buildPostsQuery";
 import { GetPostsParams, ICreatePostBody, IUpdatePostBody } from "features/post/types/PostRequests";
 import { IPostList } from "features/post/types/IPostList";
 import { unwrapData } from "api/unwrapData";
+import { postApiPath } from "utils/postUrl";
 
 
 export const transformPostsResponse = (response: IResponse<IPostList<IPost>>): IPostList => ({
@@ -22,9 +23,9 @@ export const PostApi = BaseApi.injectEndpoints({
         }),
 
         getPost: builder.query<IPost, string>({
-            query: (postId) => `/Post/${encodeURIComponent(postId)}`,
+            query: (postKey) => postApiPath(postKey) ?? `/Post/Code/${encodeURIComponent(postKey)}`,
             transformResponse: unwrapData<IPost>,
-            providesTags: (result, error, postId) => [{ type: 'Post', id: postId }],
+            providesTags: (result) => result ? [{ type: 'Post', id: result.id }] : [],
         }),
 
         createPost: builder.mutation<IPost, ICreatePostBody>({
@@ -58,4 +59,6 @@ export const PostApi = BaseApi.injectEndpoints({
     }),
 })
 
-export const { useGetPostsQuery, useGetPostQuery, useCreatePostMutation, useUpdatePostMutation, useDeletePostMutation } = PostApi
+export const {
+    useGetPostsQuery, useGetPostQuery, useCreatePostMutation, useUpdatePostMutation, useDeletePostMutation,
+} = PostApi

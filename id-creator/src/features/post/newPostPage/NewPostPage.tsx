@@ -1,14 +1,14 @@
 'use client'
 import { canAddTag } from "utils/canAddTag";
 import { appConfig } from "config/env.client";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ReactElement } from "react";
 import "./NewPostPage.css";
 import TagInput from "features/post/components/tagInput/TagInput";
 import TagsContainer from "features/post/components/tagsContainer/TagsContainer";
 import { ITag } from "features/post/utils/TagList";
-import { ChosenSave, POST_SAVE_TYPES, PostSaveType, SAVE_MODE_BY_TYPE, addChosenSave, buildUploadTags, canRemoveSave, chosenSaveKey, chosenSavesFromPost, replaceChosenSave, toCardRequests, userTagsFromPost, validateNewPost } from "features/post/utils/newPost";
-import { SearchSaveInput } from "features/cardCreator";
+import { ChosenSave, EMPTY_PICK, POST_SAVE_TYPES, PickedSave, PostSaveType, SAVE_MODE_BY_TYPE, SlidePick, addChosenSave, buildUploadTags, canRemoveSave, chosenSaveKey, chosenSavesFromPost, pickSave, replaceChosenSave, savePagesOf, toCardRequests, toCreateRequest, userTagsFromPost, validateNewPost } from "features/post/utils/newPost";
+import { SearchSaveInput, useLazyGetSaveQuery } from "features/cardCreator";
 import CloseIcon from "assets/icons/CloseIcon";
 import RichTextEditor from "features/post/components/richTextEditor/RichTextEditor";
 import { useRouter } from "next/navigation";
@@ -23,16 +23,22 @@ import BusyButton from "components/ui/busyButton/BusyButton";
 import Spinner from "components/ui/spinner/Spinner";
 import { IPost } from "features/post/types/IPost";
 import ChosenSaveActions from "./ChosenSaveActions";
+import SlidePicker from "./SlidePicker";
+import { postPath } from "utils/postUrl";
 
 const SAVE_SEARCH_ID = "search-save"
 
-export default function NewPostPage({ post }: { post?: IPost }): ReactElement {
+export default function NewPostPage({ post, initialSave }: { post?: IPost, initialSave?: { saveId: string, type: PostSaveType } | null }): ReactElement {
     const limits = appConfig.limits.post
     const { maxTitleLength, maxUserTags, maxImages } = limits
     const isEditing = post !== undefined
     const [postName, setPostName] = useState(post?.title ?? "")
     const [tags, setTags] = useState<ITag[]>(() => (post ? userTagsFromPost(post.tags) : []))
     const [chosenSaves, setChosenSaves] = useState<readonly ChosenSave[]>(() => (post ? chosenSavesFromPost(post) : []))
+    const [pick, setPick] = useState<SlidePick>(EMPTY_PICK)
+    const [loadingSave, setLoadingSave] = useState(false)
+    const [getSave] = useLazyGetSaveQuery()
+    const initialLoaded = useRef(false)
     const [replacingIndex, setReplacingIndex] = useState<number | null>(null)
     const [saveType, setSaveType] = useState<PostSaveType>("Identity")
     const [description, setDescription] = useState(post?.description ?? "")
@@ -46,34 +52,56 @@ export default function NewPostPage({ post }: { post?: IPost }): ReactElement {
 
     async function submit(uploadTags: string[]) {
         if (post) {
-            await updatePost({ id: post.id, body: { description, tags: uploadTags, cards: toCardRequests(chosenSaves) } }).unwrap()
-            await revalidatePost(post.id, post.userId)
-            return post.id
+            const updated = await updatePost({ id: post.id, body: { description, tags: uploadTags, cards: toCardRequests(chosenSaves) } }).unwrap()
+            await revalidatePost(updated, post.userId)
+            return updated
         }
-        const result = await createPost({
-            title: postName.trim(),
-            description,
-            cards: toCardRequests(chosenSaves).flatMap(card => ("saveId" in card ? [card] : [])),
-            tags: uploadTags,
-        }).unwrap()
-        return result.id
+        return await createPost({ title: postName.trim(), description, ...toCreateRequest(pick), tags: uploadTags }).unwrap()
     }
 
     async function handleSubmit() {
         if (isBusy) return
-        const invalid = validateNewPost({ title: postName, saves: chosenSaves }, limits)
+        const saves = isEditing ? chosenSaves : pick.saves
+        const invalid = validateNewPost({ title: postName, saves }, limits)
         if (invalid) return addAlert("Failure", invalid)
-        const uploadTags = buildUploadTags(tags, chosenSaves, maxUserTags)
+        const uploadTags = buildUploadTags(tags, saves, maxUserTags)
         if ("error" in uploadTags) return addAlert("Failure", uploadTags.error)
         try {
-            const id = await submit(uploadTags.tags)
-            router.push(`/post/${encodeURIComponent(id)}`)
+            router.push(postPath(await submit(uploadTags.tags)))
         } catch (error) {
             addAlert("Failure", getApiErrorMessage(error))
         }
     }
 
+    async function addPickedSave(saveId: string, type: PostSaveType) {
+        setLoadingSave(true)
+        try {
+            const save = await getSave({ saveId, saveMode: SAVE_MODE_BY_TYPE[type] }).unwrap()
+            const picked: PickedSave = { saveId, type, name: save.name, pages: savePagesOf(save.saveInfo) }
+            const result = pickSave(pick, picked, limits)
+            if ("error" in result) return addAlert("Failure", result.error)
+            setPick(current => {
+                const latest = pickSave(current, picked, limits)
+                return "error" in latest ? current : latest.pick
+            })
+        } catch (error) {
+            addAlert("Failure", getApiErrorMessage(error))
+        } finally {
+            setLoadingSave(false)
+        }
+    }
+
+    useEffect(() => {
+        if (!initialSave || !loginUser || isEditing || initialLoaded.current) return
+        initialLoaded.current = true
+        void addPickedSave(initialSave.saveId, initialSave.type)
+    })
+
     function chooseSave({ id, previewUrl }: { id: string, previewUrl: string }) {
+        if (!isEditing) {
+            void addPickedSave(id, saveType)
+            return
+        }
         const picked: ChosenSave = { saveId: id, previewUrl, type: saveType }
         if (replacingIndex !== null) {
             setChosenSaves(saves => replaceChosenSave(saves, replacingIndex, picked))
@@ -118,7 +146,7 @@ export default function NewPostPage({ post }: { post?: IPost }): ReactElement {
                     <label htmlFor={SAVE_SEARCH_ID}>
                         {replacingIndex !== null
                             ? `Pick the ID/EGO that replaces image ${replacingIndex + 1}:`
-                            : `Enter ID/EGO you want to add to the post (Required) ${chosenSaves.length}/${maxImages}:`}
+                            : `Enter ID/EGO you want to add to the post (Required) ${isEditing ? chosenSaves.length : pick.saves.length}/${maxImages}:`}
                     </label>
                     <div className="post-save-mode-container" role="radiogroup" aria-label="Save type">
                         {POST_SAVE_TYPES.map(type =>
@@ -132,7 +160,9 @@ export default function NewPostPage({ post }: { post?: IPost }): ReactElement {
                 <div className="post-save-mode-input-container">
                     <SearchSaveInput userId={loginUser.id} saveMode={SAVE_MODE_BY_TYPE[saveType]} chooseSave={chooseSave} inputId={SAVE_SEARCH_ID}/>
                 </div>
-                <div className="choosen-save-container">
+                {loadingSave && <p className="post-input-hint" role="status">Loading the save...</p>}
+                {!isEditing && <SlidePicker pick={pick} limits={limits} onChange={setPick}/>}
+                {isEditing && <div className="choosen-save-container">
                     {chosenSaves.map((save, i) => <div key={chosenSaveKey(save)} className={`choosen-save-img-container ${replacingIndex === i ? "replacing" : ""}`}>
                         <IconButton className="remove-btn" label={`Remove image ${i + 1}`} disabled={!canRemove} onClick={() => removeSave(i)}>
                             <CloseIcon/>
@@ -142,7 +172,7 @@ export default function NewPostPage({ post }: { post?: IPost }): ReactElement {
                             onChange={change => setChosenSaves(saves => change(saves, i))}
                             onReplace={() => setReplacingIndex(index => (index === i ? null : i))}/>}
                     </div>)}
-                </div>
+                </div>}
             </div>
             <div className="post-input-container">
                 <p>Description:</p>

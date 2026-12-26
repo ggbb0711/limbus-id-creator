@@ -191,5 +191,44 @@ namespace Server.Tests.Features.SaveInfo.Service
             Assert.Null(result);
             _repository.Verify(r => r.RemoveAsync(It.IsAny<Save>()), Times.Never);
         }
+
+        [Fact]
+        public async Task Share_GivesTheSaveACode_AndKeepsItUnlessANewOneIsAsked()
+        {
+            var save = NewSave(Guid.NewGuid());
+            _repository.Setup(r => r.GetByIdAsync(save.Id)).ReturnsAsync(save);
+
+            await CreateService().Share(save.Id, SaveType.Identity, false);
+            var first = save.ShareCode;
+            await CreateService().Share(save.Id, SaveType.Identity, false);
+            Assert.Equal(first, save.ShareCode);
+            Assert.Matches("^[a-z0-9]{10}$", first!);
+
+            await CreateService().Share(save.Id, SaveType.Identity, true);
+            Assert.NotEqual(first, save.ShareCode);
+            _repository.Verify(r => r.SaveChangeAsync(), Times.Exactly(3));
+        }
+
+        [Fact]
+        public async Task Unshare_TurnsTheLinkOff()
+        {
+            var save = NewSave(Guid.NewGuid());
+            save.ShareCode = "k3x9p2wq0z";
+            _repository.Setup(r => r.GetByIdAsync(save.Id)).ReturnsAsync(save);
+
+            await CreateService().Unshare(save.Id, SaveType.Identity);
+
+            Assert.Null(save.ShareCode);
+        }
+
+        [Fact]
+        public async Task Share_ReturnsNull_WhenTheSaveIsOfAnotherType()
+        {
+            var save = NewSave(Guid.NewGuid());
+            _repository.Setup(r => r.GetByIdAsync(save.Id)).ReturnsAsync(save);
+
+            Assert.Null(await CreateService().Share(save.Id, SaveType.Ego, false));
+            Assert.Null(save.ShareCode);
+        }
     }
 }

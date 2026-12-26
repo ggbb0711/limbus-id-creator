@@ -151,16 +151,18 @@
 }
 
 .skill-grid-icon.skill-splash{
+    width: 76px;
+    height: 76px;
     z-index: auto;
 }
 
-.skill-grid-icon .sin-frame{
-    bottom: 0;
+.skill-grid-icon.skill-splash .sin-frame{
+    bottom: 5%;
 }
 
-.skill-grid-icon .placeholder-skill{
-    width: 26px;
-    height: 26px;
+.skill-grid-icon.skill-splash .placeholder-skill{
+    width: 40%;
+    height: 40%;
 }
 
 .skill-grid-icon-plain{

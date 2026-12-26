@@ -5,6 +5,7 @@ using Server.Features.Comment.Repository;
 using Server.Features.Post.Repository;
 using Server.Features.Post.Service;
 using Server.Shared.Database;
+using Server.Shared.Exception;
 using Server.Shared.Model;
 using Server.Tests.Shared;
 using PostModel = Server.Shared.Model.Post;
@@ -23,14 +24,20 @@ namespace Server.Tests.Features.Post.Service
 
         private static PostService CreateService(ServerDbContext db) => new(new PostRepository(db), new Mock<ICommentRepository>().Object, new FixedClock(Now));
 
-        private static PostCard Card(string url)
+        private static PostCard Card(params string[] urls)
         {
-            return new() { Type = SaveType.Identity, Preview = new ImageObj { SourceUrl = url }, SaveId = Guid.NewGuid() };
+            var card = new PostCard { Type = SaveType.Identity, SaveId = Guid.NewGuid() };
+            card.Slides = [.. urls.Select((url, position) => new PostSlide { Card = card, PageId = Guid.NewGuid(), Position = position, Image = new ImageObj { SourceUrl = url } })];
+            return card;
         }
 
-        private static List<string> ImageUrls(PostModel post) => [.. post.Images.OrderBy(i => i.Position).Select(i => i.Image.Url)];
+        private static List<string> SlideUrls(PostModel post) => [.. post.Slides.OrderBy(s => s.Position).Select(s => s.Image.Url)];
 
-        private static Dictionary<string, PostCard> ByPreview(PostModel post) => post.Cards.ToDictionary(c => c.Preview!.Url);
+        private static Dictionary<string, PostCard> ByFirstSlide(PostModel post) =>
+            post.Cards.ToDictionary(c => post.Slides.Where(s => s.PostCardId == c.Id).OrderBy(s => s.Position).First().Image.Url);
+
+        private static List<PostCard> InSlideOrder(PostModel post) =>
+            [.. post.Slides.OrderBy(s => s.Position).Select(s => post.Cards.First(c => c.Id == s.PostCardId)).Distinct()];
 
         private async Task<Guid> SeedPost()
         {
@@ -41,11 +48,14 @@ namespace Server.Tests.Features.Post.Service
                 Description = "Old",
                 User = new Server.Shared.Model.User { UserIcon = new ImageObj { SourceUrl = "icon" } },
                 Tags = [new Tag { TagName = "Identity" }, new Tag { TagName = "old" }],
-                Cards = [Card("a"), Card("b"), Card("c")],
+                Cards = [Card("a"), Card("b", "b2"), Card("c")],
             };
-            post.Images = [.. post.Cards.Select((card, position) => new PostImage { Position = position, Image = card.Preview! })];
-            post.Cards.ElementAt(1).Position = 1;
-            post.Cards.ElementAt(2).Position = 2;
+            var position = 0;
+            foreach (var slide in post.Cards.SelectMany(card => card.Slides).ToList())
+            {
+                slide.Position = position++;
+                post.Slides.Add(slide);
+            }
             db.Posts.Add(post);
             await db.SaveChangesAsync();
             return post.Id;
@@ -61,7 +71,7 @@ namespace Server.Tests.Features.Post.Service
             using (var db = CreateDb())
             {
                 var post = await Load(db, id);
-                await CreateService(db).UpdatePost(post, "New", ["Identity", "new"], [.. post.Cards.OrderBy(c => c.Position)]);
+                await CreateService(db).UpdatePost(post, "New", ["Identity", "new"], InSlideOrder(post));
             }
 
             using var check = CreateDb();
@@ -73,54 +83,34 @@ namespace Server.Tests.Features.Post.Service
         }
 
         [Fact]
-        public async Task UpdatePost_KeepsReordersAddsAndRemovesCards()
+        public async Task UpdatePost_KeepsReordersAddsAndRemovesCards_WithTheirSlides()
         {
             var id = await SeedPost();
             using (var db = CreateDb())
             {
                 var post = await Load(db, id);
-                var byUrl = ByPreview(post);
-                await CreateService(db).UpdatePost(post, "", [], [byUrl["c"], Card("new"), byUrl["a"]]);
+                var byUrl = ByFirstSlide(post);
+                await CreateService(db).UpdatePost(post, "", [], [byUrl["c"], Card("new"), byUrl["b"]]);
             }
 
             using var check = CreateDb();
             var saved = await Load(check, id);
-            Assert.Equal(["c", "new", "a"], saved.Cards.OrderBy(c => c.Position).Select(c => c.Preview!.Url));
-            Assert.Equal([0, 1, 2], saved.Cards.OrderBy(c => c.Position).Select(c => c.Position));
+            Assert.Equal(["c", "new", "b", "b2"], SlideUrls(saved));
+            Assert.Equal([0, 1, 2, 3], saved.Slides.OrderBy(s => s.Position).Select(s => s.Position));
             Assert.Equal(3, await check.PostCards.CountAsync());
+            Assert.Equal(4, await check.PostSlides.CountAsync());
         }
 
         [Fact]
-        public async Task UpdatePost_PointsSlidesAtTheCardPreviewsInOrder_AndDropsTheTail()
+        public async Task UpdatePost_ThrowsBadRequest_WhenTheCardsHaveMoreThanSixteenSlides()
         {
             var id = await SeedPost();
-            using (var db = CreateDb())
-            {
-                var post = await Load(db, id);
-                var byUrl = ByPreview(post);
-                await CreateService(db).UpdatePost(post, "", [], [byUrl["c"], byUrl["a"]]);
-            }
+            using var db = CreateDb();
+            var post = await Load(db, id);
 
-            using var check = CreateDb();
-            var saved = await Load(check, id);
-            Assert.Equal(["c", "a"], ImageUrls(saved));
-            Assert.Equal(2, await check.PostImages.CountAsync());
-            Assert.Equal(3, await check.ImageObjs.CountAsync(i => i.SourceUrl != "icon"));
-        }
-
-        [Fact]
-        public async Task UpdatePost_AddsImageRows_WhenCardsAreAdded()
-        {
-            var id = await SeedPost();
-            using (var db = CreateDb())
-            {
-                var post = await Load(db, id);
-                await CreateService(db).UpdatePost(post, "", [], [.. post.Cards.OrderBy(c => c.Position), Card("d")]);
-            }
-
-            using var check = CreateDb();
-            var saved = await Load(check, id);
-            Assert.Equal(["a", "b", "c", "d"], ImageUrls(saved));
+            var error = await Assert.ThrowsAsync<BadRequestException>(() => CreateService(db).UpdatePost(post, "", [],
+                [.. InSlideOrder(post), Card([.. Enumerable.Range(0, 13).Select(i => $"extra{i}")])]));
+            Assert.Equal(ApiErrors.PostTooManySlides.Code, error.ErrorCode);
         }
 
         [Fact]

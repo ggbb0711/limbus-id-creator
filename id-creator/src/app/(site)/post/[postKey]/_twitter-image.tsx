@@ -10,7 +10,7 @@
 //     return []
 // }
 
-// export default async function Image({ params }: { params: Promise<{ postId: string }> }) {
-//     const { postId } = await params
-//     return renderPostSocialImage(postId)
+// export default async function Image({ params }: { params: Promise<{ postKey: string }> }) {
+//     const { postKey } = await params
+//     return renderPostSocialImage(postKey)
 // }

@@ -10,6 +10,8 @@ const longDescription = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' 
 
 const post = (id: string, overrides: Record<string, unknown> = {}) => ({
     id,
+    code: 'k3x9p2wq0z',
+    slug: id,
     title: id,
     description: '',
     hasCards: false,
@@ -28,9 +30,9 @@ describe('sitemap', () => {
 
         const urls = (await sitemap()).map(entry => entry.url)
 
-        expect(urls).toContain(`${siteUrl}/post/with-cards`)
-        expect(urls).toContain(`${siteUrl}/post/long-text`)
-        expect(urls).not.toContain(`${siteUrl}/post/thin`)
+        expect(urls).toContain(`${siteUrl}/post/with-cards-k3x9p2wq0z`)
+        expect(urls).toContain(`${siteUrl}/post/long-text-k3x9p2wq0z`)
+        expect(urls).not.toContain(`${siteUrl}/post/thin-k3x9p2wq0z`)
     })
 
     it('still returns static pages and blog articles when the post fetch fails', async () => {

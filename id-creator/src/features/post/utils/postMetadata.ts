@@ -4,14 +4,14 @@ import { IPost } from "features/post/types/IPost"
 import { getTag } from "features/post/utils/TagList"
 import { parseServerDate } from "utils/formatDisplayDate"
 import { stripHtml } from "utils/htmlUtils"
-import { postPath } from "features/post/utils/postUrl"
+import { postPath } from "utils/postUrl"
 
 export function postDescription(post: Pick<IPost, "description" | "userName">): string {
     return stripHtml(post.description).replace(/\s+/g, " ").trim().slice(0, 160) || `A custom Limbus Company creation by ${post.userName}`
 }
 
 export function postMetadata(post: IPost): Metadata {
-    const path = postPath(post.id)
+    const path = postPath(post)
     const description = postDescription(post)
     const authorUrl = `${siteUrl}/user/${encodeURIComponent(post.userId)}`
     return {

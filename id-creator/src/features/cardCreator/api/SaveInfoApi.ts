@@ -39,6 +39,21 @@ export const SaveInfoApi = BaseApi.injectEndpoints({
             transformResponse: unwrapData<ISaveFile<CardInfo>>,
             invalidatesTags: (result, error, { saveMode }) => [getSaveTag(saveMode)],
         }),
+        getSaveSummary: builder.query<ISaveFile<null>, { saveId: string, saveMode: SaveMode }>({
+            query: ({ saveId, saveMode }) => `/${getSaveEndpoint(saveMode)}/${encodeURIComponent(saveId)}`,
+            transformResponse: unwrapData<ISaveFile<null>>,
+            providesTags: (result, error, { saveMode }) => [getSaveTag(saveMode)],
+        }),
+        shareSave: builder.mutation<ISaveFile<null>, { saveMode: SaveMode, saveId: string, newCode?: boolean }>({
+            query: ({ saveMode, saveId, newCode = false }) => ({ url: `/${getSaveEndpoint(saveMode)}/${encodeURIComponent(saveId)}/Share?newCode=${newCode}`, method: 'POST' }),
+            transformResponse: unwrapData<ISaveFile<null>>,
+            invalidatesTags: (result, error, { saveMode }) => [getSaveTag(saveMode)],
+        }),
+        unshareSave: builder.mutation<ISaveFile<null>, { saveMode: SaveMode, saveId: string }>({
+            query: ({ saveMode, saveId }) => ({ url: `/${getSaveEndpoint(saveMode)}/${encodeURIComponent(saveId)}/Share`, method: 'DELETE' }),
+            transformResponse: unwrapData<ISaveFile<null>>,
+            invalidatesTags: (result, error, { saveMode }) => [getSaveTag(saveMode)],
+        }),
         renameSave: builder.mutation<ISaveFile<CardInfo>, { saveMode: SaveMode, saveId: string, name: string }>({
             query: ({ saveMode, saveId, name }) => ({ url: `/${getSaveEndpoint(saveMode)}/${encodeURIComponent(saveId)}/name`, method: 'PATCH', body: { name } }),
             transformResponse: unwrapData<ISaveFile<CardInfo>>,
@@ -54,4 +69,5 @@ export const SaveInfoApi = BaseApi.injectEndpoints({
 export const {
     useGetSaveListQuery, useGetSaveQuery, useLazyGetSaveQuery,
     useCreateSaveMutation, useUpdateSaveMutation, useDeleteSaveMutation,
+    useGetSaveSummaryQuery, useShareSaveMutation, useUnshareSaveMutation,
 } = SaveInfoApi

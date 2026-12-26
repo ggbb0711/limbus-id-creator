@@ -18,14 +18,14 @@ beforeEach(() => {
     jest.clearAllMocks()
     mockAuth.user = { id: 'author' }
     mockAuth.isInitializing = false
-    mockQuery.data = { id: 'p1', userId: 'author', title: 'My post' }
+    mockQuery.data = { id: 'p1', code: 'k3x9p2wq0z', slug: 'my-post', userId: 'author', title: 'My post' }
     mockQuery.error = undefined
     mockQuery.isLoading = false
 })
 
 describe('EditPostPage', () => {
     it('renders the edit form for the author', () => {
-        render(<EditPostPage postId="p1"/>)
+        render(<EditPostPage postKey="my-post-k3x9p2wq0z"/>)
         expect(screen.getByText('editing My post')).toBeInTheDocument()
         expect(mockReplace).not.toHaveBeenCalled()
     })
@@ -35,15 +35,15 @@ describe('EditPostPage', () => {
         ['a guest', null],
     ])('sends %s back to the post', (_, user) => {
         mockAuth.user = user
-        render(<EditPostPage postId="p1"/>)
-        expect(mockReplace).toHaveBeenCalledWith('/post/p1')
+        render(<EditPostPage postKey="my-post-k3x9p2wq0z"/>)
+        expect(mockReplace).toHaveBeenCalledWith('/post/my-post-k3x9p2wq0z')
         expect(screen.queryByText(/editing/)).not.toBeInTheDocument()
     })
 
     it('waits for auth before redirecting', () => {
         mockAuth.user = null
         mockAuth.isInitializing = true
-        render(<EditPostPage postId="p1"/>)
+        render(<EditPostPage postKey="my-post-k3x9p2wq0z"/>)
         expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
         expect(mockReplace).not.toHaveBeenCalled()
     })
@@ -51,7 +51,7 @@ describe('EditPostPage', () => {
     it('shows the API error when the post cannot be loaded', () => {
         mockQuery.data = undefined
         mockQuery.error = { status: 410, data: { errorCode: 'POST_REMOVED' } }
-        render(<EditPostPage postId="p1"/>)
+        render(<EditPostPage postKey="my-post-k3x9p2wq0z"/>)
         expect(screen.getByRole('alert')).toHaveTextContent('This post has been deleted by its author')
     })
 })

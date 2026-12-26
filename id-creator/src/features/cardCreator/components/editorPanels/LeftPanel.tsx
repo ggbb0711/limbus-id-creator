@@ -5,6 +5,7 @@ import InfoStatPage from "features/cardCreator/components/inputTab/inputStatPage
 import PageConfigPage from "features/cardCreator/components/inputTab/inputStatPage/PageConfigPage"
 import SkillGrid from "features/cardCreator/components/skillGrid/SkillGrid"
 import { usePanelResize } from "./usePanelResize"
+import { useReadOnly } from "features/cardCreator/contexts/ReadOnlyContext"
 
 export enum LeftTab {
     General = "general",
@@ -30,11 +31,13 @@ interface LeftPanelProps {
 
 export default function LeftPanel({ tab, onTab, onClose, selectedIndex, onSelectSkill }: LeftPanelProps): ReactElement {
     const { panelRef, startResize, style } = usePanelResize(STORAGE_KEY, "left", onClose)
+    const readOnly = useReadOnly()
+    const tabs = Object.values(LeftTab).filter(option => !readOnly || option !== LeftTab.PageConfig)
 
     return <aside className="editor-panel editor-panel-left" ref={panelRef} style={style} aria-label="Card editor">
         <div className="editor-panel-header">
             <div className="editor-panel-tabs" role="tablist" aria-label="Editor sections">
-                {Object.values(LeftTab).map(option => <button key={option} type="button" role="tab" id={`left-tab-${option}`}
+                {tabs.map(option => <button key={option} type="button" role="tab" id={`left-tab-${option}`}
                     aria-selected={tab === option} aria-controls="left-panel-content" onClick={() => onTab(option)}>
                     {TAB_LABELS[option]}
                 </button>)}
@@ -42,9 +45,9 @@ export default function LeftPanel({ tab, onTab, onClose, selectedIndex, onSelect
             <button type="button" className="editor-panel-icon" aria-label="Close the editor panel" onClick={onClose}><CloseIcon/></button>
         </div>
         <div className="editor-panel-content" id="left-panel-content" role="tabpanel" aria-labelledby={`left-tab-${tab}`}>
-            {tab === LeftTab.General && <InfoStatPage/>}
-            {tab === LeftTab.Skills && <SkillGrid selectedIndex={selectedIndex} onSelect={onSelectSkill}/>}
-            {tab === LeftTab.PageConfig && <PageConfigPage/>}
+            {tab === LeftTab.General && <fieldset className="editor-panel-fieldset" disabled={readOnly}><InfoStatPage/></fieldset>}
+            {tab === LeftTab.Skills && <SkillGrid readOnly={readOnly} selectedIndex={selectedIndex} onSelect={onSelectSkill}/>}
+            {tab === LeftTab.PageConfig && !readOnly && <PageConfigPage/>}
         </div>
         <div className="editor-panel-resize" onMouseDown={startResize}/>
     </aside>

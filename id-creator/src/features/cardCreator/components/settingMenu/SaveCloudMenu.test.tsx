@@ -20,7 +20,7 @@ jest.mock('features/cardCreator/utils/save/runCloudSave', () => ({
     requestRename: (args: unknown) => { mockRequestRename(args); return { type: 'test/requestRename' } },
 }))
 type ListArgs = { page: number, limit: number }
-type FakeSave = { id: string, name: string, saveTime: string, previewImg: string, linkedPosts?: { id: string, title: string }[] }
+type FakeSave = { id: string, name: string, saveTime: string, previewImg: string, linkedPosts?: { id: string, title: string, code: string, slug: string }[] }
 const oneSave: FakeSave[] = [{ id: 's1', name: 'My save', saveTime: '2024-01-01T00:00:00', previewImg: '/p.webp' }]
 let mockSaves: FakeSave[] = oneSave
 
@@ -186,12 +186,12 @@ describe('SaveCloudMenu', () => {
 
     describe('posted in links', () => {
         it('lists the posts that use a save', () => {
-            mockSaves = [{ ...oneSave[0], linkedPosts: [{ id: 'p1', title: 'My build' }, { id: 'p2', title: 'Team ideas' }] }]
+            mockSaves = [{ ...oneSave[0], linkedPosts: [{ id: 'p1', title: 'My build', code: 'code000001', slug: 'my-build' }, { id: 'p2', title: 'Team ideas', code: 'code000002', slug: 'team-ideas' }] }]
             setup()
             fireEvent.click(screen.getByRole('button', { name: 'Posted in 2 posts' }))
             const list = screen.getByRole('list', { name: 'Posts using My save' })
             expect(list).toContainElement(screen.getByRole('link', { name: 'My build' }))
-            expect(screen.getByRole('link', { name: 'Team ideas' })).toHaveAttribute('href', '/post/p2')
+            expect(screen.getByRole('link', { name: 'Team ideas' })).toHaveAttribute('href', '/post/team-ideas-code000002')
         })
 
         it('shows nothing for a save without posts', () => {
@@ -200,7 +200,7 @@ describe('SaveCloudMenu', () => {
         })
 
         it('warns before deleting a save that posts use', () => {
-            mockSaves = [{ ...oneSave[0], linkedPosts: [{ id: 'p1', title: 'My build' }, { id: 'p2', title: 'Team ideas' }] }]
+            mockSaves = [{ ...oneSave[0], linkedPosts: [{ id: 'p1', title: 'My build', code: 'code000001', slug: 'my-build' }, { id: 'p2', title: 'Team ideas', code: 'code000002', slug: 'team-ideas' }] }]
             setup()
             fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
             expect(screen.getByRole('alertdialog')).toHaveTextContent('This save is used in 2 posts. The posts keep their copy of the card')

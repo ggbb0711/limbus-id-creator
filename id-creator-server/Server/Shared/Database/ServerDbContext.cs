@@ -9,7 +9,7 @@ namespace Server.Shared.Database
         public DbSet<Session> Sessions { get; set; }
         public DbSet<Post> Posts { get; set; }
         public DbSet<PostCard> PostCards { get; set; }
-        public DbSet<PostImage> PostImages { get; set; }
+        public DbSet<PostSlide> PostSlides { get; set; }
         public DbSet<PostCardImage> PostCardImages { get; set; }
         public DbSet<PostView> PostViews { get; set; }
         public DbSet<Comment> Comments { get; set; }

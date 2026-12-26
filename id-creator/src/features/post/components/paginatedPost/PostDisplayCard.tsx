@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import "./PaginatedPost.css"
 import { IPostDisplayCard } from "features/post/types/IPostDisplayCard";
+import { absolutePostUrl, postPath } from "utils/postUrl";
 import { getTag } from "features/post/utils/TagList";
 import TagChip from "features/post/components/tagChip/TagChip";
 import PostStats from "features/post/components/postStats/PostStats";
@@ -12,9 +13,11 @@ import formatDisplayDate from "utils/formatDisplayDate";
 
 const MAX_CARD_TAGS = 3
 
-export function PostDisplayCard({ id, title, cardImg, userIcon, userName, userId, created, tags, viewCount, commentCount }: IPostDisplayCard) {
+export function PostDisplayCard(post: IPostDisplayCard) {
+    const { title, cardImg, userIcon, userName, userId, created, tags, viewCount, commentCount } = post
+    const href = postPath(post)
     return <div className="post-display-card">
-        <Link prefetch={false} href={"/post/" + id} tabIndex={-1} aria-hidden="true">
+        <Link prefetch={false} href={href} tabIndex={-1} aria-hidden="true">
             <div className="post-display-card-img-container">
                 <Image className="post-display-card-img" src={cardImg} alt={`${title}: Limbus Company custom card by ${userName}`} width={1440} height={1000} sizes="(max-width: 940px) 100vw, 580px" quality={90} />
             </div>
@@ -30,7 +33,7 @@ export function PostDisplayCard({ id, title, cardImg, userIcon, userName, userId
                     <Image className="post-display-card-footer-author-icon" src={userIcon} alt="" width={40} height={40} />
                 </Link>
                 <div className="post-display-card-footer-description">
-                    <Link prefetch={false} href={"/post/" + id} className="post-display-card-title">
+                    <Link prefetch={false} href={href} className="post-display-card-title">
                         <p>{title}</p>
                     </Link>
                     <Link prefetch={false} href={"/user/" + userId}>
@@ -40,7 +43,7 @@ export function PostDisplayCard({ id, title, cardImg, userIcon, userName, userId
             </div>
             <div className="post-display-tag-container r">
                 <PostStats viewCount={viewCount} commentCount={commentCount} itemClassName="post-display-card-tag" iconSize={12}/>
-                <ShareMenu postId={id} title={title} triggerClassName="post-display-card-tag" iconSize={12}/>
+                <ShareMenu url={absolutePostUrl(post)} title={title} triggerClassName="post-display-card-tag" iconSize={12}/>
             </div>
         </div>
     </div>

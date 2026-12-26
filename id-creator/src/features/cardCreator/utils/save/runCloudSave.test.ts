@@ -10,7 +10,7 @@ import { PrepareOptions } from 'features/cardCreator/utils/save/prepareCloudSave
 import { makeStore } from 'stores/AppStore'
 import { setCredentials } from 'stores/slices/AuthSlice'
 import { ImageUploadError } from 'utils/image/uploadImages'
-import { clearPreviewCache, overwriteAnyway, registerCaptureTarget, requestRename, requestSave, retrySaveJob } from './runCloudSave'
+import { clearPreviewCache, ensureCloudSave, overwriteAnyway, registerCaptureTarget, requestRename, requestSave, retrySaveJob } from './runCloudSave'
 import { PagePreview } from 'features/cardCreator/utils/save/prepareCloudSave'
 import { UploadedImage } from 'utils/image/uploadImages'
 
@@ -64,6 +64,37 @@ describe('runCloudSave', () => {
         mockRename.mockReset().mockResolvedValue({})
     })
     afterEach(() => unregister())
+
+    it('saves a card with no cloud save as a new save named after the card, then returns it', async () => {
+        const store = setup()
+        store.dispatch(idEditor.updateBaseField('name', 'LCD Ishmael'))
+
+        const saved = await store.dispatch(ensureCloudSave(idEditor))
+
+        expect(mockCreate.mock.calls[0][0].save.name).toBe('LCD Ishmael')
+        expect(saved).toMatchObject({ name: 'LCD Ishmael' })
+        expect(idEditor.selectActiveSave(store.getState(), SaveLocation.Cloud)?.id).toBe(saved?.id)
+    })
+
+    it('does not save again when the cloud save has no changes, and overwrites it when it has', async () => {
+        const store = setup()
+        await store.dispatch(cloudSave())
+
+        expect(await store.dispatch(ensureCloudSave(idEditor))).toMatchObject({ id: 's1' })
+        expect(mockUpdate).toHaveBeenCalledTimes(1)
+
+        store.dispatch(idEditor.updateBaseField('title', 'Edited'))
+        expect(await store.dispatch(ensureCloudSave(idEditor))).toMatchObject({ id: 's1' })
+        expect(mockUpdate).toHaveBeenCalledTimes(2)
+        expect(mockCreate).not.toHaveBeenCalled()
+    })
+
+    it('returns nothing when the cloud save fails', async () => {
+        const store = setup()
+        mockCreate.mockRejectedValue({ status: 500, data: {} })
+
+        expect(await store.dispatch(ensureCloudSave(idEditor))).toBeNull()
+    })
 
     it('takes the snapshot before uploading so later edits are not saved', async () => {
         const store = setup()

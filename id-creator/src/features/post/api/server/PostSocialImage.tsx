@@ -11,8 +11,8 @@ import { getUnavailableContent } from 'components/unavailablePage/unavailableCon
 
 export const postSocialImageAlt = 'Post preview from Limbus ID Creator'
 
-export async function renderPostSocialImage(postId: string): Promise<ImageResponse> {
-    const [post, siteIcon] = await Promise.all([getPost(postId), loadSiteIcon()])
+export async function renderPostSocialImage(postKey: string): Promise<ImageResponse> {
+    const [post, siteIcon] = await Promise.all([getPost(postKey), loadSiteIcon()])
     if (!post || isUnavailable(post)) {
         const text = post ? getUnavailableContent(post.code).title : 'Post not found'
         return new ImageResponse(<SocialCardFrame siteIcon={siteIcon}><div style={{ display: 'flex', fontSize: 64 }}>{text}</div></SocialCardFrame>, SOCIAL_CARD_SIZE)

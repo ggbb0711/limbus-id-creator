@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     robots: { index: false },
 }
 
-export default async function Page({ params }: PageProps<"/post/[postId]/edit">) {
-    const { postId } = await params
-    return <EditPostPage postId={postId}/>
+export default async function Page({ params }: PageProps<"/post/[postKey]/edit">) {
+    const { postKey } = await params
+    return <EditPostPage postKey={postKey}/>
 }

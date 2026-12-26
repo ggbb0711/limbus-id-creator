@@ -1,0 +1,27 @@
+.card-viewer-toggle{
+    flex: none;
+    width: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    color: var(--white-skin-color);
+    cursor: pointer;
+}
+
+.card-viewer-toggle:first-child{
+    border-right: 1px solid var(--brown-pale);
+}
+
+.card-viewer-toggle:last-child{
+    border-left: 1px solid var(--brown-pale);
+}
+
+.card-viewer-toggle:hover, .card-viewer-toggle[aria-pressed="true"]{
+    color: var(--hover-border-color);
+}
+
+.card-viewer-toggle:hover{
+    background-color: black;
+}

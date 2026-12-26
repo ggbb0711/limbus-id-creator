@@ -19,7 +19,13 @@ namespace Server.Shared.Exception
         public static readonly ErrorInfo PostNotFound = new("POST_NOT_FOUND", "Post does not exist");
         public static readonly ErrorInfo PostRemoved = new("POST_REMOVED", $"This post has been removed. {ContactAdmin}");
         public static readonly ErrorInfo PostCardNotFound = new("POST_CARD_NOT_FOUND", "This ID/EGO is no longer part of the post. Reload the page and try again.");
+        public static readonly ErrorInfo PostTooManySlides = new("POST_TOO_MANY_SLIDES", $"A post can show at most {Server.Features.Post.PostRules.MaxSlides} pages. Pick fewer pages and try again.");
+        public static readonly ErrorInfo PostPageNotFound = new("POST_PAGE_NOT_FOUND", "A page you picked is no longer in the save. Reload the page and try again.");
         public static readonly ErrorInfo PostAuthorBanned = new("POST_AUTHOR_BANNED", $"The author of this post has been banned. {ContactAdmin}");
+
+        public static readonly ErrorInfo ShareNotFound = new("SHARE_NOT_FOUND", "This share link does not exist or was turned off");
+        public static readonly ErrorInfo ShareRemoved = new("SHARE_REMOVED", $"This share link has been removed by the site admin. {ContactAdmin}");
+        public static readonly ErrorInfo ShareAuthorBanned = new("SHARE_AUTHOR_BANNED", $"The author of this card has been banned. {ContactAdmin}");
 
         public static readonly ErrorInfo SaveNotFound = new("SAVE_NOT_FOUND", "Save does not exist");
         public static readonly ErrorInfo SaveUpdateFailed = new("SAVE_UPDATE_FAILED", "Cannot update save");

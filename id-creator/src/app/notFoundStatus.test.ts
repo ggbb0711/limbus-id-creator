@@ -21,14 +21,17 @@ function loadingFilesAbove(pageFile: string): string[] {
     return found
 }
 
+const NOT_FOUND_CALLS = ['notFound()', 'loadPostForRoute(', 'loadSharedSaveForRoute(']
+
 const pagesWithNotFound = pageFiles(APP_DIR)
-    .filter(file => fs.readFileSync(file, 'utf8').includes('notFound()'))
+    .filter(file => NOT_FOUND_CALLS.some(call => fs.readFileSync(file, 'utf8').includes(call)))
     .map(file => [path.relative(APP_DIR, file), file])
 
 describe('pages that call notFound()', () => {
-    it('includes the post and user pages', () => {
+    it('includes the post, share and user pages', () => {
         expect(pagesWithNotFound.map(([name]) => name)).toEqual(expect.arrayContaining([
-            path.join('(site)', 'post', '[postId]', 'page.tsx'),
+            path.join('(site)', 'post', '[postKey]', 'page.tsx'),
+            path.join('share', '[shareKey]', 'page.tsx'),
             path.join('(site)', 'user', '[userId]', 'page.tsx'),
         ]))
     })

@@ -1,4 +1,6 @@
+using Server.Features.Post.Enum;
 using Server.Features.Post.Repository;
+using Server.Shared.Database;
 using Server.Shared.Model;
 using Server.Tests.Features.SaveInfo;
 using PostModel = Server.Shared.Model.Post;
@@ -73,9 +75,9 @@ namespace Server.Tests.Features.Post.Repository
             var notRequested = new PostModel { Id = Guid.NewGuid(), Title = "Other" };
             db.Posts.AddRange(withCards, withoutCards, notRequested);
             db.PostCards.AddRange(
-                new PostCard { Id = Guid.NewGuid(), PostId = withCards.Id, Position = 0 },
-                new PostCard { Id = Guid.NewGuid(), PostId = withCards.Id, Position = 1 },
-                new PostCard { Id = Guid.NewGuid(), PostId = notRequested.Id, Position = 0 });
+                new PostCard { Id = Guid.NewGuid(), PostId = withCards.Id },
+                new PostCard { Id = Guid.NewGuid(), PostId = withCards.Id },
+                new PostCard { Id = Guid.NewGuid(), PostId = notRequested.Id });
             await db.SaveChangesAsync();
 
             var repo = new PostRepository(db);
@@ -86,17 +88,18 @@ namespace Server.Tests.Features.Post.Repository
         }
 
         [Fact]
-        public async Task GetWithCards_LoadsTheAuthorImagesTagsAndCardPreviews()
+        public async Task GetWithCards_LoadsTheAuthorSlidesTagsAndCards()
         {
             var db = MockDatabase.CreateDbConnection();
             var preview = new ImageObj { SourceUrl = "preview" };
+            var card = new PostCard { Images = [new PostCardImage { Image = preview }] };
             var post = new PostModel
             {
                 Title = "Post",
                 User = new Server.Shared.Model.User { UserName = "Author", UserIcon = new ImageObj { SourceUrl = "icon" } },
-                Images = [new PostImage { Image = preview }],
+                Slides = [new PostSlide { Card = card, PageId = Guid.NewGuid(), Image = preview }],
                 Tags = [new Tag { TagName = "Identity" }],
-                Cards = [new PostCard { Preview = preview }],
+                Cards = [card],
             };
             db.Posts.Add(post);
             await db.SaveChangesAsync();
@@ -105,9 +108,41 @@ namespace Server.Tests.Features.Post.Repository
             var loaded = await new PostRepository(db).GetWithCards(post.Id);
 
             Assert.Equal("icon", loaded!.User.UserIcon.Url);
-            Assert.Equal("preview", Assert.Single(loaded.Images).Image.Url);
+            Assert.Equal("preview", Assert.Single(loaded.Slides).Image.Url);
             Assert.Equal("Identity", Assert.Single(loaded.Tags).TagName);
-            Assert.Equal("preview", Assert.Single(loaded.Cards).Preview!.Url);
+            Assert.Single(Assert.Single(loaded.Cards).Images);
+        }
+
+        private static PostModel Seeded(ServerDbContext db, Guid userId, Guid saveId, string code, bool removed = false)
+        {
+            var post = new PostModel
+            {
+                Title = code,
+                Code = code,
+                UserId = userId,
+                IsRemoved = removed,
+                User = new Server.Shared.Model.User { Id = userId, UserIcon = new ImageObj { SourceUrl = "icon" } },
+                Cards = [new PostCard { SaveId = saveId }],
+            };
+            if (db.Users.Local.Any(u => u.Id == userId)) post.User = db.Users.Local.First(u => u.Id == userId);
+            db.Posts.Add(post);
+            return post;
+        }
+
+        [Fact]
+        public async Task GetByCode_FindsThePostWithThatCode()
+        {
+            var db = MockDatabase.CreateDbConnection();
+            var userId = Guid.NewGuid();
+            Seeded(db, userId, Guid.NewGuid(), "other00000");
+            var share = Seeded(db, userId, Guid.NewGuid(), "share00000");
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var repository = new PostRepository(db);
+
+            Assert.Equal(share.Id, (await repository.GetByCode("share00000"))!.Id);
+            Assert.Null(await repository.GetByCode("missing000"));
         }
     }
 }

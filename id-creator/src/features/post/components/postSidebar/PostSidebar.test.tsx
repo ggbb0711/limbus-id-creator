@@ -4,7 +4,7 @@ import PostSidebar from './PostSidebar'
 import { IPostDisplayCard } from 'features/post/types/IPostDisplayCard'
 
 const card = (id: string, cardImg = `/img/${id}.webp`) => ({
-    id, title: `Post ${id}`, userName: 'Author', userId: 'u1', cardImg, created: '2024-01-01T00:00:00', tags: [], viewCount: 0, commentCount: 0, userIcon: '',
+    id, code: `${id}`.padEnd(10, '0'), slug: id, title: `Post ${id}`, userName: 'Author', userId: 'u1', cardImg, created: '2024-01-01T00:00:00', tags: [], viewCount: 0, commentCount: 0, userIcon: '',
 }) as unknown as IPostDisplayCard
 
 const author = { userId: 'u1', userName: 'Author' }
@@ -14,7 +14,7 @@ describe('PostSidebar', () => {
         render(<PostSidebar author={author} authorPosts={[card('a')]} latestPosts={[card('b')]}/>)
         const authorSection = screen.getByRole('region', { name: 'More from Author' })
         expect(within(authorSection).getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/user/u1')
-        expect(within(authorSection).getByRole('link', { name: /Post a/ })).toHaveAttribute('href', '/post/a')
+        expect(within(authorSection).getByRole('link', { name: /Post a/ })).toHaveAttribute('href', '/post/a-a000000000')
         const latest = screen.getByRole('region', { name: 'Latest IDs & E.G.Os' })
         expect(within(latest).getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/forum')
     })

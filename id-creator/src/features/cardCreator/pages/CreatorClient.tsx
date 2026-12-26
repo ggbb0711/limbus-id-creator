@@ -9,6 +9,8 @@ function Loading() {
 
 const CardTypeEditor = dynamic(() => import("./CardTypeEditor"), { ssr: false, loading: Loading })
 
+export const CardViewer = dynamic(() => import("./CardViewer"), { ssr: false, loading: Loading })
+
 const editorFor = (type: CardType) => function Creator() {
     return <CardTypeEditor type={type} />
 }

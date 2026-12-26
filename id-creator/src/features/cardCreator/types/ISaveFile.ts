@@ -1,6 +1,8 @@
 export interface ILinkedPost {
     id: string
     title: string
+    code: string
+    slug: string
 }
 
 export interface ISaveFile<T> {
@@ -11,6 +13,8 @@ export interface ISaveFile<T> {
     saveInfo: T
     previewImg?: string
     linkedPosts?: ILinkedPost[]
+    shareCode?: string | null
+    shareSlug?: string | null
 }
 
 export interface ISaveList<T> {

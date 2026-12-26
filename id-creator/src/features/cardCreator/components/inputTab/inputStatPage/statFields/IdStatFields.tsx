@@ -12,6 +12,7 @@ import { getResistTier } from "features/cardCreator/utils/card/getResistTier";
 import { IIdInfo } from "features/cardCreator/types/IIdInfo";
 import { StatFieldsProps } from "features/cardCreator/editors/CardEditorDefinition";
 import { staticImageUrl } from "utils/image/staticImageUrl";
+import { EditOnly, useReadOnly } from "features/cardCreator/contexts/ReadOnlyContext";
 
 const resistField = (damageType: DamageType) => `${damageType.toLowerCase()}Resistant` as "slashResistant" | "pierceResistant" | "bluntResistant"
 
@@ -23,6 +24,7 @@ export function IdGeneralFields({ form }: StatFieldsProps<IIdInfo>): ReactElemen
     const traits = watch("traits") ?? []
     const traitInputRef = useRef<ReactTagsAPI>(null)
     const maxTraits = appConfig.limits.card.maxTraits
+    const readOnly = useReadOnly()
 
     return <>
         <div>
@@ -40,10 +42,13 @@ export function IdGeneralFields({ form }: StatFieldsProps<IIdInfo>): ReactElemen
                         onChange={(newTags) => setValue("traits", newTags)}
                         maxTags={maxTraits}
                         placeholder="Add trait..."
+                        disabled={readOnly}
                     />
-                    <button type="button" className="main-button trait-add-btn" onClick={() => traitInputRef.current?.select()} disabled={traits.length >= maxTraits} aria-label="Add trait">
-                        <AddIcon/>
-                    </button>
+                    <EditOnly>
+                        <button type="button" className="main-button trait-add-btn" onClick={() => traitInputRef.current?.select()} disabled={traits.length >= maxTraits} aria-label="Add trait">
+                            <AddIcon/>
+                        </button>
+                    </EditOnly>
                 </div>
             </div>
         </div>

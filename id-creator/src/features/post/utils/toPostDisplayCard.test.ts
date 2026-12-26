@@ -3,7 +3,7 @@ import { transformPostsResponse } from 'features/post/api/PostApi'
 import { toPostDisplayCard } from './toPostDisplayCard'
 
 const post = (overrides: Partial<IPost> = {}): IPost => ({
-    id: 'p1', title: 'Title', imagesAttach: ['a.webp', 'b.webp'], description: '<p>long</p>',
+    id: 'p1', code: 'k3x9p2wq0z', slug: 'title', title: 'Title', imagesAttach: ['a.webp', 'b.webp'], description: '<p>long</p>',
     userIcon: 'icon', userName: 'name', userId: 'u1', tags: ['Faust'], viewCount: 3, commentCount: 1, created: '2024-01-01',
     ...overrides,
 })

@@ -45,7 +45,7 @@ function SkillIcon({ skill }: { skill: SkillDetail }): ReactElement {
 export const matchesSearch = (skill: SkillDetail, search: string) =>
     plainName(skill).toLowerCase().includes(search.trim().toLowerCase())
 
-export default function SkillGrid({ selectedIndex, onSelect }: { selectedIndex: number, onSelect: (index: number) => void }): ReactElement {
+export default function SkillGrid({ selectedIndex, onSelect, readOnly = false }: { selectedIndex: number, onSelect: (index: number) => void, readOnly?: boolean }): ReactElement {
     const dispatch = useAppDispatch()
     const editor = useCardEditor()
     const addAlert = useAddAlert()
@@ -58,7 +58,8 @@ export default function SkillGrid({ selectedIndex, onSelect }: { selectedIndex: 
 
     const hidden = new Set(page.skills.filter(skill => skill.hidden).map(skill => skill.skillId))
     const isFull = skillDetails.length >= appConfig.limits.card.maxSkills
-    const entries = skillDetails.map((skill, index) => ({ skill, index })).filter(({ skill }) => matchesSearch(skill, search))
+    const entries = skillDetails.map((skill, index) => ({ skill, index }))
+        .filter(({ skill }) => matchesSearch(skill, search) && !(readOnly && hidden.has(skill.inputId)))
 
     function add(skill: SkillDetail) {
         if (isFull) addAlert("Failure", `There can only be ${appConfig.limits.card.maxSkills} or fewer skills/effects`)
@@ -69,16 +70,16 @@ export default function SkillGrid({ selectedIndex, onSelect }: { selectedIndex: 
     }
 
     return <div className="skill-grid">
-        <DropdownMenu trigger={<button type="button" className="main-button skill-grid-add" disabled={isFull}><AddIcon/> Add skill</button>}>
+        {!readOnly && <DropdownMenu trigger={<button type="button" className="main-button skill-grid-add" disabled={isFull}><AddIcon/> Add skill</button>}>
             {SKILL_TYPES.map(type => <Menu.Item key={type} onSelect={() => add(SKILL_DATA[type].create())}>
                 <img className="menu-item-icon" src={staticImageUrl(SKILL_DATA[type].icon)} alt=""/>{SKILL_DATA[type].addLabel}
             </Menu.Item>)}
-        </DropdownMenu>
+        </DropdownMenu>}
         <div className="input-container skill-grid-search">
             <label className="input-label" htmlFor="skill-grid-search">Search skills:</label>
             <input type="search" id="skill-grid-search" className="input stat-page-input-border block" placeholder="Search by name, every type" value={search} onChange={event => setSearch(event.target.value)}/>
         </div>
-        {entries.length === 0 && <p className="skill-grid-empty">{search ? `No skill is named "${search}".` : "This card has no skills yet."}</p>}
+        {entries.length === 0 && <p className="skill-grid-empty">{search ? `No skill is named "${search}".` : readOnly ? "This page shows no skills." : "This card has no skills yet."}</p>}
         {SKILL_TYPES.map(type => {
             const group = entries.filter(({ skill }) => skill.type === type)
             if (group.length === 0) return null
@@ -89,13 +90,13 @@ export default function SkillGrid({ selectedIndex, onSelect }: { selectedIndex: 
                         const isHidden = hidden.has(skill.inputId)
                         const label = plainName(skill) || `${SKILL_DATA[type].label} ${index + 1}`
                         return <li key={skill.inputId} className={`skill-grid-cell ${index === selectedIndex ? "selected" : ""} ${isHidden ? "hidden-on-page" : ""}`}>
-                            <div className="skill-grid-cell-actions">
+                            {!readOnly && <div className="skill-grid-cell-actions">
                                 <button type="button" aria-label={`${isHidden ? "Show" : "Hide"} ${label} on ${page.name}`} aria-pressed={!isHidden}
                                     onClick={() => setHidden(skill.inputId, !isHidden)}>
                                     {isHidden ? <ViewOffIcon width={18} height={18} fill="currentColor"/> : <ViewIcon width={18} height={18} fill="currentColor"/>}
                                 </button>
                                 <button type="button" aria-label={`Delete ${label}`} onClick={() => setDeleting(skill)}><DeleteIcon/></button>
-                            </div>
+                            </div>}
                             <button type="button" className="skill-grid-select" onClick={() => onSelect(index)}>
                                 <SkillIcon skill={skill}/>
                                 <span className="skill-grid-name">{label}</span>

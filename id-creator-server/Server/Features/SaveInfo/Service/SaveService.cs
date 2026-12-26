@@ -1,3 +1,4 @@
+using Server.Features.Post;
 using System.Linq.Expressions;
 using Server.Features.Images.Service;
 using Server.Features.SaveInfo.Enum;
@@ -59,6 +60,28 @@ namespace Server.Features.SaveInfo.Service
             await saveRepository.SaveChangeAsync();
             return save;
         }
+
+        public async Task<Save?> Share(Guid id, SaveType type, bool newCode)
+        {
+            var save = await FindById(id, type);
+            if (save is null) return null;
+
+            if (newCode || save.ShareCode is null) save.ShareCode = PostRules.NewCode();
+            await saveRepository.SaveChangeAsync();
+            return save;
+        }
+
+        public async Task<Save?> Unshare(Guid id, SaveType type)
+        {
+            var save = await FindById(id, type);
+            if (save is null) return null;
+
+            save.ShareCode = null;
+            await saveRepository.SaveChangeAsync();
+            return save;
+        }
+
+        public Task<Save?> FindShared(string code) => saveRepository.GetShared(code);
 
         public async Task<Save?> Rename(Guid id, SaveType type, string name)
         {

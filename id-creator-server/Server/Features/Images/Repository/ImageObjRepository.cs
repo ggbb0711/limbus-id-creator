@@ -74,8 +74,7 @@ namespace Server.Features.Images.Repository
                 && !_ctx.Skills.Any(s => s.ImageId == i.Id)
                 && !_ctx.SavePages.Any(p => p.PreviewId == i.Id)
                 && !_ctx.Users.Any(u => u.UserIconId == i.Id)
-                && !_ctx.PostCards.Any(c => c.PreviewId == i.Id)
-                && !_ctx.PostImages.Any(p => p.ImageObjId == i.Id)
+                && !_ctx.PostSlides.Any(s => s.ImageId == i.Id)
                 && !_ctx.PostCardImages.Any(p => p.ImageObjId == i.Id));
     }
 }

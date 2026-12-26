@@ -15,7 +15,7 @@ jest.mock('next/link', () => {
 })
 
 const card = (id: string): IPostDisplayCard => ({
-    id, title: `Post ${id}`, cardImg: '/a.webp', userIcon: '/u.webp', userName: 'me', userId: 'u', created: '2024-01-01T00:00:00', tags: [], viewCount: 1, commentCount: 2,
+    id, code: `${id}`.padEnd(10, '0'), slug: '', title: `Post ${id}`, cardImg: '/a.webp', userIcon: '/u.webp', userName: 'me', userId: 'u', created: '2024-01-01T00:00:00', tags: [], viewCount: 1, commentCount: 2,
 })
 
 const allLinks = (container: HTMLElement) => Array.from(container.querySelectorAll('a[href^="/"]'))

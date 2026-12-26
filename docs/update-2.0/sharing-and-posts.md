@@ -1,13 +1,13 @@
 # 2.0 sharing and posts
 
-Design for posts and share links with pages. Agreed with the owner on 2026-12-22. Nothing here is built yet; `UPDATE.md` tracks progress.
+Design for posts and share links with pages. Agreed with the owner on 2026-12-22; share links changed the same day from unlisted posts to links that read the save directly. `UPDATE.md` tracks progress.
 
 Related: [data-model.md](data-model.md), [editor.md](editor.md).
 
 ## Structure
 
 ```
-Post             title, description, tags, visibility, code, slug
+Post             title, description, tags, code, slug
 └─ PostCard      one per save in the post: save link, type, snapshot
    └─ PostSlide  one per page shown: page id, position, preview image
 ```
@@ -31,7 +31,7 @@ Each slide keeps its own link to the preview image, so the image cleanup job kee
 
 ## Keeping a post up to date
 
-Posts and share links only change when the owner asks:
+Posts only change when the owner asks (share links always show the last cloud save, see below):
 
 - Saving the card does not change any post. The snapshot stays until the owner presses "Update post" in the editor or on the edit page.
 - "Update post" writes a new snapshot of the save into that post.
@@ -45,13 +45,13 @@ Posts and share links only change when the owner asks:
 
 ```
 /post/lcd-osir-team-ishmael-k3x9p2wq0z     public post
-/share/lcd-osir-team-ishmael-k3x9p2wq0z    share link (unlisted)
+/share/lcd-ishmael-k3x9p2wq0z              share link of a save
       └──────── slug ─────────┘ └ code ┘
 ```
 
 - The code finds the post. The slug is only for people and search engines.
 - A missing or wrong slug redirects to the correct URL, so a typo or an old link never breaks.
-- The code: 10 random letters and digits, too many to guess, so unlisted posts stay private. Stored on `Post` with a unique index, never reused.
+- The code: 10 random letters and digits, too many to guess, so share links stay private. Stored on `Post` (or on `Save` for a share link) with a unique index.
 - The slug: made from the title, lowercase ASCII, words joined by `-`, cut at a word boundary to at most 60 characters. Titles cannot be changed after posting, so it does not change. A title with no Latin letters gives only the code (`/post/k3x9p2wq0z`).
 - Old links `/post/<guid>` redirect permanently to the new URL, so links already on Reddit, Discord and in search results keep working.
 - The edit page moves to `/post/<slug>-<code>/edit`.
@@ -61,21 +61,21 @@ Code to change: links go through `postPath()` and `absolutePostUrl()` in `featur
 
 ## Share links
 
-A share link is an unlisted post on its own path, `/share/<slug>-<code>`.
+A share link belongs to a save, not to a post. It reads the save directly, so there is no snapshot and nothing to update: the link always shows the last cloud save. Unsaved changes in the editor do not show until the card is saved.
 
-- It uses the post page design (`features/post/postPage/`): card images, card summary, share menu, and the preview image when the link is pasted on Discord or Reddit.
-- It leaves out the list of recent IDs (`components/postSidebar/`) and the comments, but keeps the two Monumetric ads in the sidebar column (`PostPage.tsx`).
-- It is not in the forum, forum search, the sitemap, or the owner's profile for other people. Search engines are told not to index it.
-- `/post/...` with the code of an unlisted post gives not found, so the two paths never show the same page.
-- One share link per save. It shows every page of the save in order; the owner can change which pages appear. Its title is the save name.
-- "Update link" in the Share menu pushes the current save, like "Update post".
-- "Publish to forum" makes it public. It then lives at `/post/...`, and the old `/share/...` link redirects there.
-- Removed and banned rules are the same as for posts, so reports and moderation cover share links too.
+- The save holds `ShareCode` (null when the link is off). The slug comes from the save name at read time, so renaming the save changes the url and the old url redirects.
+- `/share/<slug>-<code>` opens the card in the editor itself in read-only mode (`features/cardCreator/pages/CardViewer.tsx`, layout A): the editor's General & Stats inputs and Skills list (with search) on the left, the card in the middle, the selected skill's inputs on the right, page tabs to switch pages. Every input is locked. Inputs that only style the card are left out: sinner colour, splash art placement and upload, image uploads, skill frame, defence icon, custom effect colour, show/hide and shorten, skill actions, Page Config, adding traits, drag and drop, reset and saving. A bar above shows the save name, author and save date. It uses its own store, so viewing a link never changes the card being edited. No ads, no footer, no comments; a preview image for Discord or Reddit.
+- It shows only skills that are visible on at least one page, plus custom effects their text uses, like a post snapshot. Image ids are not sent.
+- It is not in the forum, forum search or the sitemap. Search engines are told not to index it.
+- The owner can turn the link off (the url then gives not found) or make a new link (the old url stops working).
+- Deleting the save makes the link give not found.
+- Moderation: `Save.IsShareRemoved` makes the link give gone with `SHARE_REMOVED`; a banned author gives `SHARE_AUTHOR_BANNED`. There is no admin tool for it yet.
 
 ## Share button in the editor
 
-- "Copy link": saves the card to the cloud, creates the share link if there is none, and copies it.
-- "Update link": shown when a share link exists; pushes the current save into it.
+- "Copy link": saves the card to the cloud, turns the share link on if it is off, and copies it.
+- "Save now": shown when the card has unsaved changes, since the link shows the last cloud save.
+- "New link" and "Turn off link", each after a confirm step.
 - "Post to forum": saves the card to the cloud, then opens the New Post page with this save already chosen.
 
 All three need a logged-in user. A user who is not logged in gets the login menu.
@@ -89,8 +89,6 @@ All three need a logged-in user. A user who is not logged in gets the login menu
 ## Data
 
 ```csharp
-enum PostVisibility  { Public, Unlisted }
-
 static class PostRules
 {
     const int MaxSaves = 8;
@@ -102,9 +100,15 @@ static class PostRules
 [Index(Code, IsUnique = true)]
 class Post                       // existing columns stay
 {
-    PostVisibility Visibility;
     string Code;
     string Slug;
+}
+
+[Index(ShareCode, IsUnique = true)]
+class Save                       // existing columns stay
+{
+    string? ShareCode;           // null when the share link is off
+    bool IsShareRemoved;         // set by moderation
 }
 
 [Index(SaveId)]                  // already there
@@ -122,19 +126,18 @@ class PostSlide                  // replaces PostImage
 {
     Guid Id;
     Guid PostId;                 // FK Post, cascade delete
-    Guid PostCardId;             // FK PostCard, cascade delete
-    Guid PageId;                 // page id inside the snapshot
+    Guid? PostCardId;            // FK PostCard, cascade delete; null for an old image-only slide
+    Guid? PageId;                // page id inside the snapshot; null for an old image-only slide
     int Position;
     Guid ImageId;                // FK ImageObj, the page preview
 }
 ```
 
-- Every query that lists posts filters on `Visibility`.
-- Existing posts get `Visibility = Public`, a new code and a slug from their title. Each existing card becomes one slide of its one page, matching today's images.
+- Existing posts get a new code and a slug from their title. Each existing card becomes one slide of its one page, matching today's images.
 
 ## Bugs found
 
-- "Most viewed" sorts by the total number of posts, not by views, so it does not sort at all: `id-creator-server/Server/Features/Post/Service/PostService.cs:38`.
+- Fixed in phase 4: "Most viewed" sorted by the total number of posts, not by views. It now sorts by `Post.Views.Count`.
 
 ## Prototypes
 
@@ -150,9 +153,9 @@ Follow `docs/testing.md`.
 - A page added to the save is not added to the post; a deleted page drops its slide on update.
 - Slug: Latin title, title with symbols, non-Latin title (code only), long title cut at a word boundary.
 - `/post/<wrong-slug>-<code>` and `/post/<code>` redirect to the correct URL; `/post/<guid>` redirects permanently; an unknown code gives not found; a removed post gives gone.
-- `/share/...` opens an unlisted post without the recent IDs list and comments, with the sidebar ads; `/post/...` with an unlisted code gives not found; a published share link redirects to `/post/...`.
-- An unlisted post is missing from the forum list, search, sitemap and other users' view of the owner's profile.
-- Sharing the same save twice gives the same link.
+- `/share/...` reads the save by its share code; a wrong or missing slug redirects; a turned off link gives not found; a removed link or banned author gives gone.
+- Sharing the same save twice gives the same link; a new link changes the code; turning it off clears it.
+- The shared card holds only skills shown on some page.
 - "Post to forum" opens the New Post page with the save chosen.
 - Reordering slides keeps the order after saving the post.
 - The image cleanup job keeps preview images used by slides.

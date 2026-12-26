@@ -29,9 +29,10 @@ const shortSkillIds = (view: CardView<CardInfo>): ReadonlySet<string> =>
 
 interface CardPreviewProps {
     changeActiveTab: Dispatch<SetStateAction<number>>
+    readOnly?: boolean
 }
 
-const CardPreview = forwardRef<HTMLDivElement, CardPreviewProps>(({ changeActiveTab }, ref): ReactElement => {
+const CardPreview = forwardRef<HTMLDivElement, CardPreviewProps>(({ changeActiveTab, readOnly = false }, ref): ReactElement => {
     const editor = useCardEditor()
     const info = useAppSelector(editor.selectPageView)
     const [isDragging, setIsDragging] = useState(false)
@@ -39,7 +40,7 @@ const CardPreview = forwardRef<HTMLDivElement, CardPreviewProps>(({ changeActive
 
     const shortened = useMemo(() => shortSkillIds(info), [info])
     const selectSkill = (skillId: string) => changeActiveTab(info.skillDetails.findIndex(skill => skill.inputId === skillId))
-    const skills = <SkillDetailContainer skillActions={skillActions} skillDetails={info.pageSkills} shortened={shortened} preview={info.page.isPreview} draggingHandler={setIsDragging} selectSkill={selectSkill} layout={info.cardLayout} cardHeight={info.cardHeight}/>
+    const skills = <SkillDetailContainer skillActions={skillActions} skillDetails={info.pageSkills} shortened={shortened} preview={info.page.isPreview} readOnly={readOnly} draggingHandler={setIsDragging} selectSkill={selectSkill} layout={info.cardLayout} cardHeight={info.cardHeight}/>
 
     return (
         <CardZoomShell isDragging={isDragging}>

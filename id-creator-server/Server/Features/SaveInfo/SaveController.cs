@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using AutoMapper;
+using Server.Features.Post;
 using Server.Features.Post.DTO;
 using Server.Features.Post.Service;
 using Server.Features.SaveInfo.DTO;
@@ -23,6 +24,7 @@ namespace Server.Features.SaveInfo
     public class SaveController(
         ISaveService saveService,
         IPostService postService,
+        IPostCardBuilder postCardBuilder,
         IAuthorizationService authorizationService,
         ISaveDtoMapper<SavedIDRequestDTO> identityMapper,
         ISaveDtoMapper<SavedEgoRequestDTO> egoMapper,
@@ -94,6 +96,47 @@ namespace Server.Features.SaveInfo
             var renamed = await saveService.Rename(saveId, type, request.Name)
                 ?? throw new NotFoundException(ApiErrors.SaveNotFound);
             return Ok(ApiResponse<SaveInfoResponseDTO<object>>.Ok(SummaryOf(renamed), "Save has been renamed"));
+        }
+
+        [HttpPost("{type}/{saveId:guid}/Share")]
+        public async Task<ActionResult<ApiResponse<SaveInfoResponseDTO<object>>>> ShareSave(SaveType type, Guid saveId, [FromQuery] bool newCode = false)
+        {
+            await EnsureOwnedSave(type, saveId);
+            var shared = await saveService.Share(saveId, type, newCode)
+                ?? throw new NotFoundException(ApiErrors.SaveNotFound);
+            return Ok(ApiResponse<SaveInfoResponseDTO<object>>.Ok(SummaryOf(shared)));
+        }
+
+        [HttpDelete("{type}/{saveId:guid}/Share")]
+        public async Task<ActionResult<ApiResponse<SaveInfoResponseDTO<object>>>> UnshareSave(SaveType type, Guid saveId)
+        {
+            await EnsureOwnedSave(type, saveId);
+            var unshared = await saveService.Unshare(saveId, type)
+                ?? throw new NotFoundException(ApiErrors.SaveNotFound);
+            return Ok(ApiResponse<SaveInfoResponseDTO<object>>.Ok(SummaryOf(unshared)));
+        }
+
+        [HttpGet("Shared/{code}")]
+        [AllowAnonymous]
+        public async Task<ActionResult<ApiResponse<SharedSaveResponseDTO>>> GetShared(string code)
+        {
+            var save = await saveService.FindShared(code);
+            if (save?.ShareCode == null) throw new NotFoundException(ApiErrors.ShareNotFound);
+            if (save.IsShareRemoved) throw new GoneException(ApiErrors.ShareRemoved);
+            if (save.User == null || save.User.IsBanned()) throw new GoneException(ApiErrors.ShareAuthorBanned);
+
+            return Ok(ApiResponse<SharedSaveResponseDTO>.Ok(new SharedSaveResponseDTO
+            {
+                Code = save.ShareCode,
+                Slug = PostRules.Slug(save.Name),
+                Type = save.Type,
+                Name = save.Name,
+                SaveTime = save.SaveTime,
+                SaveInfo = postCardBuilder.ShownCard(save),
+                UserId = save.UserId,
+                UserName = save.User.UserName,
+                UserIcon = save.User.UserIcon?.Url ?? "",
+            }));
         }
 
         [HttpPost("Identity")]
@@ -173,7 +216,16 @@ namespace Server.Features.SaveInfo
             PreviewImg = response.PreviewImg,
             SaveInfo = response.SaveInfo,
             LinkedPosts = response.LinkedPosts,
+            ShareCode = response.ShareCode,
+            ShareSlug = response.ShareSlug,
         };
+
+        private async Task EnsureOwnedSave(SaveType type, Guid saveId)
+        {
+            var save = await saveService.FindById(saveId, type)
+                ?? throw new NotFoundException(ApiErrors.SaveNotFound);
+            await EnsureOwner(save.UserId);
+        }
 
         private async Task EnsureOwner(Guid ownerId)
         {

@@ -11,7 +11,7 @@ namespace Server.Features.Post.DTO
         public PostProfile()
         {
             CreateMap<PostRequestDTO, PostModel>()
-                .ForMember(dest => dest.Images, opt => opt.Ignore())
+                .ForMember(dest => dest.Slides, opt => opt.Ignore())
                 .ForMember(dest => dest.Cards, opt => opt.Ignore())
                 .ForMember(dest => dest.Tags, opt => opt.MapFrom(p => p.Tags.Select(t =>
                     new Tag()
@@ -31,19 +31,18 @@ namespace Server.Features.Post.DTO
             CreateMap<PostModel, PostResponseDTO>()
                 .IncludeBase<PostModel, PostListItemDTO>()
                 .ForMember(dest => dest.HasCards, opt => opt.MapFrom(p => p.Cards.Count > 0))
-                .ForMember(dest => dest.Slides, opt => opt.MapFrom((p, _, _, context) => MergeCardInfoAndImages(p, context)));
+                .ForMember(dest => dest.Slides, opt => opt.MapFrom((p, _, _, context) => SlidesOf(p, context)));
 
             CreateMap<PostModel, LinkedPostDTO>();
 
             CreateMap<PostCard, PostCardResponseDTO>()
-                .ForMember(dest => dest.ImageUrl, opt => opt.MapFrom(c => c.Preview == null ? "" : c.Preview.Url))
-                .ForMember(dest => dest.SaveInfo, opt => opt.MapFrom(c => JsonSerializer.Deserialize<JsonElement>(c.SaveInfo, (JsonSerializerOptions?)null)));
+                .ForMember(dest => dest.Snapshot, opt => opt.MapFrom(c => JsonSerializer.Deserialize<JsonElement>(c.Snapshot, (JsonSerializerOptions?)null)));
         }
 
         public const string PostIdsWithCards = nameof(PostIdsWithCards);
 
         private static List<string> VisibleImageUrls(PostModel post) =>
-            [.. post.Images.OrderBy(i => i.Position).Select(i => i.Image.Url)];
+            [.. post.Slides.OrderBy(s => s.Position).Select(s => s.Image.Url)];
 
         private static bool IsInPostIdsWithCards(PostModel post, ResolutionContext context) =>
             context.TryGetItems(out var items)
@@ -51,19 +50,16 @@ namespace Server.Features.Post.DTO
             && ids is IReadOnlyCollection<Guid> postIds
             && postIds.Contains(post.Id);
 
-        private static List<PostSlideDTO> MergeCardInfoAndImages(PostModel post, ResolutionContext context)
-        {
-            var remaining = post.Cards.OrderBy(c => c.Position).ToList();
-            return [.. post.Images.OrderBy(i => i.Position).Select(image =>
+        private static List<PostSlideDTO> SlidesOf(PostModel post, ResolutionContext context) =>
+            [.. post.Slides.OrderBy(s => s.Position).Select(slide =>
             {
-                var card = remaining.FirstOrDefault(c => c.PreviewId == image.ImageObjId);
-                if (card != null) remaining.Remove(card);
+                var card = post.Cards.FirstOrDefault(c => c.Id == slide.PostCardId);
                 return new PostSlideDTO
                 {
-                    ImageUrl = image.Image.Url,
+                    PageId = slide.PageId,
+                    ImageUrl = slide.Image.Url,
                     Card = card == null ? null : context.Mapper.Map<PostCardResponseDTO>(card),
                 };
             })];
-        }
     }
 }

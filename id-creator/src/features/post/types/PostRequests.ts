@@ -25,5 +25,6 @@ export interface ICreatePostBody {
     title: string
     description: string
     cards: { saveId: string, type: "Identity" | "Ego" }[]
+    slides?: { saveId: string, pageId: string }[]
     tags: string[]
 }

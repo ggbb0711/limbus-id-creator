@@ -74,12 +74,14 @@ describe('chosenSaveKey', () => {
 })
 
 describe('chosenSavesFromPost', () => {
-    it('maps the cards in slide order and skips slides without a card', () => {
+    it('maps each card once in slide order, with its first slide as the preview, and skips slides without a card', () => {
+        const c1 = { id: 'c1', type: 'Identity', saveId: null, snapshot: {} }
         const post = {
             slides: [
-                { imageUrl: 'one.png', card: { id: 'c1', position: 1, type: 'Identity', imageUrl: 'one.png', saveId: null, saveInfo: {} } },
+                { imageUrl: 'one.png', card: c1 },
                 { imageUrl: 'plain.png', card: null },
-                { imageUrl: 'two.png', card: { id: 'c2', position: 0, type: 'Ego', imageUrl: 'two.png', saveId: 's2', saveInfo: {} } },
+                { imageUrl: 'two.png', card: { id: 'c2', type: 'Ego', saveId: 's2', snapshot: {} } },
+                { imageUrl: 'one-page-2.png', card: c1 },
             ],
         } as unknown as IPost
 

@@ -12,9 +12,10 @@ interface PostPageProps {
     initialPost: IPost
     initialComments?: IComment[]
     sidebar?: ReactNode
+    showComments?: boolean
 }
 
-export default function PostPage({ initialPost, initialComments, sidebar }: PostPageProps): ReactElement {
+export default function PostPage({ initialPost, initialComments, sidebar, showComments = true }: PostPageProps): ReactElement {
     return <div className="post-page-layout">
         <div className="page-content post-page-post">
             <Post post={initialPost}/>
@@ -24,10 +25,10 @@ export default function PostPage({ initialPost, initialComments, sidebar }: Post
             <MonumetricAd unit={MonumetricUnit.MiddleSidebar} className="post-page-ad"/>
             <MonumetricAd unit={MonumetricUnit.StickySidebar} className="post-page-ad sticky-sidebar-ad"/>
         </div>
-        <div className="post-page-comments">
+        {showComments && <div className="post-page-comments">
             <SectionErrorBoundary context="comments" label="comments">
                 <PostComments postId={initialPost.id} initialComments={initialComments}/>
             </SectionErrorBoundary>
-        </div>
+        </div>}
     </div>
 }

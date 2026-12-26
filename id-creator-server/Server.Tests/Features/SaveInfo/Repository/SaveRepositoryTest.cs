@@ -31,6 +31,27 @@ namespace Server.Tests.Features.SaveInfo.Repository
         }
 
         [Fact]
+        public async Task GetShared_LoadsTheSaveWithItsCardAndAuthor_ByShareCode()
+        {
+            var db = MockDatabase.CreateDbConnection();
+            var userId = Guid.NewGuid();
+            var save = SaveTestData.StoredSave(SaveTestData.IdMapper.ToSave(SaveTestData.IdRequest(Guid.NewGuid())), userId);
+            save.ShareCode = "k3x9p2wq0z";
+            save.User = new Server.Shared.Model.User { Id = userId, UserName = "Author", UserIcon = new ImageObj { SourceUrl = "icon" } };
+            db.Saves.Add(save);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+            var repository = new SaveRepository(db);
+
+            var loaded = await repository.GetShared("k3x9p2wq0z");
+
+            Assert.Equal(save.Id, loaded!.Id);
+            Assert.Equal("icon", loaded.User!.UserIcon.Url);
+            Assert.NotNull(Assert.Single(loaded.Card!.Pages).Preview);
+            Assert.Null(await repository.GetShared("missing000"));
+        }
+
+        [Fact]
         public async Task GetWithCard_LoadsTheCardWithItsSkillsPagesAndImages()
         {
             var (db, stored) = await Seed(Guid.NewGuid());

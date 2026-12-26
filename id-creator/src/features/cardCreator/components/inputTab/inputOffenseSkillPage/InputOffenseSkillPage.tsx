@@ -11,10 +11,12 @@ import SkillStatsSection from "features/cardCreator/components/shared/SkillStats
 import ImageUploadField from "features/cardCreator/components/shared/ImageUploadField";
 import EffectEditorField from "features/cardCreator/components/shared/EffectEditorField";
 import { useSkillForm } from "features/cardCreator/hooks/useSkillForm";
+import { EditOnly, useReadOnly } from "features/cardCreator/contexts/ReadOnlyContext";
 
 export default function InputOffenseSkillPage({ index }: { index: number }): ReactElement {
     const { register, setValue, watch, actions, registerNumber, keyWordList, errors } = useSkillForm<IOffenseSkill>(index)
 
+    const readOnly = useReadOnly()
     const skillAffinity = watch("skillAffinity")
     const skillFrame = watch("skillFrame")
     const skillImage = watch("skillImage")
@@ -36,7 +38,7 @@ export default function InputOffenseSkillPage({ index }: { index: number }): Rea
                     <SinAffinityInput onChangeSinAffinity={(newVal) => setValue("skillAffinity", newVal)} activeSin={skillAffinity}/>
                 </div>
             </div>
-            {skillAffinity !== "None" &&
+            {skillAffinity !== "None" && !readOnly &&
                 <div className="input-group-container">
                     <div className="input-container">
                         <p className="input-label">Skill frame:</p>
@@ -47,6 +49,7 @@ export default function InputOffenseSkillPage({ index }: { index: number }): Rea
         </AccordionSection>
         <SkillStatsSection registerNumber={registerNumber} errors={errors} idSuffix={inputId} levelLabel="Offense level:"/>
         <AccordionSection title="Skill Info">
+            <EditOnly>
             <div className="input-group-container">
                 <div className="input-container">
                     <label className="input-label" htmlFor={`skill-image-input_${inputId}`}>Skill image: </label>
@@ -54,6 +57,7 @@ export default function InputOffenseSkillPage({ index }: { index: number }): Rea
                         value={skillImage} onChange={(url) => setValue("skillImage", url)} previewClassName="preview-skill-image"/>
                 </div>
             </div>
+            </EditOnly>
             <div className="input-group-container">
                 <div className="input-container">
                     <label className="input-label" htmlFor={`skillLabel_${inputId}`}>Skill label:</label>

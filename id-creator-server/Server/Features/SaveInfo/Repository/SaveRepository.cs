@@ -8,15 +8,19 @@ namespace Server.Features.SaveInfo.Repository
 {
     public class SaveRepository(ServerDbContext ctx) : Repository<Save>(ctx), ISaveRepository
     {
-        public Task<Save?> GetWithCard(Guid id) =>
+        public Task<Save?> GetWithCard(Guid id) => WithCard.FirstOrDefaultAsync(s => s.Id == id);
+
+        public Task<Save?> GetShared(string code) =>
+            WithCard.Include(s => s.User).ThenInclude(u => u!.UserIcon).FirstOrDefaultAsync(s => s.ShareCode == code);
+
+        private IQueryable<Save> WithCard =>
             Set
                 .Include(s => s.Card).ThenInclude(c => c!.SplashArt)
                 .Include(s => s.Card).ThenInclude(c => c!.SinnerIcon)
                 .Include(s => s.Card).ThenInclude(c => c!.Skills).ThenInclude(skill => skill.Image)
                 .Include(s => s.Card).ThenInclude(c => c!.Pages).ThenInclude(p => p.Preview)
                 .Include(s => s.Card).ThenInclude(c => c!.Pages).ThenInclude(p => p.Skills)
-                .AsSplitQuery()
-                .FirstOrDefaultAsync(s => s.Id == id);
+                .AsSplitQuery();
 
         public void ReplaceCard(Save tracked, Save incoming)
         {

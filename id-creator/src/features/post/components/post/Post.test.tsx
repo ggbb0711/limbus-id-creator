@@ -19,7 +19,7 @@ jest.mock('features/post/components/shareMenu/ShareMenu', () => ({ __esModule: t
 jest.mock('features/post/components/authorBadge/AuthorBadge', () => ({ __esModule: true, default: () => null }))
 jest.mock('features/post/components/postOwnerActions/PostOwnerActions', () => ({
     __esModule: true,
-    default: ({ postId, userId }: { postId: string, userId: string }) => <p>owner actions {postId} {userId}</p>,
+    default: ({ post }: { post: { id: string, userId: string } }) => <p>owner actions {post.id} {post.userId}</p>,
 }))
 
 const post = (tags: string[]) => ({
@@ -51,7 +51,7 @@ describe('Post owner actions', () => {
 describe('Post card details', () => {
     it('shows every slide image with a summary only where the slide has a card', () => {
         const withSlides = { ...post([]), slides: [
-            { imageUrl: 'a', card: { id: 'c', position: 0, type: 'Identity', imageUrl: 'a', saveInfo: { name: 'Faust' } } },
+            { imageUrl: 'a', card: { id: 'c', type: 'Identity', snapshot: { name: 'Faust' } } },
             { imageUrl: 'b', card: null },
         ] } as IPost
         render(<Post post={withSlides}/>)
@@ -59,7 +59,7 @@ describe('Post card details', () => {
     })
 
     it('builds a summary for identity and ego cards and skips cards without saved data', () => {
-        const card = (type: string, saveInfo: unknown) => ({ id: type, position: 0, type, imageUrl: type, saveInfo })
+        const card = (type: string, snapshot: unknown) => ({ id: type, type, snapshot })
         const withSlides = { ...post([]), slides: [
             { imageUrl: 'a', card: card('Identity', { name: 'Faust' }) },
             { imageUrl: 'b', card: card('Ego', { name: 'Ego', egoLevel: 'HE' }) },
@@ -71,7 +71,7 @@ describe('Post card details', () => {
     })
 
     it('describes each card image by its card name, type and author and leaves the rest to the carousel fallback', () => {
-        const card = (type: string, saveInfo: unknown) => ({ id: type, position: 0, type, imageUrl: type, saveInfo })
+        const card = (type: string, snapshot: unknown) => ({ id: type, type, snapshot })
         const withSlides = { ...post([]), slides: [
             { imageUrl: 'a', card: card('Identity', { title: 'LCB Sinner', name: 'Faust' }) },
             { imageUrl: 'b', card: card('Ego', { name: 'Fluid Sac' }) },

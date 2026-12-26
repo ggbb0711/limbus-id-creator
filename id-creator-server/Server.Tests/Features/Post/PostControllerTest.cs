@@ -8,6 +8,7 @@ using Moq;
 using Server.Features.Comment.Service;
 using Server.Features.Post;
 using Server.Features.Post.DTO;
+using Server.Features.Post.Enum;
 using Server.Features.Post.Repository;
 using Server.Features.Post.Service;
 using Server.Shared.Exception;
@@ -48,12 +49,10 @@ namespace Server.Tests.Features.Post
                 Title = "New Post",
                 Cards = [new PostCardRequestDTO { SaveId = Guid.NewGuid(), Type = SaveType.Identity }, new PostCardRequestDTO { SaveId = Guid.NewGuid(), Type = SaveType.Ego }],
             };
-            var idPreview = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "https://img/id.png" };
-            var egoPreview = new ImageObj { Id = Guid.NewGuid(), SourceUrl = "https://img/ego.png" };
             var cards = new List<PostCard>
             {
-                new() { Position = 0, Type = SaveType.Identity, PreviewId = idPreview.Id, Preview = idPreview },
-                new() { Position = 1, Type = SaveType.Ego, PreviewId = egoPreview.Id, Preview = egoPreview },
+                new() { Type = SaveType.Identity },
+                new() { Type = SaveType.Ego },
             };
             var mappedPost = new PostModel();
             var addedPost = new PostModel { Id = Guid.NewGuid() };
@@ -65,7 +64,7 @@ namespace Server.Tests.Features.Post
             var mapper = new Mock<IMapper>();
             var cardBuilder = new Mock<IPostCardBuilder>();
             mapper.Setup(m => m.Map<PostModel>(dto)).Returns(mappedPost);
-            cardBuilder.Setup(b => b.BuildAsync(userId, dto.Cards)).ReturnsAsync(cards);
+            cardBuilder.Setup(b => b.BuildAsync(userId, dto.Cards, dto.Slides)).ReturnsAsync(cards);
             postService.Setup(s => s.CreatePost(mappedPost)).ReturnsAsync(addedPost);
             mapper.Setup(m => m.Map<PostResponseDTO>(addedPost)).Returns(responseDto);
 
@@ -75,7 +74,6 @@ namespace Server.Tests.Features.Post
 
             Assert.Equal(userId, mappedPost.UserId);
             Assert.Same(cards, mappedPost.Cards);
-            Assert.Equal([idPreview.Id, egoPreview.Id], mappedPost.Images.OrderBy(i => i.Position).Select(i => i.ImageObjId));
             var okResult = Assert.IsType<OkObjectResult>(result.Result);
             Assert.Equivalent(ApiResponse<PostResponseDTO>.Ok(responseDto, "Post created successfully"), okResult.Value);
             postService.Verify(s => s.CreatePost(mappedPost), Times.Once);
@@ -90,7 +88,7 @@ namespace Server.Tests.Features.Post
             var mapper = new Mock<IMapper>();
             var cardBuilder = new Mock<IPostCardBuilder>();
             mapper.Setup(m => m.Map<PostModel>(dto)).Returns(new PostModel());
-            cardBuilder.Setup(b => b.BuildAsync(userId, dto.Cards)).ThrowsAsync(new ConflictException(ApiErrors.SaveImagesPending));
+            cardBuilder.Setup(b => b.BuildAsync(userId, dto.Cards, dto.Slides)).ThrowsAsync(new ConflictException(ApiErrors.SaveImagesPending));
 
             var controller = CreateController(postService, new Mock<IPostViewService>(), new Mock<ICommentService>(), mapper, userId, cardBuilder);
 
@@ -328,6 +326,14 @@ namespace Server.Tests.Features.Post
         private static PostModel OwnedPost(Guid ownerId, params PostCard[] cards) =>
             new() { Id = Guid.NewGuid(), UserId = ownerId, Title = "Title", Cards = [.. cards] };
 
+        private static Save SavedWithPages(Guid userId, Guid saveId, int pageCount) => new()
+        {
+            Id = saveId,
+            UserId = userId,
+            Name = "My share",
+            Card = new SaveCard { Name = "Ishmael", Pages = [.. Enumerable.Range(0, pageCount).Select(position => new SavePage { Id = Guid.NewGuid(), Position = position })] },
+        };
+
         private static PostController OwnerController(Mock<IPostService> postService, Guid userId, Mock<IPostCardBuilder>? cardBuilder = null, Mock<IMapper>? mapper = null) =>
             CreateController(postService, new Mock<IPostViewService>(), new Mock<ICommentService>(), mapper ?? new Mock<IMapper>(), userId, cardBuilder);
 
@@ -391,8 +397,8 @@ namespace Server.Tests.Features.Post
         public async Task UpdatePost_KeepsExistingCardsAndBuildsNewOnesInRequestOrder()
         {
             var userId = Guid.NewGuid();
-            var kept = new PostCard { Id = Guid.NewGuid(), Position = 0 };
-            var dropped = new PostCard { Id = Guid.NewGuid(), Position = 1 };
+            var kept = new PostCard { Id = Guid.NewGuid() };
+            var dropped = new PostCard { Id = Guid.NewGuid() };
             var post = OwnedPost(userId, kept, dropped);
             var saveId = Guid.NewGuid();
             var built = new PostCard { Id = Guid.NewGuid() };
@@ -406,8 +412,9 @@ namespace Server.Tests.Features.Post
             var cardBuilder = new Mock<IPostCardBuilder>();
             var mapper = new Mock<IMapper>();
             postService.Setup(s => s.GetPostById(post.Id)).ReturnsAsync(post);
-            cardBuilder.Setup(b => b.BuildAsync(userId, It.Is<IReadOnlyList<PostCardRequestDTO>>(r => r.Single().SaveId == saveId && r.Single().Type == SaveType.Ego)))
-                .ReturnsAsync([built]);
+            var save = SavedWithPages(userId, saveId, 2);
+            cardBuilder.Setup(b => b.FindOwnedSave(userId, saveId, SaveType.Ego)).ReturnsAsync(save);
+            cardBuilder.Setup(b => b.FromSave(save, It.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(save.Card!.Pages.Select(p => p.Id))))).Returns(built);
             postService.Setup(s => s.UpdatePost(post, "New", body.Tags, It.IsAny<IReadOnlyList<PostCard>>())).ReturnsAsync(post);
             mapper.Setup(m => m.Map<PostResponseDTO>(post)).Returns(new PostResponseDTO { Id = post.Id, Title = "Title" });
 
@@ -427,7 +434,7 @@ namespace Server.Tests.Features.Post
             var postService = new Mock<IPostService>();
             var cardBuilder = new Mock<IPostCardBuilder>();
             postService.Setup(s => s.GetPostById(post.Id)).ReturnsAsync(post);
-            cardBuilder.Setup(b => b.BuildAsync(userId, It.IsAny<IReadOnlyList<PostCardRequestDTO>>())).ThrowsAsync(new ConflictException(ApiErrors.SaveImagesPending));
+            cardBuilder.Setup(b => b.FindOwnedSave(userId, It.IsAny<Guid>(), It.IsAny<SaveType>())).ThrowsAsync(new ConflictException(ApiErrors.SaveImagesPending));
             var body = new PostUpdateRequestDTO { Cards = [new PostCardUpdateDTO { SaveId = Guid.NewGuid(), Type = SaveType.Identity }] };
 
             await Assert.ThrowsAsync<ConflictException>(() => OwnerController(postService, userId, cardBuilder).UpdatePost(post.Id, body));
@@ -490,6 +497,44 @@ namespace Server.Tests.Features.Post
 
             await Assert.ThrowsAsync<GoneException>(() => OwnerController(postService, userId).DeletePost(post.Id));
             postService.Verify(s => s.RemovePost(It.IsAny<PostModel>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Refresh_PushesTheCurrentSavesAndTheChosenNewPagesIntoThePost_WhenAuthor()
+        {
+            var userId = Guid.NewGuid();
+            var post = OwnedPost(userId);
+            var pageId = Guid.NewGuid();
+            var postService = new Mock<IPostService>();
+            var cardBuilder = new Mock<IPostCardBuilder>();
+            postService.Setup(s => s.GetPostById(post.Id)).ReturnsAsync(post);
+            postService.Setup(s => s.SaveEdit(post)).ReturnsAsync(post);
+
+            await OwnerController(postService, userId, cardBuilder).Refresh(post.Id, new PostRefreshRequestDTO { AddPageIds = [pageId] });
+
+            cardBuilder.Verify(b => b.RefreshAsync(post, It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { pageId }))), Times.Once);
+            postService.Verify(s => s.SaveEdit(post), Times.Once);
+        }
+
+        [Fact]
+        public async Task Refresh_ThrowsForbidden_WhenNotTheAuthor()
+        {
+            var post = OwnedPost(Guid.NewGuid());
+            var postService = new Mock<IPostService>();
+            var cardBuilder = new Mock<IPostCardBuilder>();
+            postService.Setup(s => s.GetPostById(post.Id)).ReturnsAsync(post);
+
+            await Assert.ThrowsAsync<ForbiddenException>(() => OwnerController(postService, Guid.NewGuid(), cardBuilder).Refresh(post.Id));
+            cardBuilder.Verify(b => b.RefreshAsync(It.IsAny<PostModel>(), It.IsAny<IReadOnlyCollection<Guid>?>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task GetPostByCode_ThrowsNotFound_WhenTheCodeIsUnknown()
+        {
+            var postService = new Mock<IPostService>();
+            postService.Setup(s => s.GetPostByCode("unknown000")).ReturnsAsync((PostModel?)null);
+
+            await Assert.ThrowsAsync<NotFoundException>(() => OwnerController(postService, Guid.NewGuid()).GetPostByCode("unknown000"));
         }
     }
 }

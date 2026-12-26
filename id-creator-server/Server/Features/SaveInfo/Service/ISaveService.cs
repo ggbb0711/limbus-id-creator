@@ -13,5 +13,8 @@ namespace Server.Features.SaveInfo.Service
         Task<Save?> Update(Save incoming, IReadOnlyDictionary<string, Guid> imageIds, DateTime? expectedSaveTime);
         Task<Save?> Rename(Guid id, SaveType type, string name);
         Task<Save?> Delete(Guid id, SaveType type);
+        Task<Save?> Share(Guid id, SaveType type, bool newCode);
+        Task<Save?> Unshare(Guid id, SaveType type);
+        Task<Save?> FindShared(string code);
     }
 }

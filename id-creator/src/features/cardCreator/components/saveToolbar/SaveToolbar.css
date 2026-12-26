@@ -140,6 +140,10 @@
     display: flex;
 }
 
+.save-toolbar-caret{
+    display: flex;
+}
+
 .save-toolbar .save-toolbar-split-arrow{
     padding: 0 4px;
 }
@@ -148,7 +152,8 @@
     position: absolute;
     right: 0;
     top: 100%;
-    min-width: 240px;
+    min-width: min(240px, calc(100vw - 16px));
+    box-sizing: border-box;
     background-color: var(--red-brown);
     border: 1px solid var(--brown-pale);
     z-index: 10;
@@ -194,13 +199,13 @@
 }
 
 @container (max-width: 640px){
-    .save-toolbar-label{
+    .save-toolbar-label, .save-toolbar-caret, .save-toolbar .save-toolbar-split-arrow{
         display: none;
     }
 }
 
 @media screen and (max-width: 900px){
-    .save-toolbar-label{
+    .save-toolbar-label, .save-toolbar-caret, .save-toolbar .save-toolbar-split-arrow{
         display: none;
     }
 

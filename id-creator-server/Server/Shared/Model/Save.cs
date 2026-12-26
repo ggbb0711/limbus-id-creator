@@ -11,5 +11,7 @@ namespace Server.Shared.Model
         public string Name { get; set; } = "";
         public DateTime SaveTime { get; set; }
         public SaveCard? Card { get; set; }
+        public string? ShareCode { get; set; }
+        public bool IsShareRemoved { get; set; }
     }
 }

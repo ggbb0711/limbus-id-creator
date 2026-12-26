@@ -5,6 +5,7 @@ import { isThinPost } from "features/post/utils/isThinPost";
 import { getAllPosts } from "features/blog/posts";
 import { serverConfig } from "config/env.server";
 import { parseServerDate } from "utils/formatDisplayDate";
+import { postPath } from "utils/postUrl";
 
 export const revalidate = 3600
 
@@ -27,7 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...staticRoutes.map(({ path, changeFrequency, priority }) => ({ url: `${siteUrl}${path}`, changeFrequency, priority })),
         ...getAllPosts().map((article) => ({ url: `${siteUrl}/blog/${article.slug}`, lastModified: article.published, changeFrequency: "monthly" as const, priority: 0.7 })),
         ...posts.map((post) => ({
-            url: `${siteUrl}/post/${post.id}`,
+            url: `${siteUrl}${postPath(post)}`,
             lastModified: parseServerDate(post.created) ?? undefined,
             changeFrequency: "weekly" as const,
             priority: 0.6,

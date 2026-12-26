@@ -51,6 +51,14 @@ describe('SaveToolbar', () => {
         mockRequestRename.mockReset()
     })
 
+    it('asks to log in instead of opening Share while logged out', () => {
+        mockUser = null
+        const { store } = setup()
+        fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+        expect(store.getState().ui.isLoginMenuActive).toBe(true)
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
     it('remembers that it was collapsed', () => {
         const { unmount } = setup()
         fireEvent.click(screen.getByRole('button', { name: 'Collapse toolbar' }))
@@ -178,6 +186,73 @@ describe('SaveToolbar', () => {
         closedSidebar.remove()
 
         expect(mockRequestSave).toHaveBeenCalledTimes(1)
+    })
+
+    it('saves from the Save button while its menu arrow is shown', () => {
+        const { store } = setup()
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', userId: 'me', name: 'Loaded', saveTime: 'T' })) })
+
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+        expect(mockRequestSave).toHaveBeenCalledWith(expect.objectContaining({ saveId: 's1', isNew: false }))
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    })
+
+    it('opens the save menu from the Save button when the arrow is hidden on small screens', () => {
+        const { store } = setup()
+        act(() => { store.dispatch(idEditor.loadSave(createIdInfo(), SaveLocation.Cloud, { id: 's1', userId: 'me', name: 'Loaded', saveTime: 'T' })) })
+        screen.getByRole('button', { name: 'More save options' }).style.display = 'none'
+
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+        expect(mockRequestSave).not.toHaveBeenCalled()
+        fireEvent.click(screen.getByRole('menuitem', { name: /^Save Ctrl\+S/ }))
+        expect(mockRequestSave).toHaveBeenCalledWith(expect.objectContaining({ saveId: 's1' }))
+    })
+
+    describe('menu position', () => {
+        const openFileMenuAt = (left: number, width = 240) => {
+            const rect = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left, right: left + width } as DOMRect)
+            setup()
+            fireEvent.click(screen.getByRole('button', { name: 'Card file' }))
+            rect.mockRestore()
+            return screen.getByRole('menu')
+        }
+
+        it('stays under its button when it fits on screen', () => {
+            expect(openFileMenuAt(100).style.transform).toBe('')
+        })
+
+        it('moves right just enough to stay on screen past the left edge', () => {
+            expect(openFileMenuAt(-50).style.transform).toBe('translateX(58px)')
+        })
+
+        it('moves left just enough to stay on screen past the right edge', () => {
+            expect(openFileMenuAt(window.innerWidth - 200).style.transform).toBe('translateX(-48px)')
+        })
+    })
+
+    it('closes an open menu when something else is clicked, and keeps it open for clicks inside it', () => {
+        setup()
+        fireEvent.click(screen.getByRole('button', { name: 'Card file' }))
+        fireEvent.mouseDown(screen.getByRole('menuitem', { name: /Export card/ }))
+        expect(screen.getByRole('menu')).toBeInTheDocument()
+
+        fireEvent.mouseDown(screen.getByRole('button', { name: 'Settings' }))
+
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    })
+
+    it('switches to the other menu when a different menu button is pressed', () => {
+        setup()
+        fireEvent.click(screen.getByRole('button', { name: 'Card file' }))
+
+        const saveOptions = screen.getByRole('button', { name: 'More save options' })
+        fireEvent.mouseDown(saveOptions)
+        fireEvent.click(saveOptions)
+
+        expect(screen.getAllByRole('menu')).toHaveLength(1)
+        expect(screen.getByRole('menuitem', { name: /Save as new/ })).toBeInTheDocument()
     })
 
     it('renames the active save inline', () => {

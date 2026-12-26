@@ -2,6 +2,7 @@ import React, { ReactElement, useId } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { IPostDisplayCard } from "features/post/types/IPostDisplayCard";
+import { postPath } from "utils/postUrl";
 import "./PostSidebar.css";
 
 interface PostSidebarSectionProps {
@@ -12,7 +13,7 @@ interface PostSidebarSectionProps {
 
 function SidebarPost({ post }: { post: IPostDisplayCard }): ReactElement {
     return <li>
-        <Link prefetch={false} href={"/post/" + post.id} className="post-sidebar-item">
+        <Link prefetch={false} href={postPath(post)} className="post-sidebar-item">
             {post.cardImg && <Image className="post-sidebar-thumb" src={post.cardImg} alt={`${post.title} card preview`} width={96} height={67} sizes="96px" />}
             <div className="post-sidebar-item-txt">
                 <p className="post-sidebar-item-title">{post.title}</p>

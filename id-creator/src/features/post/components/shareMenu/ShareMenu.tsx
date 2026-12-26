@@ -10,11 +10,10 @@ import { useClickOutside } from "hooks/useClickOutside";
 import { copyToClipboard } from "utils/copyToClipboard";
 import { cycleIndex } from "hooks/useCombobox";
 import { reportError } from "utils/reportError";
-import { absolutePostUrl } from "features/post/utils/postUrl";
 import { menuPosition } from "./menuPosition";
 
 interface ShareMenuProps {
-    postId: string
+    url: string
     title: string
     triggerClassName: string
     iconSize: number
@@ -27,8 +26,7 @@ const cannotShareOnServer = () => false
 
 export const isShareCancel = (error: unknown) => error instanceof Error && error.name === "AbortError"
 
-export default function ShareMenu({ postId, title, triggerClassName, iconSize }: ShareMenuProps): ReactElement {
-    const url = absolutePostUrl(postId)
+export default function ShareMenu({ url, title, triggerClassName, iconSize }: ShareMenuProps): ReactElement {
     const menuId = useId()
     const triggerRef = useRef<HTMLButtonElement>(null)
     const menuRef = useRef<HTMLDivElement>(null)

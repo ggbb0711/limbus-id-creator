@@ -1,6 +1,7 @@
 using Microsoft.IdentityModel.Tokens;
 using Server.Features.Comment.Repository;
 using Server.Features.Post.Enum;
+using Server.Shared.Exception;
 using Server.Features.Post.Repository;
 using Server.Shared.Http;
 using Server.Shared.Model;
@@ -11,6 +12,9 @@ namespace Server.Features.Post.Service
     {
         public async Task<PostModel> CreatePost(PostModel newPost)
         {
+            newPost.Code = PostRules.NewCode();
+            newPost.Slug = PostRules.Slug(newPost.Title);
+            newPost.Slides = [.. newPost.Cards.SelectMany(card => card.Slides).OrderBy(slide => slide.Position)];
             await postRepository.AddAsync(newPost);
             await postRepository.SaveChangeAsync();
             return await postRepository.GetWithCards(newPost.Id) ?? newPost;
@@ -20,6 +24,8 @@ namespace Server.Features.Post.Service
         {
             return await postRepository.GetWithCards(postId);
         }
+
+        public Task<PostModel?> GetPostByCode(string code) => postRepository.GetByCode(code);
 
         public async Task<List<PostModel>> FindPosts(SearchPostOption option)
         {
@@ -35,7 +41,7 @@ namespace Server.Features.Post.Service
                 OrderBy = query => (option.SortedBy switch
                     {
                         PostSortOption.Title => query.OrderBy(p => p.Title),
-                        PostSortOption.MostViewed => query.OrderByDescending(post=> postRepository.GetPostCount(option)),
+                        PostSortOption.MostViewed => query.OrderByDescending(p => p.Views.Count),
                         PostSortOption.MostCommented => query.OrderByDescending(p => commentRepository.GetCommentCount(p.Id)),
                         PostSortOption.Earliest => query.OrderBy(p => p.CreatedAt),
                         _ => query.OrderByDescending(p => p.CreatedAt),
@@ -79,10 +85,14 @@ namespace Server.Features.Post.Service
         public async Task<PostModel> UpdatePost(PostModel post, string description, IReadOnlyList<string> tags, IReadOnlyList<PostCard> cards)
         {
             post.Description = description;
-            post.EditedAt = clock.GetUtcNow().UtcDateTime;
             ReplaceTags(post, tags);
             ReplaceCards(post, cards);
-            ReplaceImages(post, cards);
+            return await SaveEdit(post);
+        }
+
+        public async Task<PostModel> SaveEdit(PostModel post)
+        {
+            post.EditedAt = clock.GetUtcNow().UtcDateTime;
             await postRepository.SaveChangeAsync();
             return post;
         }
@@ -106,32 +116,22 @@ namespace Server.Features.Post.Service
         private static void ReplaceCards(PostModel post, IReadOnlyList<PostCard> cards)
         {
             foreach (var card in post.Cards.Where(c => !cards.Contains(c)).ToList())
+            {
+                foreach (var slide in post.Slides.Where(s => s.PostCardId == card.Id).ToList())
+                    post.Slides.Remove(slide);
                 post.Cards.Remove(card);
-            for (var position = 0; position < cards.Count; position++)
-            {
-                cards[position].Position = position;
-                if (!post.Cards.Contains(cards[position])) post.Cards.Add(cards[position]);
             }
-        }
-
-        private static void ReplaceImages(PostModel post, IReadOnlyList<PostCard> cards)
-        {
-            var images = post.Images.OrderBy(i => i.Position).ToList();
-            for (var i = 0; i < cards.Count; i++)
+            var slides = cards.SelectMany(card => post.Cards.Contains(card)
+                ? post.Slides.Where(s => s.PostCardId == card.Id).OrderBy(s => s.Position)
+                : card.Slides.OrderBy(s => s.Position)).ToList();
+            if (slides.Count > PostRules.MaxSlides) throw new BadRequestException(ApiErrors.PostTooManySlides);
+            foreach (var card in cards.Where(card => !post.Cards.Contains(card)))
+                post.Cards.Add(card);
+            for (var position = 0; position < slides.Count; position++)
             {
-                var preview = cards[i].Preview!;
-                if (i < images.Count)
-                {
-                    images[i].ImageObjId = preview.Id;
-                    images[i].Image = preview;
-                }
-                else
-                {
-                    post.Images.Add(new PostImage { Position = i, ImageObjId = preview.Id, Image = preview });
-                }
+                slides[position].Position = position;
+                if (!post.Slides.Contains(slides[position])) post.Slides.Add(slides[position]);
             }
-            foreach (var image in images.Skip(cards.Count))
-                post.Images.Remove(image);
         }
 
         public Task<IReadOnlyCollection<Guid>> GetPostIdsWithCards(IReadOnlyCollection<Guid> postIds) =>

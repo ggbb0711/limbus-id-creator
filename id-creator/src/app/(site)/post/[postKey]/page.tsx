@@ -2,7 +2,7 @@ import { isThinPost } from "features/post/utils/isThinPost";
 import AdsenseScript from "components/ads/AdsenseScript";
 import React from "react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { loadPostForRoute } from "features/post/api/server/postRoute";
 import { getLatestPostsExcluding, getPost, getPostsByUser } from "features/post/api/server/posts";
 import { getFirstComments } from "features/post/api/server/comments";
 import PostPage from "features/post/postPage/PostPage";
@@ -22,23 +22,22 @@ export function generateStaticParams() {
     return []
 }
 
-export async function generateMetadata({ params }: PageProps<"/post/[postId]">): Promise<Metadata> {
-    const { postId } = await params
-    const post = await getPost(postId)
+export async function generateMetadata({ params }: PageProps<"/post/[postKey]">): Promise<Metadata> {
+    const { postKey } = await params
+    const post = await getPost(postKey)
     if (!post) return { title: "Post not found" }
     if (isUnavailable(post)) return { title: getUnavailableContent(post.code).title, robots: { index: false } }
     if (isThinPost(post)) return { ...postMetadata(post), robots: { index: false } }
     return postMetadata(post)
 }
 
-export default async function Page({ params }: PageProps<"/post/[postId]">) {
-    const { postId } = await params
-    const post = await getPost(postId)
-    if (!post) notFound()
+export default async function Page({ params }: PageProps<"/post/[postKey]">) {
+    const { postKey } = await params
+    const post = await loadPostForRoute(postKey)
     if (isUnavailable(post)) return <UnavailablePage code={post.code}/>
 
     const [initialComments, byAuthor, latest] = await Promise.all([
-        getFirstComments(postId, appConfig.paging.commentsPerPage),
+        getFirstComments(post.id, appConfig.paging.commentsPerPage),
         getPostsByUser(post.userId, POSTS_PER_SIDEBAR_SECTION, [post.id], serverConfig.apiRevalidateSeconds),
         getLatestPostsExcluding(POSTS_PER_SIDEBAR_SECTION * 2, [post.id], serverConfig.apiRevalidateSeconds),
     ])

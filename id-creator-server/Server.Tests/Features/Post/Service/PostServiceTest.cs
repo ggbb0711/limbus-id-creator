@@ -212,6 +212,20 @@ namespace Server.Tests.Features.Post.Service
         }
 
         [Fact]
+        public async Task CreatePost_GivesThePostACodeAndASlugFromItsTitle()
+        {
+            var post = CreatePost("LCD Ishmael!");
+            var postRepository = new Mock<IPostRepository>();
+            postRepository.Setup(r => r.GetWithCards(post.Id)).ReturnsAsync(post);
+
+            await new PostService(postRepository.Object, new Mock<ICommentRepository>().Object, TimeProvider.System).CreatePost(post);
+
+            Assert.Matches("^[a-z0-9]{10}$", post.Code);
+            Assert.Equal("lcd-ishmael", post.Slug);
+        }
+
+
+        [Fact]
         public async Task FindPosts_AppliesSkipAndTake_BasedOnPageAndLimit()
         {
             var posts = Enumerable.Range(0, 5)
@@ -292,29 +306,28 @@ namespace Server.Tests.Features.Post.Service
         }
 
         [Fact]
-        public async Task FindPosts_MostViewedSort_CallsPostRepositoryGetPostCount_WithoutThrowing()
+        public async Task FindPosts_SortsByViews_WhenSortOptionIsMostViewed()
         {
-            var post1 = CreatePost();
-            var post2 = CreatePost();
-            var option = new SearchPostOption { SortedBy = PostSortOption.MostViewed, limit = 10 };
+            var lessViewed = CreatePost();
+            var mostViewed = CreatePost();
+            var unviewed = CreatePost();
+            lessViewed.Views = [new PostView { PostId = lessViewed.Id }];
+            mostViewed.Views = [new PostView { PostId = mostViewed.Id }, new PostView { PostId = mostViewed.Id }, new PostView { PostId = mostViewed.Id }];
             var postRepository = new Mock<IPostRepository>();
             var commentRepository = new Mock<ICommentRepository>();
-            postRepository.Setup(r => r.GetPostCount(option)).Returns(3);
-            SetupFindAsync(postRepository, [post1, post2]);
+            SetupFindAsync(postRepository, [lessViewed, unviewed, mostViewed]);
 
             var service = new PostService(postRepository.Object, commentRepository.Object, TimeProvider.System);
-            var result = await service.FindPosts(option);
+            var result = await service.FindPosts(new SearchPostOption { SortedBy = PostSortOption.MostViewed, limit = 10 });
 
-            Assert.Equal(2, result.Count);
-            postRepository.Verify(r => r.GetPostCount(option), Times.AtLeastOnce);
+            Assert.Equal([mostViewed.Id, lessViewed.Id, unviewed.Id], result.Select(p => p.Id));
         }
 
-        private static PostCard Card(PostModel post, Guid? saveId, int position = 0) => new()
+        private static PostCard Card(PostModel post, Guid? saveId) => new()
         {
             Id = Guid.NewGuid(),
             PostId = post.Id,
             SaveId = saveId,
-            Position = position,
         };
 
         [Fact]
@@ -343,7 +356,7 @@ namespace Server.Tests.Features.Post.Service
             var older = CreatePost("Older", created: new DateTime(2026, 1, 1));
             older.Cards = [Card(older, saveA)];
             var newer = CreatePost("Newer", created: new DateTime(2026, 6, 1));
-            newer.Cards = [Card(newer, saveA, 0), Card(newer, saveB, 1)];
+            newer.Cards = [Card(newer, saveA), Card(newer, saveB)];
             var removed = CreatePost("Removed", isRemoved: true);
             removed.Cards = [Card(removed, saveA)];
             var inactive = CreatePost("Inactive", isActive: false);
@@ -363,7 +376,7 @@ namespace Server.Tests.Features.Post.Service
         {
             var save = Guid.NewGuid();
             var post = CreatePost("Twice");
-            post.Cards = [Card(post, save, 0), Card(post, save, 1)];
+            post.Cards = [Card(post, save), Card(post, save)];
             var postRepository = new Mock<IPostRepository>();
             SetupFindAsync(postRepository, [post]);
 
@@ -403,8 +416,8 @@ namespace Server.Tests.Features.Post.Service
             var save = Guid.NewGuid();
             var otherSave = Guid.NewGuid();
             var post = CreatePost("Live");
-            var linked = Card(post, save, 0);
-            var untouched = Card(post, otherSave, 1);
+            var linked = Card(post, save);
+            var untouched = Card(post, otherSave);
             post.Cards = [linked, untouched];
             var removed = CreatePost("Removed", isRemoved: true);
             var removedLinked = Card(removed, save);

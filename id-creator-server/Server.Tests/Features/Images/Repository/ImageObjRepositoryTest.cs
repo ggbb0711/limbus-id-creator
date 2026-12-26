@@ -10,7 +10,7 @@ namespace Server.Tests.Features.Images.Repository
 {
     public class ImageObjRepositoryTest
     {
-        public enum ReferenceType { Save, User, PostCardPreview, PostImage, PostCardImage }
+        public enum ReferenceType { Save, User, PostSlide, PostCardImage }
 
         private static readonly DateTime Now = DateTime.UtcNow;
         private readonly string _databaseName = Guid.NewGuid().ToString();
@@ -50,17 +50,11 @@ namespace Server.Tests.Features.Images.Repository
                         _db.Users.Add(new Server.Shared.Model.User { Id = Guid.NewGuid(), UserIconId = icon.Id, UserIcon = icon });
                         return [icon];
                     }
-                case ReferenceType.PostCardPreview:
+                case ReferenceType.PostSlide:
                     {
                         var preview = AddImage();
-                        _db.PostCards.Add(new PostCard { Id = Guid.NewGuid(), PreviewId = preview.Id, Preview = preview });
+                        _db.PostSlides.Add(new PostSlide { Id = Guid.NewGuid(), PostId = Guid.NewGuid(), PostCardId = Guid.NewGuid(), PageId = Guid.NewGuid(), ImageId = preview.Id, Image = preview });
                         return [preview];
-                    }
-                case ReferenceType.PostImage:
-                    {
-                        var image = AddImage();
-                        _db.PostImages.Add(new PostImage { Id = Guid.NewGuid(), PostId = Guid.NewGuid(), ImageObjId = image.Id, Image = image });
-                        return [image];
                     }
                 default:
                     {
@@ -74,8 +68,7 @@ namespace Server.Tests.Features.Images.Repository
         [Theory]
         [InlineData(ReferenceType.Save)]
         [InlineData(ReferenceType.User)]
-        [InlineData(ReferenceType.PostCardPreview)]
-        [InlineData(ReferenceType.PostImage)]
+        [InlineData(ReferenceType.PostSlide)]
         [InlineData(ReferenceType.PostCardImage)]
         public async Task FindUnreferenced_SkipsAFileStillReferenced(ReferenceType type)
         {

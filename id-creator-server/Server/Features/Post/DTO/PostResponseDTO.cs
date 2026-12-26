@@ -1,8 +1,11 @@
+
 namespace Server.Features.Post.DTO
 {
     public class PostListItemDTO
     {
         public Guid Id { get; set; }
+        public string Code { get; set; } = "";
+        public string Slug { get; set; } = "";
         public string Title { get; set; } = "";
         public string Description { get; set; } = "";
         public List<string> ImagesAttach { get; set; } = [];
@@ -19,6 +22,7 @@ namespace Server.Features.Post.DTO
 
     public class PostSlideDTO
     {
+        public Guid? PageId { get; set; }
         public string ImageUrl { get; set; } = "";
         public PostCardResponseDTO? Card { get; set; }
     }

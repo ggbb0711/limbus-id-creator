@@ -12,9 +12,10 @@ import SkillCardSection from "../skillCardSection/SkillCardSection";
 
 const NO_SHORT_SKILLS: ReadonlySet<string> = new Set()
 
-export default function SkillDetailContainer({skillDetails,draggingHandler,selectSkill,skillActions,layout="Horizontal",cardHeight,shortened=NO_SHORT_SKILLS,preview=false}:{
+export default function SkillDetailContainer({skillDetails,draggingHandler,selectSkill,skillActions,layout="Horizontal",cardHeight,shortened=NO_SHORT_SKILLS,preview=false,readOnly=false}:{
         skillDetails:SkillDetail[],
         preview?:boolean,
+        readOnly?:boolean,
         shortened?:ReadonlySet<string>,
         draggingHandler:(isDragging:boolean)=>void,
         selectSkill:(skillId:string)=>void,
@@ -40,8 +41,11 @@ export default function SkillDetailContainer({skillDetails,draggingHandler,selec
         );
     }, [skillActions, draggingHandler, shortened, preview])
 
-    const printWithMenu = (skill: SkillDetail): ReactElement =>
-        <SkillContextMenu key={skill.inputId} {...skillActions.actionsFor(skill.inputId)}>
+    const printWithMenu = (skill: SkillDetail): ReactElement => readOnly
+        ? <div key={skill.inputId} className="skill-context-trigger" onClick={()=>selectSkill(skill.inputId)}>
+            <SkillCardSection skill={skill} display={preview ? "Preview" : shortened.has(skill.inputId) ? "Short" : "Full"}/>
+        </div>
+        : <SkillContextMenu key={skill.inputId} {...skillActions.actionsFor(skill.inputId)}>
             <div className="skill-context-trigger" onClick={()=>selectSkill(skill.inputId)}>
                 {printSinnerSkill(skill)}
             </div>
