@@ -11,6 +11,7 @@ import Providers from "./providers";
 import { clientEnv } from "config/env.client";
 import FooterAd from "components/ads/FooterAd";
 import MonumetricScript from "components/ads/MonumetricScript";
+import PurifyDigitalAd from "components/ads/PurifyDigitalAd";
 
 export const metadata: Metadata = siteMetadata
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <body>
           <Providers>{children}</Providers>
           <FooterAd/>
+          <PurifyDigitalAd/>
         </body>
         {clientEnv.gaId && <GoogleAnalytics gaId={clientEnv.gaId}/>}
       </html>
