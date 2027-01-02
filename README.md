@@ -70,11 +70,12 @@ LISTEN_ON=http://0.0.0.0:8080
 UPLOAD_FOLDER=/upload/
 
 AWS_S3_BUCKET_NAME=<your-s3-bucket-name>
+AWS_S3_PUBLIC_HOST=<optional, host that serves the images, e.g. assets.example.com>
 AWS_ACCESS_KEY=<your-aws-access-key>
 AWS_SECRET_KEY=<your-aws-secret-key>
 ```
 
-`FrontendUri` accepts several addresses separated by commas.
+`FrontendUri` accepts several addresses separated by commas. `AWS_S3_PUBLIC_HOST` is optional: leave it out to link images straight to the S3 bucket, or set it to a CloudFront domain that serves the bucket.
 
 Both `.env` files are gitignored — never commit real secrets to them.
 

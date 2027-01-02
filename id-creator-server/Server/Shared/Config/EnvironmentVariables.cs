@@ -13,6 +13,7 @@ namespace Server.Shared.Config
         public required string CookieSessionProtectorSecret { get; init; }
         public required string TokenEndpoint { get; init; }
         public required string AwsS3BucketName { get; init; }
+        public string? AwsS3PublicHost { get; init; }
         public required string AwsAccessKey { get; init; }
         public required string AwsSecretKey { get; init; }
         public required int SessionExpiredDay { get; init; }
@@ -36,6 +37,7 @@ namespace Server.Shared.Config
             CookieSessionProtectorSecret = Require("CookieSessionProtectorSecret"),
             TokenEndpoint = Require("TokenEndpoint"),
             AwsS3BucketName = Require("AWS_S3_BUCKET_NAME"),
+            AwsS3PublicHost = Environment.GetEnvironmentVariable("AWS_S3_PUBLIC_HOST"),
             AwsAccessKey = Require("AWS_ACCESS_KEY"),
             AwsSecretKey = Require("AWS_SECRET_KEY"),
             SessionExpiredDay = int.Parse(Require("SessionExpiredDay")),

@@ -13,6 +13,7 @@ namespace Server.Shared.CloudStorage.Service
         private readonly IAmazonS3 _amazonS3Client;
         private readonly ITransferUtility _transferUtility;
         private readonly string AWS_S3_BUCKET_NAME;
+        private readonly string? _publicHost;
         public AWSS3Service(EnvironmentVariables env){
             var AWS_ACCESS_KEY = env.AwsAccessKey;
             var AWS_SECRET_KEY = env.AwsSecretKey;
@@ -25,13 +26,15 @@ namespace Server.Shared.CloudStorage.Service
             _amazonS3Client = new AmazonS3Client(credentials, config);
             _transferUtility = new TransferUtility(_amazonS3Client);
             AWS_S3_BUCKET_NAME = env.AwsS3BucketName;
+            _publicHost = env.AwsS3PublicHost;
         }
 
-        public AWSS3Service(IAmazonS3 amazonS3Client, ITransferUtility transferUtility, string bucketName)
+        public AWSS3Service(IAmazonS3 amazonS3Client, ITransferUtility transferUtility, string bucketName, string? publicHost = null)
         {
             _amazonS3Client = amazonS3Client;
             _transferUtility = transferUtility;
             AWS_S3_BUCKET_NAME = bucketName;
+            _publicHost = publicHost;
         }
 
         public async Task Delete(string publicId)
@@ -59,7 +62,9 @@ namespace Server.Shared.CloudStorage.Service
         private const string ClaimedTagValue = "claimed";
         private const string PendingTagXml = $"<Tagging><TagSet><Tag><Key>{StateTagKey}</Key><Value>{PendingTagValue}</Value></Tag></TagSet></Tagging>";
 
-        private string PublicHost => $"{AWS_S3_BUCKET_NAME}.s3.{_amazonS3Client.Config.RegionEndpoint.SystemName}.amazonaws.com";
+        private string PublicHost => string.IsNullOrWhiteSpace(_publicHost)
+            ? $"{AWS_S3_BUCKET_NAME}.s3.{_amazonS3Client.Config.RegionEndpoint.SystemName}.amazonaws.com"
+            : _publicHost;
 
         public string PublicUrlOf(string objectKey) => $"https://{PublicHost}/{objectKey}";
 
