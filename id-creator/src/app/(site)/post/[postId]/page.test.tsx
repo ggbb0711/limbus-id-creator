@@ -16,7 +16,7 @@ import { ReactElement } from 'react'
 import UnavailablePage from 'components/unavailablePage/UnavailablePage'
 import { getFirstComments } from 'features/post/api/server/comments'
 import PostPage from 'features/post/postPage/PostPage'
-import Page, { generateMetadata, generateStaticParams, revalidate } from './page'
+import Page, { dynamic, fetchCache, generateMetadata } from './page'
 
 const params = (postId: string) => ({ params: Promise.resolve({ postId }) }) as never
 
@@ -26,9 +26,9 @@ describe('post page', () => {
         jest.mocked(notFound).mockClear()
     })
 
-    it('is rendered on demand and cached', () => {
-        expect(generateStaticParams()).toEqual([])
-        expect(revalidate).toBe(3600)
+    it('is rendered on every request', () => {
+        expect(dynamic).toBe('force-dynamic')
+        expect(fetchCache).toBe('force-no-store')
     })
 
     it('calls notFound for a missing post', async () => {

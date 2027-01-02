@@ -15,7 +15,7 @@ jest.mock('features/post/components/paginatedPost/PostDisplayCard', () => ({
     PostListSkeleton: () => <div>skeleton</div>,
 }))
 
-import Page, { revalidate } from './page'
+import Page, { dynamic, fetchCache } from './page'
 
 const defaultParams: GetPostsParams = { title: '', tag: [], sortedBy: 'Latest', page: 0, limit: appConfig.paging.postsPerPage }
 const data = { list: [{ id: 'p1', title: 'First post' }, { id: 'p2', title: 'Second post' }], total: 2 }
@@ -27,8 +27,9 @@ describe('forum page', () => {
         mockForumPage.mockReset()
     })
 
-    it('is statically cached and revalidated', () => {
-        expect(revalidate).toBe(600)
+    it('is rendered on every request', () => {
+        expect(dynamic).toBe('force-dynamic')
+        expect(fetchCache).toBe('force-no-store')
     })
 
     it('fetches only the default listing on the server', async () => {

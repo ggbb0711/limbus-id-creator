@@ -8,7 +8,6 @@ import ConfirmDialog from "components/ui/confirmDialog/ConfirmDialog";
 import { useAuth } from "hooks/useAuth";
 import { useAddAlert } from "hooks/useAddAlert";
 import { useDeletePostMutation } from "features/post/api/PostApi";
-import { revalidatePost } from "features/post/api/server/revalidatePost";
 import getApiErrorMessage from "api/getApiErrorMessage";
 import "./PostOwnerActions.css";
 
@@ -32,7 +31,6 @@ export default function PostOwnerActions({ postId, userId, title, className }: P
         setIsConfirming(false)
         try {
             await deletePost(postId).unwrap()
-            await revalidatePost(postId, userId)
             addAlert("Success", "Post deleted")
             router.push(`/user/${encodeURIComponent(userId)}`)
         } catch (error) {

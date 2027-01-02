@@ -1,9 +1,5 @@
 const config = {
-    default: {
-        override: {
-            cdnInvalidation: 'cloudfront',
-        },
-    },
+    default: {},
     buildCommand: 'npm run build',
 }
 

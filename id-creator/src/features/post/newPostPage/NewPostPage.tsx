@@ -15,7 +15,6 @@ import { useRouter } from "next/navigation";
 import { useAddAlert } from "hooks/useAddAlert";
 import { useAuth } from "hooks/useAuth";
 import { useCreatePostMutation, useUpdatePostMutation } from "features/post/api/PostApi";
-import { revalidatePost } from "features/post/api/server/revalidatePost";
 import getApiErrorMessage from "api/getApiErrorMessage";
 import LoginPromptButton from "components/loginMenu/LoginPromptButton";
 import IconButton from "components/ui/iconButton/IconButton";
@@ -47,7 +46,6 @@ export default function NewPostPage({ post }: { post?: IPost }): ReactElement {
     async function submit(uploadTags: string[]) {
         if (post) {
             await updatePost({ id: post.id, body: { description, tags: uploadTags, cards: toCardRequests(chosenSaves) } }).unwrap()
-            await revalidatePost(post.id, post.userId)
             return post.id
         }
         const result = await createPost({

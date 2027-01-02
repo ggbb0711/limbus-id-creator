@@ -8,12 +8,10 @@ const mockUpdate = jest.fn()
 const mockCreate = jest.fn()
 const mockPush = jest.fn()
 const mockAlert = jest.fn()
-const mockRevalidate = jest.fn()
 
 jest.mock('hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'author' }, isInitializing: false }) }))
 jest.mock('hooks/useAddAlert', () => ({ useAddAlert: () => mockAlert }))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }))
-jest.mock('features/post/api/server/revalidatePost', () => ({ revalidatePost: (...args: unknown[]) => mockRevalidate(...args) }))
 jest.mock('features/post/api/PostApi', () => ({
     useUpdatePostMutation: () => [mockUpdate, { isLoading: false }],
     useCreatePostMutation: () => [mockCreate, { isLoading: false }],
@@ -112,7 +110,6 @@ describe('NewPostPage in edit mode', () => {
                 cards: [{ saveId: 'save-c1', kind: 'Identity' }, { cardId: 'c3' }],
             },
         })
-        expect(mockRevalidate).toHaveBeenCalledWith('p1', 'author')
         expect(mockPush).toHaveBeenCalledWith('/post/p1')
         expect(mockCreate).not.toHaveBeenCalled()
     })
