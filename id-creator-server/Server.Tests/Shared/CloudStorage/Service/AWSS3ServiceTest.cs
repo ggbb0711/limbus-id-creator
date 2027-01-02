@@ -22,6 +22,19 @@ namespace Server.Tests.Shared.CloudStorage.Service
             return (s3Client, transferUtility, service);
         }
 
+        [Theory]
+        [InlineData(null, "https://test-bucket.s3.us-east-1.amazonaws.com/abc")]
+        [InlineData("", "https://test-bucket.s3.us-east-1.amazonaws.com/abc")]
+        [InlineData("assets.example.com", "https://assets.example.com/abc")]
+        public void PublicUrlOf_UsesThePublicHostWhenSet_OtherwiseTheBucketAddress(string? publicHost, string expected)
+        {
+            var s3Client = new Mock<IAmazonS3>();
+            s3Client.Setup(c => c.Config).Returns(new AmazonS3Config { RegionEndpoint = RegionEndpoint.USEast1 });
+            var service = new AWSS3Service(s3Client.Object, new Mock<ITransferUtility>().Object, BucketName, publicHost);
+
+            Assert.Equal(expected, service.PublicUrlOf("abc"));
+        }
+
         [Fact]
         public async Task Upload_WithByteArray_ReturnsExpectedUrl_AndUploadsToTransferUtility()
         {
