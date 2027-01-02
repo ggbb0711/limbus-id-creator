@@ -7,12 +7,10 @@ const mockAuth = { user: null as null | { id: string } }
 const mockDelete = jest.fn()
 const mockPush = jest.fn()
 const mockAlert = jest.fn()
-const mockRevalidate = jest.fn()
 
 jest.mock('hooks/useAuth', () => ({ useAuth: () => mockAuth }))
 jest.mock('hooks/useAddAlert', () => ({ useAddAlert: () => mockAlert }))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }))
-jest.mock('features/post/api/server/revalidatePost', () => ({ revalidatePost: (...args: unknown[]) => mockRevalidate(...args) }))
 jest.mock('features/post/api/PostApi', () => ({ useDeletePostMutation: () => [mockDelete, { isLoading: false }] }))
 
 const renderActions = () => render(<PostOwnerActions postId="p1" userId="author" title="My post" className="card-tag"/>)
@@ -50,7 +48,7 @@ describe('PostOwnerActions', () => {
         expect(mockDelete).not.toHaveBeenCalled()
     })
 
-    it('deletes, refreshes the cached pages and goes to the author page', async () => {
+    it('deletes and goes to the author page', async () => {
         const user = userEvent.setup()
         renderActions()
 
@@ -58,7 +56,6 @@ describe('PostOwnerActions', () => {
         await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
         expect(mockDelete).toHaveBeenCalledWith('p1')
-        expect(mockRevalidate).toHaveBeenCalledWith('p1', 'author')
         expect(mockAlert).toHaveBeenCalledWith('Success', 'Post deleted')
         expect(mockPush).toHaveBeenCalledWith('/user/author')
     })
@@ -72,7 +69,6 @@ describe('PostOwnerActions', () => {
         await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
         expect(mockAlert).toHaveBeenCalledWith('Failure', expect.any(String))
-        expect(mockRevalidate).not.toHaveBeenCalled()
         expect(mockPush).not.toHaveBeenCalled()
     })
 })

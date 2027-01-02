@@ -16,11 +16,8 @@ import { getUnavailableContent } from "components/unavailablePage/unavailableCon
 
 const POSTS_PER_SIDEBAR_SECTION = 4
 
-export const revalidate = 3600
-
-export function generateStaticParams() {
-    return []
-}
+export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store'
 
 export async function generateMetadata({ params }: PageProps<"/post/[postId]">): Promise<Metadata> {
     const { postId } = await params
